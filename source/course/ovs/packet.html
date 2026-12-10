@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模块 2 · 数据包生命周期 — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .mode-note { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; }
+  .legend-fast { color: var(--teal); font-family: var(--mono); font-size: 12px; }
+  .legend-slow { color: var(--coral); font-family: var(--mono); font-size: 12px; }
+  .mini { font-size: 12.5px; color: var(--ink-3); }
+  .step-code { margin-top: 12px; }
+  .mask-demo { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 16px 0; }
+  .mask-row { display: grid; grid-template-columns: 150px 1fr; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 12.4px; }
+  .mask-row:last-child { border-bottom: none; }
+  .mask-row > div { padding: 9px 14px; }
+  .mask-row .k { background: var(--surface-2); color: var(--ink-2); }
+  .mask-row .v b { color: var(--accent); font-weight: 600; }
+  .mask-row .v i { color: var(--ink-3); font-style: normal; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ packet.html · 模块 2</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>模块 2 · 数据包生命周期</h1>
+  <p class="lead">同一台交换机上，第一个包和第一百万个包走的是<b>两条完全不同的路</b>。下面用可播放的分步动画把两条路都走一遍。</p>
+
+  <h2>一、先建立直觉</h2>
+
+  <div class="card">
+    <div class="card-h">餐厅点菜</div>
+    <ul style="margin-bottom:0">
+      <li><strong>datapath</strong> = 后厨。有标准菜谱（流表）就 30 秒出菜，<strong>绝不动脑</strong>。</li>
+      <li><strong>upcall</strong> = 服务员跑进办公室问"这道菜没菜谱怎么办"。</li>
+      <li><strong>ofproto-dpif</strong> = 厨师长，翻《OpenFlow 菜谱全集》，当场算出做法。</li>
+      <li><strong>下发流表</strong> = 把这次的算法写成新菜谱贴到后厨，下次同类菜直接做。</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <b>一句话抓住本质</b>：OVS 的快不是因为它聪明，而是因为它把"聪明"的结果<b>缓存成了不用思考的规则</b>。
+  </div>
+
+  <h2 id="player">二、逐步播放</h2>
+  <p class="mode-note">切换<b>慢路径</b>看"第一个包"的完整体验，切换<b>快路径</b>看"后续包"有多短。可以用 ← → 键操作。</p>
+
+  <div class="player">
+    <div class="player-head">
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="slow">慢路径 · 首个包</button>
+        <button data-mode="fast">快路径 · 后续包</button>
+      </div>
+      <span class="mini" id="modeHint"></span>
+    </div>
+
+    <div class="player-body">
+      <div class="stages" id="stages"></div>
+      <div class="detail" id="detail"></div>
+    </div>
+
+    <div class="player-foot">
+      <button class="btn" id="prevBtn">← 上一步</button>
+      <button class="btn primary" id="playBtn">自动播放</button>
+      <button class="btn" id="nextBtn">下一步 →</button>
+      <div class="progress"><i id="prog"></i></div>
+      <span class="mini" id="counter"></span>
+    </div>
+  </div>
+
+  <h2 id="kernel">三、慢路径逐步拆解</h2>
+
+  <h3>① upcall 传的不只是包，还有已经解析好的 key</h3>
+
+  <p>这是省时间的关键设计。内核已经解析过一遍五元组，用户态不必重新解析：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif.h:816-835 · struct dpif_upcall</span></div>
+<pre><span class="ln">816</span>struct dpif_upcall {
+<span class="ln">818</span>    struct dp_packet packet;    <span class="cm">/* 包本身，必须是第一个成员（:818 注释解释 64 字节对齐）*/</span>
+<span class="ln">822</span>    enum dpif_upcall_type type;
+<span class="ln">823</span>    struct nlattr *key;         <span class="cm">/* 流键 */</span>
+<span class="ln">824</span>    size_t key_len;
+<span class="ln">825</span>    ovs_u128 ufid;              <span class="cm">/* 唯一流 ID */</span>
+<span class="ln">829</span>    uint32_t pid;               <span class="cm">/* 从哪个 socket 收到的 */</span></pre>
+  </div>
+
+  <h3>② handler 线程一次捞 64 个包批量处理</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:51-52 · 批量上限</span></div>
+<pre><span class="ln">51</span>#define UPCALL_MAX_BATCH 64
+<span class="ln">52</span>#define REVALIDATE_MAX_BATCH 50</pre>
+  </div>
+
+  <p>注意 handler 用 64、revalidator 用 50——<strong>不是随手写的</strong>，前者对齐 CPU cache line 与 netlink 批次成本，后者更保守以免一次占用太久。</p>
+
+  <h3>③ 分派器：只有两种 upcall 会装流表</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:1535-1539 · process_upcall()</span></div>
+<pre><span class="ln">1535</span>    switch (upcall-&gt;type) {
+<span class="ln">1536</span>    case MISS_UPCALL:
+<span class="ln">1537</span>    case SLOW_PATH_UPCALL:
+<span class="ln">1538</span>        upcall_xlate(udpif, upcall, odp_actions, wc);
+<span class="ln">1539</span>        return 0;</pre>
+  </div>
+
+  <p>其余分支（<code>SFLOW_UPCALL</code> / <code>IPFIX_UPCALL</code> / <code>FLOW_SAMPLE_UPCALL</code> / <code>CONTROLLER_UPCALL</code>，<code>:1541-1680</code>）<strong>不装流表</strong>，只把包送去采样或控制器。</p>
+
+  <div class="note warn">
+    <b>由此可解释一个常见困惑</b>：开了 sFlow 之后 <code>ovs-dpctl dump-flows</code> 看不到新流，不是采样没生效——采样 upcall 本来就不产生流表项。
+  </div>
+
+  <h3>④ 翻译：xlate 里没有"查找"，只有"编译"</h3>
+
+  <p><code>xlate_actions()</code>（<code>ofproto-dpif-xlate.c:8308</code>）是所有魔法的入口，8900 行文件的 1/10 都在它和它调用的函数里。它做的事是<strong>把 OpenFlow 动作序列编译成一串无条件的 datapath 动作</strong>：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-xlate.c:8329-8341 · xlate_ctx 构造</span></div>
+<pre><span class="ln">8329</span>    struct xlate_ctx ctx = {
+<span class="ln">8330</span>        .xin = xin,
+<span class="ln">8331</span>        .xout = xout,
+<span class="ln">8332</span>        .base_flow = *flow,
+<span class="ln">8338</span>        .wc = (xin-&gt;wc ? xin-&gt;wc : &amp;(struct flow_wildcards){ .masks = { .dl_type = 0 } }),
+<span class="ln">8341</span>        .odp_actions = xin-&gt;odp_actions ? xin-&gt;odp_actions : &amp;scratch_actions,
+<span class="ln">8351</span>        .table_id = 0,          <span class="cm">/* 从 table 0 开始 */</span>
+<span class="ln">8361</span>        .freezing = false, ...</pre>
+  </div>
+
+  <p>然后一路走到 <code>:8609</code> 的 <code>do_xlate_actions(ofpacts, ofpacts_len, &amp;ctx, true, false)</code>——一个巨大的 <code>switch (ofpact-&gt;type)</code>（<code>:7500</code>），把 <code>output</code> / <code>set_field</code> / <code>group</code> / <code>ct</code> / <code>resubmit</code> 逐个翻译。</p>
+
+  <h3>⑤ 批量提交：一次 netlink 事务干两件事</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:1708-1732 · handle_upcalls()</span></div>
+<pre><span class="ln">1708</span>        if (should_install_flow(udpif, upcall)) {
+<span class="ln">1711</span>            if (ukey_install(udpif, ukey)) {
+<span class="ln">1713</span>                put_op_init(&amp;ops[n_ops++], ukey, DPIF_FP_CREATE);   <span class="cm">/* 装流表 */</span>
+<span class="ln">1717</span>        if (upcall-&gt;odp_actions.size) {
+<span class="ln">1720</span>            op-&gt;dop.type = DPIF_OP_EXECUTE;                        <span class="cm">/* 立刻执行本包 */</span>
+<span class="ln">1725</span>            op-&gt;dop.execute.actions = upcall-&gt;odp_actions.data;
+<span class="ln">1740</span>    dpif_operate(udpif-&gt;dpif, opsp, n_opsp, DPIF_OFFLOAD_AUTO);</pre>
+  </div>
+
+  <p><strong>这个组合非常重要</strong>：用户态不只是"下发流表然后等下一个包"，它顺手把<strong>当前这个包</strong>也执行掉（<code>DPIF_OP_EXECUTE</code>）。所以第一个包不会丢、不会等超时。</p>
+
+  <p>再往下就变成两条 netlink 消息：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:1360-1361 · dpif_netlink_init_flow_put()</span></div>
+<pre><span class="ln">1360</span>    request-&gt;cmd = (put-&gt;flags &amp; DPIF_FP_CREATE
+<span class="ln">1361</span>                    ? OVS_FLOW_CMD_NEW : OVS_FLOW_CMD_SET);</pre>
+  </div>
+
+  <p>执行包则是 <code>OVS_PACKET_CMD_EXECUTE</code>（<code>dpif-netlink.c:1596</code>）。<strong>这就是"内核态/用户态分工"的物理证据</strong>：用户态只发两类 netlink 消息——装规则、请别人代跑一次。</p>
+
+  <h2>四、快路径：megaflow 是"合并同类项"</h2>
+
+  <p>如果流表项必须逐位全等，那几乎每个包都要 upcall（TCP seq、IP ID 每包都变），OVS 会比纯软件桥还慢。</p>
+
+  <p>OVS 的解法：<strong>装表时不要求全等，而是装一条带通配符的规则</strong>。这就是 megaflow。</p>
+
+  <h3>mask 不是猜出来的，是"被看过哪些字段"的记录</h3>
+
+  <p><code>xlate_actions()</code> 一开始就初始化一个"通配符累加器"，并把几个"必然被检查"的字段先置 1：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-xlate.c:8137-8153 · xlate_wc_init()</span></div>
+<pre><span class="ln">8137</span>xlate_wc_init(struct xlate_ctx *ctx)
+<span class="ln">8138</span>{
+<span class="ln">8139</span>    flow_wildcards_init_catchall(ctx-&gt;wc);
+<span class="ln">8141</span>    /* Some fields we consider to always be examined. */
+<span class="ln">8142</span>    WC_MASK_FIELD(ctx-&gt;wc, packet_type);
+<span class="ln">8143</span>    WC_MASK_FIELD(ctx-&gt;wc, in_port);
+<span class="ln">8144</span>    WC_MASK_FIELD(ctx-&gt;wc, dl_type);</pre>
+  </div>
+
+  <p>而 <code>WC_MASK_FIELD</code> 的定义就一行 <code>memset</code>（<code>include/openvswitch/flow.h:200-201</code>）。整个机制因此变成：<strong>xlate 过程中每"读"一个字段做判断，就把对应 bit 置 1</strong>。</p>
+
+  <div class="note">
+    <b>注意这里的"读"是隐喻</b>：代码层面是显式调用 <code>WC_MASK_FIELD()</code> 宏。比如规则里写了 <code>nw_dst</code>，匹配时就会执行 <code>WC_MASK_FIELD(wc, nw_dst)</code>。忘记调用宏 = 该字段被认为"没看过" = 被通配掉 = 可能误匹配。这是 OVS 里最容易埋 bug 的地方之一。
+  </div>
+
+  <h3>同一条规则，mask 不同，覆盖面差 256 倍</h3>
+
+  <div class="mask-demo">
+    <div class="mask-row"><div class="k">Flow 规则</div><div class="v"><code>ip,nw_dst=10.0.0.1 actions=output:2</code></div></div>
+    <div class="mask-row"><div class="k">mask 特征</div><div class="v"><b>nw_dst 全 1</b> · 32 位全部比较</div></div>
+    <div class="mask-row"><div class="k">覆盖范围</div><div class="v">1 个 IP <i>（精确匹配）</i></div></div>
+    <div class="mask-row"><div class="k">流表规模</div><div class="v">主机数 × 1 条</div></div>
+  </div>
+
+  <div class="mask-demo">
+    <div class="mask-row"><div class="k">Flow 规则</div><div class="v"><code>ip,nw_dst=10.0.0.0/24 actions=output:2</code></div></div>
+    <div class="mask-row"><div class="k">mask 特征</div><div class="v"><b>nw_dst 高 24 位 1、低 8 位 0</b></div></div>
+    <div class="mask-row"><div class="k">覆盖范围</div><div class="v">256 个 IP <i>（一条流吃一片）</i></div></div>
+    <div class="mask-row"><div class="k">流表规模</div><div class="v">网段数 × 1 条</div></div>
+  </div>
+
+  <div class="mask-demo">
+    <div class="mask-row"><div class="k">Flow 规则</div><div class="v"><code>in_port=1 actions=output:2</code></div></div>
+    <div class="mask-row"><div class="k">mask 特征</div><div class="v">只有 <b>packet_type / in_port / dl_type</b> 为 1</div></div>
+    <div class="mask-row"><div class="k">覆盖范围</div><div class="v">整口全部流量 <i>（最粗）</i></div></div>
+    <div class="mask-row"><div class="k">流表规模</div><div class="v">1 条</div></div>
+  </div>
+
+  <div class="note danger">
+  <b>最后一行是常被忽视的性能炸弹</b>：<code>in_port=1,actions=output:2</code> 这种"傻瓜交换机"规则，一条 megaflow 就吃下整个端口的全部流量。吞吐极高，但<b>所有精细化策略（ACL、QoS 分类、镜像）全部失效</b>。
+  </div>
+
+  <h3>编码成 netlink 时，key 和 mask 用的是同一个函数</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:1876-1879 · ukey_create_from_upcall()</span></div>
+<pre><span class="ln">1874</span>    atomic_read_relaxed(&amp;enable_megaflows, &amp;megaflow);
+<span class="ln">1876</span>    if (megaflow &amp;&amp; wc) {
+<span class="ln">1877</span>        odp_parms.key_buf = &amp;keybuf;
+<span class="ln">1878</span>        odp_flow_key_from_mask(&amp;odp_parms, &amp;maskbuf);
+<span class="ln">1879</span>    }</pre>
+  </div>
+
+  <p><code>odp_flow_key_from_mask()</code>（<code>lib/odp-util.c:6732</code>）其实只是 <code>odp_flow_key_from_flow__(parms, true, buf)</code>——<strong>同一个函数，一个 bool 参数决定生成 key 还是 mask</strong>（本体在 <code>:6460</code>）。</p>
+
+  <h2>五、快路径到底快在哪</h2>
+
+  <p>装上 megaflow 后，后续同类包<strong>完全不进用户态</strong>：</p>
+
+  <div class="note ok" style="font-family:var(--mono);font-size:13px">
+    网卡 → datapath → 查流表（命中）→ 执行 action → 出端口
+  </div>
+
+  <p>这一段代码<strong>不在本仓库</strong>（<code>datapath/</code> 已移除）。能确认的只有契约：<code>OVS_FLOW_CMD_NEW</code> 携带 key + mask + actions 三元组（<code>lib/dpif-netlink.c:1353-1373</code>），内核侧据此建表。</p>
+
+  <div class="note warn">
+    <span class="badge inf">推断</span> 内核查表是哈希/元组空间搜索，命中后直接跑 action，不再陷入用户态。这是 OVS 与"纯用户态交换"性能差距的来源。<b>本仓库无此代码，属基于 uAPI 与行为的推断</b>。
+  </div>
+
+  <h3>如果数据面是用户态（DPDK/AF_XDP），快路径靠三级缓存自己造</h3>
+
+  <p>没有内核帮忙，<code>dpif-netdev</code> 在 <code>dfc_processing()</code>（<code>lib/dpif-netdev.c:7380</code>）里做出一条梯形查找链：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>级别</th><th>机制</th><th>源码</th><th>规模 / 关键参数</th></tr></thead>
+      <tbody>
+        <tr><td>L0</td><td>硬件 offload 命中（PHWOL）</td><td class="mono">:7442</td><td>网卡直接转，CPU 不碰</td></tr>
+        <tr><td>L0.5</td><td>Simple match</td><td class="mono">:7454</td><td>只看 in_port / dl_type / nw_frag / vlan_tci</td></tr>
+        <tr><td>L1 <strong>EMC</strong></td><td>精确匹配缓存</td><td class="mono">:7473</td><td><strong>每 pmd 私有 8192 条</strong>（<code>1&lt;&lt;13</code>），2 路组相联</td></tr>
+        <tr><td>L2 <strong>SMC</strong></td><td>签名匹配缓存</td><td class="mono">:7514</td><td><strong>2²⁰ 条</strong>，每桶 4 条，每条仅 <strong>32 bit</strong>（16 位签名 + 16 位索引）</td></tr>
+        <tr><td>L3 <strong>DPCLS</strong></td><td>多级流表分类器</td><td class="mono">:9390</td><td>按 mask 拆 subtable，SIMD 批量匹配</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>DPCLS 的设计注释值得背下来（<code>dpif-netdev.c:9411-9417</code>，<span class="badge src">注释说明</span>）：</p>
+
+  <div class="card" style="font-size:13.5px;color:var(--ink-2)">
+    "The Datapath classifier — aka dpcls — is composed of subtables... Each subtable collects rules with matches on a specific subset of packet fields as defined by the subtable's mask... when a match is found for a search-key, the search for that key can stop because <strong>the rules are non-overlapping</strong>."
+  </div>
+
+  <p>翻译：<strong>mask 相同就归到同一个 subtable</strong>，subtable 内部用 SIMD 一次比一批包（<code>subtable-&gt;lookup_func</code>，<code>:9420</code>）。这是"合并同类项"在用户态的第二层实现——连分类器都是按 mask 分组的。</p>
+
+  <p><strong>为什么 EMC 只按 1/100 概率插入？</strong> 因为 <code>DEFAULT_EM_FLOW_INSERT_INV_PROB = 100</code>（<code>lib/dpif-netdev-dfc.h:81</code>），即每个新流只有 1% 概率进 EMC。EMC 只有 8192 条，全插会互相踢掉，反而降低命中率——这是缓存污染的经典防御。</p>
+
+  <h2>六、revalidator：流表不是装上就不管了</h2>
+
+  <p>revalidator 每 <code>500ms</code>（<code>OFPROTO_MAX_REVALIDATOR_DEFAULT</code>，<code>ofproto/ofproto.h:327</code>）扫一遍，核心动作是<strong>重算一遍再对比</strong>：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:2330-2381 · revalidate_ukey__()</span></div>
+<pre><span class="ln">2330</span>    if (xlate_ukey(udpif, ukey, tcp_flags, &amp;ctx)) { ... }   <span class="cm">/* 重新翻译 */</span>
+<span class="ln">2372</span>    if (flow_wildcards_has_extra(&amp;dp_mask, ctx.wc)) {
+<span class="ln">2373</span>        *del_reason = FDR_FLOW_WILDCARDED;                <span class="cm">/* 已装的流太粗 → 删 */</span>
+<span class="ln">2374</span>        goto exit;
+<span class="ln">2377</span>    if (!ofpbuf_equal(odp_actions, ovsrcu_get(struct ofpbuf *, &amp;ukey-&gt;actions))) {
+<span class="ln">2379</span>        /* The datapath mask was OK, but the actions seem to have changed. */</pre>
+  </div>
+
+  <p>这三行解释了 OVS 最重要的行为契约：</p>
+  <ol>
+    <li><strong>OpenFlow 规则一改，已装 megaflow 会自动失效</strong>（对比发现太粗 → 删）。</li>
+    <li><strong>不用手动 <code>ovs-dpctl del-flows</code></strong>，最多 500ms 自愈。</li>
+    <li>但也<strong>最多慢 500ms</strong>——"改完 ACL 立刻测发现没生效"往往只是还没到 revalidation。</li>
+  </ol>
+
+  <h3>淘汰策略：三段式，全在注释里说清了</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:2856-2890 · revalidate()</span></div>
+<pre><span class="ln">2856</span>        /* In normal operation we want to keep flows around until they have
+<span class="ln">2857</span>         * been idle for 'ofproto_max_idle' milliseconds.  However:
+<span class="ln">2859</span>         *     - If the number of datapath flows climbs above 'flow_limit',
+<span class="ln">2860</span>         *       drop that down to 100 ms ...
+<span class="ln">2863</span>         *     - If ... above twice 'flow_limit', delete all the datapath flows
+<span class="ln">2868</span>        n_dp_flows = udpif_get_n_flows(udpif);
+<span class="ln">2874</span>        kill_all_limit = flow_limit * 2;
+<span class="ln">2890</span>        max_idle = n_dp_flows &gt; flow_limit ? 100 : ofproto_max_idle;</pre>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>状态</th><th>阈值</th><th>行为</th></tr></thead>
+      <tbody>
+        <tr><td>正常</td><td><code>n_dp_flows ≤ flow_limit</code></td><td>idle &gt; <strong>10000ms</strong> 才删（<code>ofproto.h:326</code>）</td></tr>
+        <tr><td>紧张</td><td><code>n_dp_flows &gt; flow_limit</code></td><td>阈值骤降到 <strong>100ms</strong>，急着压流数</td></tr>
+        <tr><td>爆炸</td><td><code>n_dp_flows &gt; flow_limit × 2</code></td><td><strong>无差别全删</strong>，日志 "Starting to delete flows unconditionally as an emergency measure"（<code>:2882-2886</code>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note danger">
+    <b>这就是"流表爆炸"的现场</b>：如果 mask 太细（比如每条流都带随机 source port），<code>n_dp_flows</code> 会冲到几十万，然后 OVS 开始自杀式清表，表现为<b>周期性抖动 + CPU 飙高</b>。用 <code>ovs-appctl upcall/show</code> 看 <code>max_n_flows</code> 与 <code>dump_duration</code>。
+  </div>
+
+  <h2 id="threads">七、慢路径判定：一个 X-macro 与 7 个原因</h2>
+
+  <p><code>xout-&gt;slow</code> 是位掩码，枚举不是手写的，而是 X-macro 展开（<code>lib/odp-util.h:39-65</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/odp-util.h:39-48 · SLOW_PATH_REASONS</span></div>
+<pre><span class="ln">39</span>#define SLOW_PATH_REASONS                                               \
+<span class="ln">40</span>    SPR(SLOW_CFM,        "cfm",        "Consists of CFM packets")       \
+<span class="ln">45</span>    SPR(SLOW_ACTION,     "action",                                      \
+<span class="ln">46</span>        "Uses action(s) not supported by datapath")                     \
+<span class="ln">47</span>    SPR(SLOW_MATCH,      "match",                                       \
+<span class="ln">48</span>        "Datapath can't match specifically enough")</pre>
+  </div>
+
+  <p>展开后 <code>SLOW_CFM = 1&lt;&lt;0</code>、<code>SLOW_ACTION = 1&lt;&lt;5</code>、<code>SLOW_MATCH = 1&lt;&lt;6</code>（<code>:62</code> 的 <code>1 &lt;&lt; ENUM##_INDEX</code>）。全部 7 个：cfm、bfd、lacp、stp、lldp、action、match。</p>
+
+  <p>一旦 <code>slow != 0</code>，<code>compose_slow_path()</code>（<code>:1173</code>）会给流装上一个 userspace action：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:1204 · compose_slow_path()</span></div>
+<pre><span class="ln">1204</span>    odp_put_userspace_action(pid, &amp;cookie, sizeof cookie, ODPP_NONE, false, buf, NULL);</pre>
+  </div>
+
+  <p>意味着"<strong>以后每个包都送我上来</strong>"。<code>ofproto-dpif-xlate.h:47</code> 的注释原文："makes OVS install a datapath flow with a send-to-userspace action"。</p>
+
+  <div class="note warn">
+    <b>不要看到 <code>slow=action</code> 就断定"OVS 性能差"</b>。真相是某条流用了 datapath 不支持的 action（典型：旧内核上的 <code>ct</code>、某些 <code>group</code> 类型），OVS 只能退化成每包上送。用 <code>ovs-appctl ofproto/trace</code> 能看到具体原因。
+  </div>
+
+  <h2>八、三个必须纠正的误解</h2>
+
+  <div class="grid c3">
+    <div class="card"><div class="card-h">① megaflow 是内核的功能</div><p style="font-size:13px;margin-bottom:0">错。mask 在<strong>用户态</strong> <code>xlate_actions</code> 里算出来（<code>xlate_wc_init</code>，<code>:8137</code>），内核只是照 mask 匹配。</p></div>
+    <div class="card"><div class="card-h">② 流表越多转发越慢</div><p style="font-size:13px;margin-bottom:0">不准确。内核查表是哈希/元组，条数影响的是<strong>内存与 revalidator 开销</strong>，不是单包复杂度。但 <code>dump_duration</code> 超过周期一半时（<code>:2187</code>），revalidator 来不及，流表就会失控。</p></div>
+    <div class="card"><div class="card-h">③ EMC 命中低就调大缓存</div><p style="font-size:13px;margin-bottom:0">EMC 大小是编译期常量 <code>1&lt;&lt;13</code>，<strong>运行期改不了</strong>。能调的只有插入概率和是否启用 SMC。</p></div>
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90<br>
+    本页源码引用：dpif.h / ofproto-dpif-upcall.c / ofproto-dpif-xlate.c / odp-util.c·h / dpif-netdev.c / dpif-netdev-dfc.h / dpif-netlink.c
+  </div>
+
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SRC = {
+    recv: { path: 'ofproto/ofproto-dpif-upcall.c:864-940 · recv_upcalls()', code:
+      '939  error = process_upcall(udpif, upcall,\n' +
+      '940                         &upcall->odp_actions, &upcall->wc);' },
+    xlate: { path: 'ofproto/ofproto-dpif-upcall.c:1320 · upcall_xlate()', code:
+      '1320    xerr = xlate_actions(&xin, &upcall->xout);' },
+    install: { path: 'ofproto/ofproto-dpif-upcall.c:1708-1713 · handle_upcalls()', code:
+      '1708        if (should_install_flow(udpif, upcall)) {\n' +
+      '1711            if (ukey_install(udpif, ukey)) {\n' +
+      '1713                put_op_init(&ops[n_ops++], ukey, DPIF_FP_CREATE);' }
+  };
+
+  var FLOWS = {
+    slow: [
+      { t: '网卡收包', s: 'NIC → datapath', w: 'include/linux/openvswitch.h（uAPI）',
+        h: '① 包进入 datapath',
+        d: '网卡驱动把 skb 交给 openvswitch 模块的 vport。此刻包还只是一个字节数组，还没被"理解"。<br><br>datapath 要做的第一件事是<b>提取 key</b>：从包里解析出 in_port、MAC、IP、端口号等字段，编码成 <code>OVS_KEY_ATTR_*</code> 属性的集合。',
+        note: '内核代码不在本仓库，此处仅依据 uAPI 消息格式描述。', tag: 'unk' },
+      { t: '查流表：miss', s: 'flow_lookup', w: '（内核侧，本仓库无源码）',
+        h: '② 查不到，需要问人',
+        d: 'datapath 拿 key 去流表里找匹配的 megaflow。找不到（或找到但 action 是送用户态），就把 key + 原始包打成 upcall 消息。<br><br>这一步的代价是<b>一次 netlink 消息 + 一次上下文切换</b>，是 OVS 唯一的热路径跨界开销。', tag: 'unk' },
+      { t: 'upcall 上送', s: 'netlink → dpif', w: 'lib/dpif.h:816 struct dpif_upcall',
+        h: '③ 包和 key 一起送到用户态',
+        d: 'upcall 不只带包，还带<b>已经解析好的 key</b>。因为内核已经解析过一遍五元组，用户态不必重新解析——这是省时间的关键设计。<br><br>结构体里 <code>packet</code> 必须是第一个成员，注释解释了原因：<code>rte_mbuf</code> 需要 64 字节对齐（<code>dpif.h:818-821</code>）。',
+        code: null },
+      { t: 'handler 取包', s: 'recv_upcalls', w: 'ofproto-dpif-upcall.c:864',
+        h: '④ 一次捞 64 个，批量处理',
+        d: '<code>recv_upcalls()</code> 循环调用 <code>dpif_recv()</code>，最多收 <code>UPCALL_MAX_BATCH = 64</code> 个（<code>:51</code>），每个都做 <code>flow_extract()</code>（<code>:937</code>）从包里重建 flow 结构。<br><br>为什么要批量？因为 netlink 的固定开销远大于单包处理开销，攒批能摊薄它。',
+        code: SRC.recv },
+      { t: '分派', s: 'process_upcall', w: 'ofproto-dpif-upcall.c:1528',
+        h: '⑤ 按 upcall 类型分派',
+        d: '<code>MISS_UPCALL</code> 和 <code>SLOW_PATH_UPCALL</code> 走 <code>upcall_xlate()</code>；其它类型（sFlow / IPFIX / 采样 / 送控制器）<b>不装流表</b>，只做旁路处理。<br><br>这就是"开了 sFlow 但流表没变化"的原因。', tag: 'src' },
+      { t: '翻译 xlate', s: 'xlate_actions', w: 'ofproto-dpif-xlate.c:8308',
+        h: '⑥ 把 OpenFlow 规则编译成动作',
+        d: '这是全 OVS 最核心的函数。<code>xlate_in_init()</code> 打包输入，<code>xlate_actions()</code> 从 table 0 开始跑流水线，<code>do_xlate_actions()</code>（<code>:7500</code>）把每个 ofpact 翻译成 odp action。<br><br><b>同时</b>，每读一个字段就往 <code>wc-&gt;masks</code> 里置 bit——这就是后面 mask 的来源。',
+        code: SRC.xlate },
+      { t: '生成 megaflow', s: 'ukey_create', w: 'ofproto-dpif-upcall.c:1854',
+        h: '⑦ key + mask 一起编码',
+        d: '<code>ukey_create_from_upcall()</code> 把 flow 编成 key，把 <code>wc-&gt;masks</code> 编成 mask。<b>同一个函数、一个 bool 参数</b>决定生成哪个（<code>odp-util.c:6720/6732</code>）。<br><br>mask 里为 0 的位，datapath 匹配时不比较——这就是"合并同类项"。', tag: 'src' },
+      { t: '下发 + 执行', s: 'handle_upcalls', w: 'ofproto-dpif-upcall.c:1685',
+        h: '⑧ 一次 netlink 事务干两件事',
+        d: '把所有包的处理结果压成 op 数组，一次 <code>dpif_operate()</code> 提交：<br>· <code>DPIF_FP_CREATE</code> → <code>OVS_FLOW_CMD_NEW</code>（装流表）<br>· <code>DPIF_OP_EXECUTE</code> → <code>OVS_PACKET_CMD_EXECUTE</code>（把当前包转发出去）<br><br>所以第一个包<b>不会丢、也不会等</b>。',
+        code: SRC.install }
+    ],
+    fast: [
+      { t: '网卡收包', s: 'NIC → datapath', w: '同慢路径第 ① 步',
+        h: '① 包进入 datapath',
+        d: '完全一样：驱动交包，datapath 提取 key。' },
+      { t: '查流表：hit', s: 'megaflow match', w: '（内核侧）',
+        h: '② 命中一条 megaflow',
+        d: 'key 与已装流表项的 key 逐位比较，<b>mask 为 0 的位跳过</b>。命中后取出对应的 action 列表。<br><br>这一步不产生任何 netlink 消息、不切换上下文，是纯内存操作。', tag: 'unk' },
+      { t: '执行 action', s: 'odp_execute', w: 'include/linux/openvswitch.h · OVS_ACTION_ATTR_*',
+        h: '③ 照着动作清单干活',
+        d: 'action 可能是 <code>output</code>、<code>set</code>、<code>push_vlan</code>、<code>ct</code>、<code>recirc</code> 等。全部是<b>无条件指令</b>，没有判断、没有查表——这就是为什么它能跑到线速。', tag: 'unk' },
+      { t: '出端口', s: 'dev_queue_xmit', w: '（内核侧）',
+        h: '④ 转发完成',
+        d: '把包交给目标 vport 对应的网卡驱动发出。整条路径只碰内存和网卡队列。<br><br>对比慢路径：<b>8 步 → 4 步，且少 2 次上下文切换</b>。这就是"第一个包慢、后面快"的全部秘密。', tag: 'unk' }
+    ]
+  };
+
+  var mode = 'slow';
+  var idx = 0;
+  var timer = null;
+
+  var elStages = document.getElementById('stages');
+  var elDetail = document.getElementById('detail');
+  var elProg = document.getElementById('prog');
+  var elCounter = document.getElementById('counter');
+  var elPrev = document.getElementById('prevBtn');
+  var elNext = document.getElementById('nextBtn');
+  var elPlay = document.getElementById('playBtn');
+  var elHint = document.getElementById('modeHint');
+
+  function steps() { return FLOWS[mode]; }
+
+  function renderStages() {
+    var s = steps();
+    var html = '';
+    for (var i = 0; i < s.length; i++) {
+      var cls = 'stage' + (i === idx ? ' on' : (i < idx ? ' done' : ''));
+      html += '<div class="' + cls + '" data-i="' + i + '">' +
+        '<span class="stage-no">' + (i + 1) + '</span>' +
+        '<span><span class="stage-t">' + s[i].t + '</span><br>' +
+        '<span class="stage-s">' + s[i].s + '</span></span></div>';
+    }
+    elStages.innerHTML = html;
+    Array.prototype.forEach.call(elStages.querySelectorAll('.stage'), function (n) {
+      n.onclick = function () { stop(); idx = +n.dataset.i; render(); };
+    });
+  }
+
+  function tagBadge(tag) {
+    if (tag === 'src') return ' <span class="badge src">源码</span>';
+    if (tag === 'unk') return ' <span class="badge unk">未确认</span>';
+    if (tag === 'inf') return ' <span class="badge inf">推断</span>';
+    return '';
+  }
+
+  function render() {
+    var s = steps();
+    var st = s[idx];
+    var html = '<div class="where">' + st.w + '</div><h4>' + st.h + tagBadge(st.tag) + '</h4><p>' + st.d + '</p>';
+    if (st.note) html += '<div class="note warn" style="font-size:13px">' + st.note + '</div>';
+    if (st.code) {
+      html += '<div class="src step-code"><div class="src-h"><span class="path">' + st.code.path + '</span></div><pre>' + st.code.code + '</pre></div>';
+    }
+    elDetail.innerHTML = html;
+
+    renderStages();
+    elProg.style.width = ((idx + 1) / s.length * 100) + '%';
+    elCounter.textContent = (idx + 1) + ' / ' + s.length;
+    elPrev.disabled = idx === 0;
+    elNext.disabled = idx === s.length - 1;
+    elHint.textContent = mode === 'slow'
+      ? '慢路径 8 步 · 含 2 次上下文切换'
+      : '快路径 4 步 · 零上下文切换';
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    elPlay.textContent = '自动播放';
+    elPlay.classList.add('primary');
+  }
+
+  function play() {
+    if (timer) { stop(); return; }
+    if (idx === steps().length - 1) idx = 0;
+    elPlay.textContent = '暂停';
+    elPlay.classList.remove('primary');
+    timer = setInterval(function () {
+      if (idx >= steps().length - 1) { stop(); return; }
+      idx++; render();
+    }, 1900);
+  }
+
+  elPrev.onclick = function () { stop(); if (idx > 0) { idx--; render(); } };
+  elNext.onclick = function () { stop(); if (idx < steps().length - 1) { idx++; render(); } };
+  elPlay.onclick = play;
+
+  Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function (b) {
+    b.onclick = function () {
+      stop();
+      Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function (o) {
+        o.classList.remove('on');
+      });
+      b.classList.add('on');
+      mode = b.dataset.mode;
+      idx = 0;
+      render();
+    };
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { stop(); if (idx > 0) { idx--; render(); } }
+    if (e.key === 'ArrowRight') { stop(); if (idx < steps().length - 1) { idx++; render(); } }
+  });
+
+  render();
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

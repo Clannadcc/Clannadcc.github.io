@@ -1,0 +1,530 @@
+[
+ {
+  "struct": "Config",
+  "file": "api/config/v1/config.go",
+  "line": 34,
+  "fields": [
+   {
+    "name": "Version",
+    "type": "string",
+    "json": "version",
+    "line": 35
+   },
+   {
+    "name": "Flags",
+    "type": "Flags",
+    "json": "flags",
+    "line": 36
+   },
+   {
+    "name": "Resources",
+    "type": "Resources",
+    "json": "resources",
+    "line": 37
+   },
+   {
+    "name": "Sharing",
+    "type": "Sharing",
+    "json": "sharing",
+    "line": 38
+   },
+   {
+    "name": "Imex",
+    "type": "Imex",
+    "json": "imex",
+    "line": 39
+   }
+  ]
+ },
+ {
+  "struct": "CommandLineFlags",
+  "file": "api/config/v1/flags.go",
+  "line": 54,
+  "fields": [
+   {
+    "name": "MigStrategy",
+    "type": "*string",
+    "json": "migStrategy",
+    "line": 55
+   },
+   {
+    "name": "FailOnInitError",
+    "type": "*bool",
+    "json": "failOnInitError",
+    "line": 56
+   },
+   {
+    "name": "MpsRoot",
+    "type": "*string",
+    "json": "mpsRoot",
+    "line": 57
+   },
+   {
+    "name": "NvidiaDriverRoot",
+    "type": "*string",
+    "json": "nvidiaDriverRoot",
+    "line": 58
+   },
+   {
+    "name": "NvidiaDevRoot",
+    "type": "*string",
+    "json": "nvidiaDevRoot",
+    "line": 59
+   },
+   {
+    "name": "GDRCopyEnabled",
+    "type": "*bool",
+    "json": "gdrcopyEnabled",
+    "line": 60
+   },
+   {
+    "name": "GDSEnabled",
+    "type": "*bool",
+    "json": "gdsEnabled",
+    "line": 61
+   },
+   {
+    "name": "MOFEDEnabled",
+    "type": "*bool",
+    "json": "mofedEnabled",
+    "line": 62
+   },
+   {
+    "name": "UseNodeFeatureAPI",
+    "type": "*bool",
+    "json": "useNodeFeatureAPI",
+    "line": 63
+   },
+   {
+    "name": "DeviceDiscoveryStrategy",
+    "type": "*string",
+    "json": "deviceDiscoveryStrategy",
+    "line": 64
+   },
+   {
+    "name": "Plugin",
+    "type": "*PluginCommandLineFlags",
+    "json": "plugin",
+    "line": 65
+   },
+   {
+    "name": "GFD",
+    "type": "*GFDCommandLineFlags",
+    "json": "gfd",
+    "line": 66
+   }
+  ]
+ },
+ {
+  "struct": "PluginCommandLineFlags",
+  "file": "api/config/v1/flags.go",
+  "line": 70,
+  "fields": [
+   {
+    "name": "PassDeviceSpecs",
+    "type": "*bool",
+    "json": "passDeviceSpecs",
+    "line": 71
+   },
+   {
+    "name": "DeviceListStrategy",
+    "type": "*deviceListStrategyFlag",
+    "json": "deviceListStrategy",
+    "line": 72
+   },
+   {
+    "name": "DeviceIDStrategy",
+    "type": "*string",
+    "json": "deviceIDStrategy",
+    "line": 73
+   },
+   {
+    "name": "CDIAnnotationPrefix",
+    "type": "*string",
+    "json": "cdiAnnotationPrefix",
+    "line": 74
+   },
+   {
+    "name": "NvidiaCTKPath",
+    "type": "*string",
+    "json": "nvidiaCTKPath",
+    "line": 75
+   },
+   {
+    "name": "ContainerDriverRoot",
+    "type": "*string",
+    "json": "containerDriverRoot",
+    "line": 76
+   },
+   {
+    "name": "SharedDevicesAllocationPolicy",
+    "type": "*string",
+    "json": "sharedDevicesAllocationPolicy",
+    "line": 77
+   }
+  ]
+ },
+ {
+  "struct": "GFDCommandLineFlags",
+  "file": "api/config/v1/flags.go",
+  "line": 104,
+  "fields": [
+   {
+    "name": "Oneshot",
+    "type": "*bool",
+    "json": "oneshot",
+    "line": 105
+   },
+   {
+    "name": "NoTimestamp",
+    "type": "*bool",
+    "json": "noTimestamp",
+    "line": 106
+   },
+   {
+    "name": "SleepInterval",
+    "type": "*Duration",
+    "json": "sleepInterval",
+    "line": 107
+   },
+   {
+    "name": "OutputFile",
+    "type": "*string",
+    "json": "outputFile",
+    "line": 108
+   },
+   {
+    "name": "MachineTypeFile",
+    "type": "*string",
+    "json": "machineTypeFile",
+    "line": 109
+   }
+  ]
+ },
+ {
+  "struct": "Sharing",
+  "file": "api/config/v1/sharing.go",
+  "line": 20,
+  "fields": [
+   {
+    "name": "TimeSlicing",
+    "type": "ReplicatedResources",
+    "json": "timeSlicing",
+    "line": 22
+   },
+   {
+    "name": "MPS",
+    "type": "*ReplicatedResources",
+    "json": "mps",
+    "line": 24
+   }
+  ]
+ },
+ {
+  "struct": "ReplicatedResources",
+  "file": "api/config/v1/replicas.go",
+  "line": 30,
+  "fields": [
+   {
+    "name": "RenameByDefault",
+    "type": "bool",
+    "json": "renameByDefault",
+    "line": 31
+   },
+   {
+    "name": "FailRequestsGreaterThanOne",
+    "type": "*bool",
+    "json": "failRequestsGreaterThanOne",
+    "line": 32
+   },
+   {
+    "name": "Resources",
+    "type": "[]ReplicatedResource",
+    "json": "resources",
+    "line": 33
+   }
+  ]
+ },
+ {
+  "struct": "ReplicatedResource",
+  "file": "api/config/v1/replicas.go",
+  "line": 81,
+  "fields": [
+   {
+    "name": "Name",
+    "type": "ResourceName",
+    "json": "name",
+    "line": 82
+   },
+   {
+    "name": "Rename",
+    "type": "ResourceName",
+    "json": "rename",
+    "line": 83
+   },
+   {
+    "name": "Devices",
+    "type": "ReplicatedDevices",
+    "json": "devices",
+    "line": 84
+   },
+   {
+    "name": "Replicas",
+    "type": "int",
+    "json": "replicas",
+    "line": 85
+   }
+  ]
+ },
+ {
+  "struct": "ReplicatedDevices",
+  "file": "api/config/v1/replicas.go",
+  "line": 90,
+  "fields": [
+   {
+    "name": "All",
+    "type": "bool",
+    "json": "",
+    "line": 91
+   },
+   {
+    "name": "List",
+    "type": "[]ReplicatedDeviceRef",
+    "json": "",
+    "line": 91
+   }
+  ]
+ },
+ {
+  "struct": "Resource",
+  "file": "api/config/v1/resources.go",
+  "line": 35,
+  "fields": [
+   {
+    "name": "Pattern",
+    "type": "ResourcePattern",
+    "json": "pattern",
+    "line": 36
+   },
+   {
+    "name": "Name",
+    "type": "ResourceName",
+    "json": "name",
+    "line": 37
+   }
+  ]
+ },
+ {
+  "struct": "Resources",
+  "file": "api/config/v1/resources.go",
+  "line": 41,
+  "fields": [
+   {
+    "name": "GPUs",
+    "type": "[]Resource",
+    "json": "gpus",
+    "line": 42
+   },
+   {
+    "name": "MIGs",
+    "type": "[]Resource",
+    "json": "mig",
+    "line": 43
+   }
+  ]
+ },
+ {
+  "struct": "Imex",
+  "file": "api/config/v1/imex.go",
+  "line": 31,
+  "fields": [
+   {
+    "name": "ChannelIDs",
+    "type": "[]int",
+    "json": "channelIDs",
+    "line": 35
+   },
+   {
+    "name": "Required",
+    "type": "bool",
+    "json": "required",
+    "line": 41
+   }
+  ]
+ },
+ {
+  "struct": "Device",
+  "file": "internal/rm/devices.go",
+  "line": 30,
+  "fields": [
+   {
+    "name": "Paths",
+    "type": "[]string",
+    "json": "",
+    "line": 31
+   },
+   {
+    "name": "TotalMemory",
+    "type": "uint64",
+    "json": "",
+    "line": 34
+   },
+   {
+    "name": "Replicas",
+    "type": "int",
+    "json": "",
+    "line": 38
+   }
+  ]
+ },
+ {
+  "struct": "replicaCount",
+  "file": "internal/rm/allocate.go",
+  "line": 27,
+  "fields": [
+   {
+    "name": "total",
+    "type": "int",
+    "json": "",
+    "line": 28
+   }
+  ]
+ },
+ {
+  "struct": "gpuAllocState",
+  "file": "internal/rm/allocate.go",
+  "line": 114,
+  "fields": [
+   {
+    "name": "count",
+    "type": "*replicaCount",
+    "json": "",
+    "line": 115
+   },
+   {
+    "name": "pickedFrom",
+    "type": "int",
+    "json": "",
+    "line": 116
+   },
+   {
+    "name": "requiredReplicas",
+    "type": "int",
+    "json": "",
+    "line": 117
+   },
+   {
+    "name": "replicas",
+    "type": "[]string",
+    "json": "",
+    "line": 118
+   }
+  ]
+ },
+ {
+  "struct": "gpuPriorityQueue",
+  "file": "internal/rm/allocate.go",
+  "line": 130,
+  "fields": [
+   {
+    "name": "items",
+    "type": "[]*gpuAllocState",
+    "json": "",
+    "line": 131
+   }
+  ]
+ },
+ {
+  "struct": "nvidiaDevicePlugin",
+  "file": "internal/plugin/server.go",
+  "line": 58,
+  "fields": [
+   {
+    "name": "ctx",
+    "type": "context.Context",
+    "json": "",
+    "line": 60
+   },
+   {
+    "name": "config",
+    "type": "*spec.Config",
+    "json": "",
+    "line": 62
+   },
+   {
+    "name": "cdiHandler",
+    "type": "cdi.Interface",
+    "json": "",
+    "line": 64
+   },
+   {
+    "name": "socket",
+    "type": "string",
+    "json": "",
+    "line": 66
+   },
+   {
+    "name": "health",
+    "type": "chan",
+    "json": "",
+    "line": 69
+   },
+   {
+    "name": "stop",
+    "type": "chan",
+    "json": "",
+    "line": 70
+   },
+   {
+    "name": "imexChannels",
+    "type": "imex.Channels",
+    "json": "",
+    "line": 71
+   }
+  ]
+ },
+ {
+  "struct": "mpsOptions",
+  "file": "internal/plugin/mps.go",
+  "line": 31,
+  "fields": [
+   {
+    "name": "enabled",
+    "type": "bool",
+    "json": "",
+    "line": 32
+   },
+   {
+    "name": "daemon",
+    "type": "*mps.Daemon",
+    "json": "",
+    "line": 34
+   }
+  ]
+ },
+ {
+  "struct": "Daemon",
+  "file": "cmd/mps-control-daemon/mps/daemon.go",
+  "line": 50,
+  "fields": [
+   {
+    "name": "rm",
+    "type": "rm.ResourceManager",
+    "json": "",
+    "line": 51
+   },
+   {
+    "name": "root",
+    "type": "Root",
+    "json": "",
+    "line": 54
+   },
+   {
+    "name": "logTailer",
+    "type": "*tailer",
+    "json": "",
+    "line": 56
+   }
+  ]
+ }
+]

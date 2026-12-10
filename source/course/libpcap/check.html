@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自检清单 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 自检</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>自检清单</h1>
+  <p class="lead">本页把报告中的关键结论逐条列出，标注证据强度。<b>标「推断」和「未确认」的条目，请勿当成事实引用。</b>所有行号对应 commit <code>15021c44</code>。</p>
+
+  <div class="grid c3" style="margin:16px 0">
+    <div class="card"><div class="card-h"><span class="conf src">源码明确</span></div><p style="font-size:13px">行号处能看到对应语句，或由脚本从源码解析生成</p></div>
+    <div class="card"><div class="card-h"><span class="conf note">注释说明</span></div><p style="font-size:13px">代码未写死，作者注释解释了意图（已引英文原文）</p></div>
+    <div class="card"><div class="card-h"><span class="conf inf">推断</span> / <span class="conf unk">未确认</span></div><p style="font-size:13px">间接证据 / 查不到。报告里已就地标注</p></div>
+  </div>
+
+  <h2>模块 1 · 架构与线程模型</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td><code>struct pcap</code> 有 65 个字段</td><td><span class="conf src">源码明确</span></td><td>脚本解析 pcap-int.h 结构体范围得出</td></tr>
+        <tr><td>核心库不含内部线程</td><td><span class="conf src">源码明确</span></td><td>脚本扫描 46 个 <code>.c</code>，无 <code>pthread_create</code>/<code>CreateThread</code> 调用</td></tr>
+        <tr><td>ops 函数指针在激活时才被覆盖</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:2401</span><span class="cite">pcap-linux.c:1294-1314</span></td></tr>
+        <tr><td>句柄与私有结构单块分配</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:2461</span><span class="cite">pcap.c:2488</span><span class="cite">pcap.c:4180-4186</span></td></tr>
+        <tr><td>热字段前置是为了缓存局部性</td><td><span class="conf note">注释说明</span></td><td><span class="cite note">pcap-int.h:217-218</span> 原文 “keep it together in the same cache line or lines”</td></tr>
+        <tr><td>后端按 <code>capture_source_types[]</code> 顺序认领设备名</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:642-686</span><span class="cite">pcap.c:2347-2371</span></td></tr>
+        <tr><td>一个句柄不能被两个线程同时读</td><td><span class="conf inf">推断</span></td><td>依据：读路径写共享字段 <code>bp</code>/<code>cc</code>/<code>pcap_header</code>（<span class="cite">pcap-int.h:240-243</span>），源码未显式声明线程安全约束</td></tr>
+        <tr><td><code>thread_local</code> 的展开形式</td><td><span class="conf src">源码明确</span></td><td><span class="cite">thread-local.h:52-69</span>：C11→<code>_Thread_local</code>，GCC→<code>__thread</code>，MSVC→<code>__declspec(thread)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 2 · 主流程</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>create 阶段不产生系统调用</td><td><span class="conf src">源码明确</span></td><td><code>pcap_create</code> 只做 strdup + 遍历后端 + <code>pcapint_create_common</code> 的 calloc/赋值</td></tr>
+        <tr><td>默认值：snaplen=0、timeout=0、buffer_size=0、promisc=0、immediate=0</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:2520-2526</span>（脚本抽取）</td></tr>
+        <tr><td>激活后不能再改参数</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:2557-2564</span> 等所有 setter 均检查 <code>activated</code></td></tr>
+        <tr><td>activate 返回 &gt;=0 即成功（含警告）</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:2732</span><span class="cite">pcap-linux.c:1193-1199</span></td></tr>
+        <tr><td>snaplen ≤0 或超限被夹到 262144</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:1175-1176</span><span class="cite">pcap-int.h:151</span></td></tr>
+        <tr><td>Linux 默认环 2 MiB</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:2850-2851</span></td></tr>
+        <tr><td>默认配置下环为 8 块 × 256 KiB</td><td><span class="conf inf">推断</span></td><td>按 <span class="cite">pcap-linux.c:3216-3244</span> 公式代入 2 MiB 与 262144 计算；页大小取 4 KiB/64 KiB 结果相同</td></tr>
+        <tr><td><code>pcap_loop</code> 在返回 0 时立即重试</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap.c:2938-2940</span></td></tr>
+        <tr><td>V3 读取用 <code>tp_status</code> 所有权位而非加锁</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:4471-4492</span> 调 <code>packet_mmap_v3_acquire()</code></td></tr>
+        <tr><td>breakloop 用 eventfd 唤醒 poll</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:1085-1091</span><span class="cite">pcap-linux.c:3606-3618</span></td></tr>
+        <tr><td>装内核过滤器前会丢弃已排队包</td><td><span class="conf note">注释说明</span></td><td><span class="cite note">pcap-linux.c:5744-5745</span> 原文 “We therefore discard all packets queued up on the socket”</td></tr>
+        <tr><td>回调指针在 mmap 模式下只活到回调返回</td><td><span class="conf src">源码明确</span></td><td>回调传的是环内指针 <span class="cite">pcap-linux.c:4535-4547</span>；<code>pcap_next</code> 另需 <code>oneshot_buffer</code>（<span class="cite">pcap-linux.c:2842</span>）说明其必要性</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 3 · 文件与持久化</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>libpcap 不写 pcapng</td><td><span class="conf src">源码明确</span></td><td><code>sf-pcapng.c</code> 内无任何 dump 函数；写出路径只有 <span class="cite">sf-pcap.c:791</span></td></tr>
+        <tr><td>格式靠前 4 字节魔数识别</td><td><span class="conf src">源码明确</span></td><td><span class="cite">savefile.c:461-465</span><span class="cite">savefile.c:502-519</span></td></tr>
+        <tr><td>魔数家族共 6 个</td><td><span class="conf src">源码明确</span></td><td><span class="cite">sf-pcap.c:71-99</span>（脚本抽取）</td></tr>
+        <tr><td>纳秒精度写文件时魔数变为 0xa1b23c4d</td><td><span class="conf src">源码明确</span></td><td><span class="cite">sf-pcap.c:794</span><span class="cite">sf-pcap.c:94</span></td></tr>
+        <tr><td>classic pcap 时间戳 2106 年溢出</td><td><span class="conf note">注释说明</span></td><td><span class="cite note">sf-pcap.c:844-845</span></td></tr>
+        <tr><td>pcapng 读有 16 MiB 初始块上限 + snaplen 推算上限</td><td><span class="conf src">源码明确</span></td><td><span class="cite">sf-pcapng.c:238-249</span></td></tr>
+        <tr><td>DLT 与 LINKTYPE 是两套编号，需转换</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-common.c:1319</span><span class="cite">pcap-common.c:1473</span></td></tr>
+        <tr><td>核心库没有任何配置文件</td><td><span class="conf src">源码明确</span></td><td>参数只存在于 <code>p-&gt;opt.*</code>；唯一配置文件实现属 rpcapd（<span class="cite">rpcapd/fileconf.c:69</span>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 4 · 对外协议</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>过滤语法由 flex + bison 实现</td><td><span class="conf src">源码明确</span></td><td><code>scanner.l</code> + <code>grammar.y.in</code>，入口 <code>pcap_parse</code>（<span class="cite">gencode.c:946</span>）</td></tr>
+        <tr><td>限定词三层结构 <code>head → pqual dqual aqual</code></td><td><span class="conf src">源码明确</span></td><td><span class="cite">grammar.y.in:591</span><span class="cite">grammar.y.in:605</span></td></tr>
+        <tr><td>省略限定词的默认值由 <code>QSET</code> 决定</td><td><span class="conf src">源码明确</span></td><td><span class="cite">grammar.y.in:142</span></td></tr>
+        <tr><td>rpcap 报文头 8 字节</td><td><span class="conf src">源码明确</span></td><td><span class="cite">rpcap-protocol.h:138-144</span></td></tr>
+        <tr><td>请求/应答共用 type，靠 0x080 位区分</td><td><span class="conf src">源码明确</span></td><td><span class="cite">rpcap-protocol.h:367-382</span></td></tr>
+        <tr><td>默认端口 2002</td><td><span class="conf src">源码明确</span></td><td><span class="cite">rpcap-protocol.h:37</span></td></tr>
+        <tr><td>协议版本区间 0–0</td><td><span class="conf src">源码明确</span></td><td><span class="cite">rpcap-protocol.h:81-82</span></td></tr>
+        <tr><td>是否加密取决于构建时 OpenSSL 与 <code>-S</code> 参数</td><td><span class="conf src">源码明确</span></td><td><span class="cite">rpcapd/rpcapd.c:158-161</span>（<code>#ifdef HAVE_OPENSSL</code>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 5 · BPF 执行引擎</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td><code>pcap_compile</code> 拒绝未激活句柄</td><td><span class="conf src">源码明确</span></td><td><span class="cite">gencode.c:862-869</span></td></tr>
+        <tr><td>优化跑两轮 <code>opt_loop</code> 再 <code>intern_blocks</code>/<code>opt_root</code></td><td><span class="conf src">源码明确</span></td><td><span class="cite">optimize.c:2258-2267</span></td></tr>
+        <tr><td>线性化 <code>icode_to_fcode</code> 在 optimize.c 而非 gencode.c</td><td><span class="conf src">源码明确</span></td><td><span class="cite">optimize.c:2857</span></td></tr>
+        <tr><td>恒假表达式在编译期报错</td><td><span class="conf src">源码明确</span></td><td><span class="cite">gencode.c:973-979</span></td></tr>
+        <tr><td>解释器每次取数都做越界检查，失败即拒绝</td><td><span class="conf src">源码明确</span></td><td><span class="cite">bpf_filter.c:121-126</span></td></tr>
+        <tr><td>BPF 无循环、只有前向跳转</td><td><span class="conf inf">推断</span></td><td>依据：<code>jt</code>/<code>jf</code> 为 <code>u_char</code> 且跳转为相对前向偏移（<span class="cite">pcap/bpf.h:239-244</span>）；校验器只允许前向不越界（<span class="cite">bpf_filter.c:407</span>）</td></tr>
+        <tr><td>安装前用 <code>pcapint_validate_filter</code> 校验</td><td><span class="conf src">源码明确</span></td><td><span class="cite">optimize.c:2931-2934</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 6 · 高性能路径</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>环缓冲通过 mmap 映射进用户态</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:3419</span></td></tr>
+        <tr><td>V3 块退休超时取自 timeout；0 时填 UINT_MAX</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:3366-3377</span></td></tr>
+        <tr><td>批量处理用 <code>packets_left</code> 支持半块返回</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:4512-4531</span></td></tr>
+        <tr><td>内核过滤下推失败会静默降级到用户态</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:4631</span><span class="cite">pcap-linux.c:4635</span></td></tr>
+        <tr><td>DPDK 后端不是零拷贝</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-dpdk.c:274-283</span> <code>rte_memcpy</code> 拼接 mbuf 链</td></tr>
+        <tr><td>netmap 后端不做拷贝</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-netmap.c:228</span><span class="cite">pcap-netmap.c:105</span></td></tr>
+        <tr><td>「Linux 后端是零拷贝」这一说法</td><td><span class="conf unk">未确认</span></td><td>源码显示内核仍会把 skb 内容写入环（<code>tpacket_rcv</code> 在内核侧，非本仓库），本仓库只能证明「共享内存 + 无 read() 系统调用」</td></tr>
+        <tr><td>DPDK 必须拷贝是为了满足回调的单指针契约</td><td><span class="conf inf">推断</span></td><td>依据：<code>pcap_handler</code> 只给 <code>u_char*</code> + caplen（<span class="cite">pcap/pcap.h:351</span>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 7 · 资源控制</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>没有内建限流/调度器</td><td><span class="conf src">源码明确</span></td><td>全仓无令牌桶/队列调度实现；控制点只有容量与节奏</td></tr>
+        <tr><td>环申请失败按 5% 递减重试</td><td><span class="conf src">源码明确</span></td><td><span class="cite">pcap-linux.c:3403-3407</span></td></tr>
+        <tr><td>ps_recv/ps_drop/ps_ifdrop 三者口径不同</td><td><span class="conf note">注释说明</span></td><td><span class="cite note">pcap-linux.c:1555-1567</span></td></tr>
+        <tr><td><code>direction</code> 在 Linux 上不设内核过滤器</td><td><span class="conf src">源码明确</span></td><td>setter 只赋值 <span class="cite">pcap-linux.c:1942-1952</span>；判断在用户态 <span class="cite">pcap-linux.c:1344</span></td></tr>
+        <tr><td>每句柄约 2.25 MiB 内存</td><td><span class="conf inf">推断</span></td><td>2 MiB 环（<span class="cite">pcap-linux.c:2851</span>）+ 256 KiB oneshot（<span class="cite">pcap-linux.c:2842</span>），未计内核页对齐开销</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>模块 8–9 · 命令行与构建</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:420px">结论</th><th style="width:120px">状态</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>testprogs 各程序用途</td><td><span class="conf src">源码明确</span></td><td>取自各文件自身 usage 字符串</td></tr>
+        <tr><td>rpcapd 支持 <code>-f/-s</code> 配置落盘</td><td><span class="conf src">源码明确</span></td><td><span class="cite">rpcapd/rpcapd.c:166-167</span><span class="cite">rpcapd/fileconf.c:491</span></td></tr>
+        <tr><td>CMake 选项 21 个</td><td><span class="conf src">源码明确</span></td><td>脚本解析 <code>option()</code> 调用</td></tr>
+        <tr><td>调试开关不在任何公开头文件</td><td><span class="conf note">注释说明</span></td><td><span class="cite note">optimize.c:58-63</span> 原文 “won't be declared in any header file provided by libpcap”</td></tr>
+        <tr><td>tests/ 有 6 个畸形样本</td><td><span class="conf src">源码明确</span></td><td>目录列举</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>本报告的方法学声明</h2>
+  <ul>
+    <li><b>行号与字段表</b>由 <code>tools/extract_facts.py</code> 解析源码生成（正则 + 结构体范围扫描），非手工抄写；生成结果存于 <code>facts/facts.json</code>。</li>
+    <li><b>参数默认值</b>由 <code>tools/gen_site_data.py</code> 从 <code>pcapint_create_common()</code> 的赋值语句抽取；凡源码无显式赋值的（如 <code>nonblock</code>、<code>direction</code>），标为「推断」并写明理由。</li>
+    <li><b>未在源码中确认</b>的条目一律标注，未使用任何未经验证的函数名或默认值。</li>
+    <li><b>局限</b>：只读了本仓库（用户态库）；内核侧行为（<code>tpacket_rcv()</code>、<code>SO_ATTACH_FILTER</code> 的实现）不在本仓库范围内，相关描述已按「不在本仓库」处理。</li>
+  </ul>
+
+  <div class="footer">
+    <div>返回 <a href="index.html">全景架构</a> · <a href="params.html">参数手册</a></div>
+    <div class="gen">自检依据 commit 15021c44；行号以该版本为准</div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

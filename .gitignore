@@ -1,0 +1,10 @@
+# 构建产物与依赖
+node_modules/
+public/
+.deploy_git/
+db.json
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db

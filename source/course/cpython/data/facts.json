@@ -1,0 +1,7967 @@
+{
+ "meta": {
+  "repo": "~/git/cpython",
+  "commit": "d25d85c",
+  "date": "2026-12-08",
+  "version": "3.16.0a2",
+  "cFiles": 1141,
+  "cLines": 1065923,
+  "symbolCount": 195,
+  "opcodeCount": 247,
+  "instCount": 448,
+  "cliCount": 25,
+  "xoptionCount": 23,
+  "envCount": 50,
+  "configCount": 89,
+  "structCount": 213
+ },
+ "symbols": {
+  "Py_Main": "Modules/main.c:936",
+  "pymain_main": "Modules/main.c:923",
+  "pymain_run_python": "Modules/main.c:755",
+  "Py_InitializeFromConfig": "Python/pylifecycle.c:1627",
+  "pyinit_core": "Python/pylifecycle.c:1187",
+  "_PyRun_AnyFile": "Python/pythonrun.c:72",
+  "_PyRun_SimpleFile": "Python/pythonrun.c:489",
+  "_PyRun_File": "Python/pythonrun.c:59",
+  "run_eval_code_obj": "Python/pythonrun.c:1393",
+  "_PyRun_InteractiveLoop": "Python/pythonrun.c:55",
+  "run_mod": "Python/pythonrun.c:1440",
+  "pymain_init": "Modules/main.c:38",
+  "pyinit_main": "Python/pylifecycle.c:1607",
+  "init_interp_main": "Python/pylifecycle.c:1368",
+  "_PyConfig_ProcessDeferredCmdlineOption": "Python/initconfig.c:3204",
+  "op_BINARY_OP_ADD_INT": "Python/bytecodes.c:679",
+  "op_LOAD_ATTR_INSTANCE_VALUE": "Python/bytecodes.c:2865",
+  "op_INIT_CALL_PY_EXACT_ARGS": "Python/bytecodes.c:4585",
+  "op_PUSH_FRAME": "Python/bytecodes.c:4598",
+  "inst_LOAD_SMALL_INT": "Python/bytecodes.c:319",
+  "_PyInterpreterState_SetEvalFrameFunc": "Python/pystate.c:3369",
+  "_Py_Specialize_Resume": "Python/specialize.c:2952",
+  "_PyEvalFramePushAndInit": "Python/ceval.c:2086",
+  "_PyThreadState_PushFrame": "Python/pystate.c:3475",
+  "push_chunk": "Python/pystate.c:3439",
+  "_PyThreadState_PopFrame": "Python/pystate.c:3487",
+  "compiler_mod": "Python/compile.c:974",
+  "optimize_and_assemble_code_unit": "Python/compile.c:1616",
+  "_PyCompile_AstPreprocess": "Python/compile.c:1699",
+  "import_find_and_load_with_name": "Python/import.c:3908",
+  "import_get_module": "Python/import.c:255",
+  "gc_select_generation": "Python/gc.c:1362",
+  "deduce_unreachable": "Python/gc.c:1212",
+  "check_periodics": "Python/ceval_macros.h:547",
+  "_PyJit_TryInitializeTracing": "Python/optimizer.c:1117",
+  "_PyJit_FinalizeTracing": "Python/optimizer.c:1201",
+  "thread_run": "Modules/_threadmodule.c:357",
+  "_thread_start_new_thread": "Modules/_threadmodule.c:1976",
+  "PyEval_SaveThread": "Python/ceval_gil.c:644",
+  "PyEval_RestoreThread": "Python/ceval_gil.c:652",
+  "_PyType_Lookup": "Objects/typeobject.c:6407",
+  "_PyUnicode_InternInPlace": "Objects/unicodeobject.c:14899",
+  "insertion_resize": "Objects/dictobject.c:1897",
+  "builtin_compile": "Python/bltinmodule.c:809",
+  "_PyMem_MiMalloc": "Objects/obmalloc.c:264",
+  "_PyObject_MiMalloc": "Objects/obmalloc.c:306",
+  "_PyGC_ClearAllFreeLists": "Python/gc_gil.c:12",
+  "sys_settrace": "Python/sysmodule.c:1154",
+  "monitoring_use_tool_id": "Python/instrumentation.c:2194",
+  "gc_freeze": "Modules/gcmodule.c:468",
+  "bind_tstate": "Python/pystate.c:170",
+  "_PyEval_LazyImportName": "Python/ceval.c:3168",
+  "_PyTokenizer_Get": "Parser/lexer/lexer.c:507",
+  "PyEval_EvalCode": "Python/ceval.c:640",
+  "PyEval_EvalCodeEx": "Python/ceval.c:2233",
+  "sys_setrecursionlimit": "Python/sysmodule.c:1363",
+  "gc_set_threshold": "Modules/gcmodule.c:156",
+  "_PyImport_CheckGILForModule": "Python/import.c:1657",
+  "_PyImport_EnableGILAndWarn": "Python/import.c:1683",
+  "stop_the_world": "Python/pystate.c:2755",
+  "gc_collect_internal_ft": "Python/gc_free_threading.c:2088",
+  "gc_collect_main_ft": "Python/gc_free_threading.c:2242",
+  "pymain_run_command": "Modules/main.c:283",
+  "pymain_run_module": "Modules/main.c:393",
+  "pymain_run_file": "Modules/main.c:492",
+  "pymain_run_stdin": "Modules/main.c:658",
+  "_PyTier2Interpreter": "Python/ceval.c:1380",
+  "_PyPegen_run_parser": "Parser/pegen.c:1142",
+  "_PyParser_ASTFromFile": "Parser/peg_api.c:20",
+  "_PyAST_Preprocess": "Python/ast_preprocess.c:975",
+  "_PyAST_Validate": "Python/ast.c:1071",
+  "_PyAST_Compile": "Python/compile.c:1683",
+  "_PyCompile_OptimizeAndAssemble": "Python/compile.c:1667",
+  "_PyCompile_CodeGen": "Python/compile.c:1816",
+  "_PyCompile_Assemble": "Python/compile.c:1905",
+  "_PyAssemble_MakeCodeObject": "Python/assemble.c:830",
+  "_PyEval_EvalFrameDefault": "Python/ceval.c:1238",
+  "_PyEval_Vector": "Python/ceval.c:2192",
+  "_PyEval_EvalFrame": "Include/internal/pycore_ceval.h:118",
+  "_PyEval_MatchClass": "Python/ceval.c:519",
+  "_PyFunction_Vectorcall": "Objects/call.c:402",
+  "_PyObject_VectorcallTstate": "Include/internal/pycore_call.h:32",
+  "_Py_EnterRecursiveCallTstate": "Include/internal/pycore_ceval.h:233",
+  "_Py_Specialize_LoadAttr": "Python/specialize.c:999",
+  "_Py_Specialize_BinaryOp": "Python/specialize.c:2339",
+  "_Py_Specialize_Call": "Python/specialize.c:1872",
+  "_PyOptimizer_Optimize": "Python/optimizer.c:129",
+  "_Py_uop_analyze_and_optimize": "Python/optimizer_analysis.c:805",
+  "_PyJIT_Compile": "Python/jit.c:644",
+  "_PyJit_translate_single_bytecode_to_trace": "Python/optimizer.c:670",
+  "make_executor_from_uops": "Python/optimizer.c:117",
+  "take_gil": "Python/ceval_gil.c:286",
+  "drop_gil": "Python/ceval_gil.c:217",
+  "drop_gil_impl": "Python/ceval_gil.c:203",
+  "_PyEval_AcquireLock": "Python/ceval_gil.c:590",
+  "_PyThreadState_Attach": "Python/pystate.c:2473",
+  "_PyThreadState_Detach": "Python/pystate.c:2590",
+  "PyThreadState_New": "Python/pystate.c:1864",
+  "PyInterpreterState_New": "Python/pystate.c:876",
+  "_PyEval_SetSwitchInterval": "Python/ceval_gil.c:424",
+  "_PyEval_SignalReceived": "Python/ceval_gil.c:668",
+  "_Py_HandlePending": "Python/ceval_gil.c:1356",
+  "_PyObject_Malloc": "Objects/obmalloc.c:2545",
+  "_PyObject_Free": "Objects/obmalloc.c:2827",
+  "pymalloc_alloc": "Objects/obmalloc.c:2497",
+  "pymalloc_free": "Objects/obmalloc.c:2769",
+  "new_arena": "Objects/obmalloc.c:2127",
+  "_PyObject_GC_New": "Python/gc.c:2087",
+  "gc_alloc": "Python/gc.c:2067",
+  "_PyObject_GC_Link": "Python/gc.c:2035",
+  "_Py_ScheduleGC": "Python/gc.c:2026",
+  "_Py_RunGC": "Python/gc.c:2057",
+  "PyObject_Init": "Objects/object.c:538",
+  "_Py_NewReference": "Objects/object.c:2777",
+  "_Py_Dealloc": "Objects/object.c:3383",
+  "Py_INCREF_inline": "Include/refcount.h:255",
+  "Py_DECREF_inline": "Include/refcount.h:331",
+  "gc_collect_main": "Python/gc.c:1475",
+  "_PyGC_InitState": "Python/gc.c:114",
+  "_PyGC_Collect": "Python/gc.c:1867",
+  "_PyGC_CollectNoFail": "Python/gc.c:1873",
+  "gc_is_collecting": "Python/gc.c:60",
+  "subtract_refs": "Python/gc.c:491",
+  "move_unreachable": "Python/gc.c:580",
+  "delete_garbage": "Python/gc.c:1126",
+  "PyImport_ImportModule": "Python/import.c:3648",
+  "PyImport_ImportModuleLevelObject": "Python/import.c:3991",
+  "import_find_and_load": "Python/import.c:3969",
+  "import_find_extension": "Python/import.c:2060",
+  "import_run_extension": "Python/import.c:2135",
+  "lazy_import_resolve_impl": "Objects/lazyimportobject.c:368",
+  "PyUnstable_Object_EnableDeferredRefcount": "Objects/object.c:2833",
+  "_PyType_PreHeaderSize": "Include/internal/pycore_object.h:837",
+  "_PyEval_ImportName": "Python/ceval.c:3074",
+  "op_QUICKEN_RESUME": "Python/bytecodes.c:176",
+  "op_RESUME_CHECK": "Python/bytecodes.c:231",
+  "macro_RESUME_CHECK_JIT": "Python/bytecodes.c:246",
+  "op_CHECK_PERIODIC": "Python/bytecodes.c:159",
+  "op_SPECIALIZE_BINARY_OP": "Python/bytecodes.c:5889",
+  "op_SPECIALIZE_CALL": "Python/bytecodes.c:4331",
+  "op_GUARD_NOS_INT": "Python/bytecodes.c:637",
+  "macro_JUMP_BACKWARD": "Python/bytecodes.c:3519",
+  "macro_JUMP_BACKWARD_JIT": "Python/bytecodes.c:3530",
+  "op_LOAD_GLOBAL_MODULE": "Python/bytecodes.c:2274",
+  "op_GUARD_GLOBALS_VERSION": "Python/bytecodes.c:2266",
+  "family_FOR_ITER": "Python/bytecodes.c:3773",
+  "macro_YIELD_VALUE": "Python/bytecodes.c:1894",
+  "macro_RETURN_VALUE": "Python/bytecodes.c:1592",
+  "macro_STORE_FAST": "Python/bytecodes.c:325",
+  "inst_IMPORT_FROM": "Python/bytecodes.c:3453",
+  "inst_RESUME_family": "Python/bytecodes.c:152",
+  "macro_RESUME": "Python/bytecodes.c:221",
+  "op_JIT": "Python/bytecodes.c:3490",
+  "inst_ENTER_EXECUTOR": "Python/bytecodes.c:3562",
+  "op_START_EXECUTOR": "Python/bytecodes.c:6183",
+  "op_EXIT_TRACE": "Python/bytecodes.c:6125",
+  "op_DEOPT": "Python/bytecodes.c:6206",
+  "op_SPECIALIZE_LOAD_ATTR": "Python/bytecodes.c:2803",
+  "macro_LOAD_ATTR": "Python/bytecodes.c:2832",
+  "op_GUARD_TYPE_VERSION": "Python/bytecodes.c:2837",
+  "family_BINARY_OP": "Python/bytecodes.c:618",
+  "family_CALL": "Python/bytecodes.c:4308",
+  "op_DO_CALL": "Python/bytecodes.c:4356",
+  "macro_CALL": "Python/bytecodes.c:4427",
+  "op_RETURN_VALUE": "Python/bytecodes.c:1574",
+  "inst_LOAD_FAST": "Python/bytecodes.c:285",
+  "inst_LOAD_FAST_BORROW": "Python/bytecodes.c:290",
+  "op_YIELD_VALUE": "Python/bytecodes.c:1856",
+  "macro_LOAD_GLOBAL": "Python/bytecodes.c:2258",
+  "macro_STORE_SUBSCR": "Python/bytecodes.c:1418",
+  "macro_FOR_ITER": "Python/bytecodes.c:1756",
+  "inst_IMPORT_NAME": "Python/bytecodes.c:3431",
+  "op_SPECIALIZE_JUMP_BACKWARD": "Python/bytecodes.c:3478",
+  "inst_LOAD_CONST": "Python/bytecodes.c:314",
+  "struct_PyObject": "Include/object.h:127",
+  "struct_PyVarObject": "Include/object.h:174",
+  "struct_PyTypeObject": "Include/cpython/object.h:148",
+  "struct_PyCodeObject_macro": "Include/cpython/code.h:49",
+  "struct_PyInterpreterFrame": "Include/internal/pycore_interpframe_structs.h:29",
+  "struct_PyThreadState": "Include/cpython/pystate.h:66",
+  "struct_PyInterpreterState": "Include/internal/pycore_interp_structs.h:835",
+  "struct_pyruntimestate": "Include/internal/pycore_runtime_structs.h:134",
+  "struct_gil_runtime_state": "Include/internal/pycore_gil.h:22",
+  "struct_gc_runtime_state": "Include/internal/pycore_interp_structs.h:225",
+  "struct_PyExecutorObject": "Include/internal/pycore_optimizer.h:193",
+  "struct_pool_header": "Include/internal/pycore_obmalloc.h:264",
+  "struct_arena_object": "Include/internal/pycore_obmalloc.h:279",
+  "struct_dictkeysobject": "Include/internal/pycore_dict.h:206",
+  "struct_PyLongObject": "Include/cpython/longintrepr.h:98",
+  "struct_PyASCIIObject": "Include/cpython/unicodeobject.h:111",
+  "usage_help": "Python/initconfig.c:396",
+  "usage_xoptions": "Python/initconfig.c:442",
+  "usage_envvars": "Python/initconfig.c:501",
+  "config_parse_cmdline": "Python/initconfig.c:3013",
+  "PyConfig_SPEC": "Python/initconfig.c:138"
+ },
+ "structs": [
+  {
+   "name": "PyObject",
+   "path": "Include/object.h",
+   "line": 127,
+   "desc": "每个 Python 对象的头：引用计数 + 类型指针。两种条件编译布局（GIL 版 / free-threading 版）都收录",
+   "fields": [
+    {
+     "name": "ob_refcnt_full",
+     "type": "int64_t",
+     "note": "This field is needed for efficient initialization with Clang on ARM",
+     "line": 130,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_flags",
+     "type": "uint16_t",
+     "note": "",
+     "line": 133,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_overflow",
+     "type": "uint16_t",
+     "note": "",
+     "line": 134,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_refcnt",
+     "type": "uint32_t",
+     "note": "",
+     "line": 135,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_refcnt",
+     "type": "uint32_t",
+     "note": "",
+     "line": 137,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_overflow",
+     "type": "uint16_t",
+     "note": "",
+     "line": 138,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_flags",
+     "type": "uint16_t",
+     "note": "",
+     "line": 139,
+     "cond": "#if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_refcnt",
+     "type": "Py_ssize_t",
+     "note": "part of stable ABI; do not change",
+     "line": 143,
+     "cond": "#else of #if SIZEOF_VOID_P > 4"
+    },
+    {
+     "name": "ob_type",
+     "type": "PyTypeObject *",
+     "note": "part of stable ABI; do not change",
+     "line": 148,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "PyVarObject",
+   "path": "Include/object.h",
+   "line": 174,
+   "desc": "变长对象头：PyObject + ob_size（list/tuple/str 的元素数）",
+   "fields": [
+    {
+     "name": "ob_base",
+     "type": "PyObject",
+     "note": "",
+     "line": 175,
+     "cond": ""
+    },
+    {
+     "name": "ob_size",
+     "type": "Py_ssize_t",
+     "note": "Number of items in variable part. Part of stable ABI",
+     "line": 176,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "PyTypeObject",
+   "path": "Include/cpython/object.h",
+   "line": 148,
+   "desc": "类型对象：一切皆对象的『类』本体，tp_* 槽位就是方法表",
+   "fields": [
+    {
+     "name": "tp_name",
+     "type": "const char *",
+     "note": "For printing, in format \"<module>.<name>\"",
+     "line": 150,
+     "cond": ""
+    },
+    {
+     "name": "tp_dealloc",
+     "type": "destructor",
+     "note": "",
+     "line": 155,
+     "cond": ""
+    },
+    {
+     "name": "tp_vectorcall_offset",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 156,
+     "cond": ""
+    },
+    {
+     "name": "tp_getattr",
+     "type": "getattrfunc",
+     "note": "",
+     "line": 157,
+     "cond": ""
+    },
+    {
+     "name": "tp_setattr",
+     "type": "setattrfunc",
+     "note": "",
+     "line": 158,
+     "cond": ""
+    },
+    {
+     "name": "tp_as_async",
+     "type": "PyAsyncMethods *",
+     "note": "",
+     "line": 159,
+     "cond": ""
+    },
+    {
+     "name": "tp_repr",
+     "type": "reprfunc",
+     "note": "",
+     "line": 161,
+     "cond": ""
+    },
+    {
+     "name": "tp_as_number",
+     "type": "PyNumberMethods *",
+     "note": "",
+     "line": 165,
+     "cond": ""
+    },
+    {
+     "name": "tp_as_sequence",
+     "type": "PySequenceMethods *",
+     "note": "",
+     "line": 166,
+     "cond": ""
+    },
+    {
+     "name": "tp_as_mapping",
+     "type": "PyMappingMethods *",
+     "note": "",
+     "line": 167,
+     "cond": ""
+    },
+    {
+     "name": "tp_hash",
+     "type": "hashfunc",
+     "note": "",
+     "line": 171,
+     "cond": ""
+    },
+    {
+     "name": "tp_call",
+     "type": "ternaryfunc",
+     "note": "",
+     "line": 172,
+     "cond": ""
+    },
+    {
+     "name": "tp_str",
+     "type": "reprfunc",
+     "note": "",
+     "line": 173,
+     "cond": ""
+    },
+    {
+     "name": "tp_getattro",
+     "type": "getattrofunc",
+     "note": "",
+     "line": 174,
+     "cond": ""
+    },
+    {
+     "name": "tp_setattro",
+     "type": "setattrofunc",
+     "note": "",
+     "line": 175,
+     "cond": ""
+    },
+    {
+     "name": "tp_as_buffer",
+     "type": "PyBufferProcs *",
+     "note": "",
+     "line": 178,
+     "cond": ""
+    },
+    {
+     "name": "tp_flags",
+     "type": "unsigned long",
+     "note": "",
+     "line": 181,
+     "cond": ""
+    },
+    {
+     "name": "tp_doc",
+     "type": "const char *",
+     "note": "Documentation string",
+     "line": 183,
+     "cond": ""
+    },
+    {
+     "name": "tp_traverse",
+     "type": "traverseproc",
+     "note": "",
+     "line": 187,
+     "cond": ""
+    },
+    {
+     "name": "tp_clear",
+     "type": "inquiry",
+     "note": "",
+     "line": 190,
+     "cond": ""
+    },
+    {
+     "name": "tp_richcompare",
+     "type": "richcmpfunc",
+     "note": "",
+     "line": 194,
+     "cond": ""
+    },
+    {
+     "name": "tp_weaklistoffset",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 197,
+     "cond": ""
+    },
+    {
+     "name": "tp_iter",
+     "type": "getiterfunc",
+     "note": "",
+     "line": 200,
+     "cond": ""
+    },
+    {
+     "name": "tp_iternext",
+     "type": "iternextfunc",
+     "note": "",
+     "line": 201,
+     "cond": ""
+    },
+    {
+     "name": "tp_methods",
+     "type": "PyMethodDef *",
+     "note": "",
+     "line": 204,
+     "cond": ""
+    },
+    {
+     "name": "tp_members",
+     "type": "PyMemberDef *",
+     "note": "",
+     "line": 205,
+     "cond": ""
+    },
+    {
+     "name": "tp_getset",
+     "type": "PyGetSetDef *",
+     "note": "",
+     "line": 206,
+     "cond": ""
+    },
+    {
+     "name": "tp_base",
+     "type": "PyTypeObject *",
+     "note": "",
+     "line": 208,
+     "cond": ""
+    },
+    {
+     "name": "tp_dict",
+     "type": "PyObject *",
+     "note": "",
+     "line": 209,
+     "cond": ""
+    },
+    {
+     "name": "tp_descr_get",
+     "type": "descrgetfunc",
+     "note": "",
+     "line": 210,
+     "cond": ""
+    },
+    {
+     "name": "tp_descr_set",
+     "type": "descrsetfunc",
+     "note": "",
+     "line": 211,
+     "cond": ""
+    },
+    {
+     "name": "tp_dictoffset",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 212,
+     "cond": ""
+    },
+    {
+     "name": "tp_init",
+     "type": "initproc",
+     "note": "",
+     "line": 213,
+     "cond": ""
+    },
+    {
+     "name": "tp_alloc",
+     "type": "allocfunc",
+     "note": "",
+     "line": 214,
+     "cond": ""
+    },
+    {
+     "name": "tp_new",
+     "type": "newfunc",
+     "note": "",
+     "line": 215,
+     "cond": ""
+    },
+    {
+     "name": "tp_free",
+     "type": "freefunc",
+     "note": "Low-level free-memory routine",
+     "line": 216,
+     "cond": ""
+    },
+    {
+     "name": "tp_is_gc",
+     "type": "inquiry",
+     "note": "For PyObject_IS_GC",
+     "line": 217,
+     "cond": ""
+    },
+    {
+     "name": "tp_bases",
+     "type": "PyObject *",
+     "note": "",
+     "line": 218,
+     "cond": ""
+    },
+    {
+     "name": "tp_mro",
+     "type": "PyObject *",
+     "note": "method resolution order",
+     "line": 219,
+     "cond": ""
+    },
+    {
+     "name": "tp_cache",
+     "type": "PyObject *",
+     "note": "no longer used",
+     "line": 220,
+     "cond": ""
+    },
+    {
+     "name": "tp_subclasses",
+     "type": "void *",
+     "note": "for static builtin types this is an index",
+     "line": 221,
+     "cond": ""
+    },
+    {
+     "name": "tp_weaklist",
+     "type": "PyObject *",
+     "note": "not used for static builtin types",
+     "line": 222,
+     "cond": ""
+    },
+    {
+     "name": "tp_del",
+     "type": "destructor",
+     "note": "",
+     "line": 223,
+     "cond": ""
+    },
+    {
+     "name": "tp_version_tag",
+     "type": "unsigned int",
+     "note": "",
+     "line": 228,
+     "cond": ""
+    },
+    {
+     "name": "tp_finalize",
+     "type": "destructor",
+     "note": "",
+     "line": 230,
+     "cond": ""
+    },
+    {
+     "name": "tp_vectorcall",
+     "type": "vectorcallfunc",
+     "note": "",
+     "line": 231,
+     "cond": ""
+    },
+    {
+     "name": "tp_watched",
+     "type": "unsigned char",
+     "note": "",
+     "line": 236,
+     "cond": ""
+    },
+    {
+     "name": "tp_versions_used",
+     "type": "uint16_t",
+     "note": "",
+     "line": 243,
+     "cond": ""
+    },
+    {
+     "name": "_tp_iteritem",
+     "type": "_Py_iteritemfunc",
+     "note": "",
+     "line": 248,
+     "cond": ""
+    },
+    {
+     "name": "_tp_cache",
+     "type": "void *",
+     "note": "",
+     "line": 250,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "PyCodeObject",
+   "path": "Include/cpython/code.h",
+   "line": 49,
+   "desc": "编译产物：字节码 + 常量表 + 名字表 + 自适应指令缓存都在这个宏里",
+   "fields": [
+    {
+     "name": "co_consts",
+     "type": "PyObject *",
+     "note": "list (constants used)",
+     "line": 73,
+     "cond": ""
+    },
+    {
+     "name": "co_names",
+     "type": "PyObject *",
+     "note": "list of strings (names used)",
+     "line": 74,
+     "cond": ""
+    },
+    {
+     "name": "co_exceptiontable",
+     "type": "PyObject *",
+     "note": "",
+     "line": 75,
+     "cond": ""
+    },
+    {
+     "name": "co_flags",
+     "type": "int",
+     "note": "CO_..., see below",
+     "line": 77,
+     "cond": ""
+    },
+    {
+     "name": "co_argcount",
+     "type": "int",
+     "note": "#arguments, except *args",
+     "line": 80,
+     "cond": ""
+    },
+    {
+     "name": "co_posonlyargcount",
+     "type": "int",
+     "note": "#positional only arguments",
+     "line": 81,
+     "cond": ""
+    },
+    {
+     "name": "co_kwonlyargcount",
+     "type": "int",
+     "note": "#keyword only arguments",
+     "line": 82,
+     "cond": ""
+    },
+    {
+     "name": "co_stacksize",
+     "type": "int",
+     "note": "#entries needed for evaluation stack",
+     "line": 83,
+     "cond": ""
+    },
+    {
+     "name": "co_firstlineno",
+     "type": "int",
+     "note": "first source line number",
+     "line": 84,
+     "cond": ""
+    },
+    {
+     "name": "co_nlocalsplus",
+     "type": "int",
+     "note": "",
+     "line": 88,
+     "cond": ""
+    },
+    {
+     "name": "co_framesize",
+     "type": "int",
+     "note": "Size of frame in words",
+     "line": 90,
+     "cond": ""
+    },
+    {
+     "name": "co_nlocals",
+     "type": "int",
+     "note": "number of local variables",
+     "line": 91,
+     "cond": ""
+    },
+    {
+     "name": "co_ncellvars",
+     "type": "int",
+     "note": "total number of cell variables",
+     "line": 92,
+     "cond": ""
+    },
+    {
+     "name": "co_nfreevars",
+     "type": "int",
+     "note": "number of free variables",
+     "line": 93,
+     "cond": ""
+    },
+    {
+     "name": "co_version",
+     "type": "uint32_t",
+     "note": "version number",
+     "line": 94,
+     "cond": ""
+    },
+    {
+     "name": "co_localsplusnames",
+     "type": "PyObject *",
+     "note": "tuple mapping offsets to names",
+     "line": 96,
+     "cond": ""
+    },
+    {
+     "name": "co_localspluskinds",
+     "type": "PyObject *",
+     "note": "",
+     "line": 97,
+     "cond": ""
+    },
+    {
+     "name": "co_filename",
+     "type": "PyObject *",
+     "note": "unicode (where it was loaded from)",
+     "line": 99,
+     "cond": ""
+    },
+    {
+     "name": "co_name",
+     "type": "PyObject *",
+     "note": "unicode (name, for reference)",
+     "line": 100,
+     "cond": ""
+    },
+    {
+     "name": "co_qualname",
+     "type": "PyObject *",
+     "note": "unicode (qualname, for reference)",
+     "line": 101,
+     "cond": ""
+    },
+    {
+     "name": "co_linetable",
+     "type": "PyObject *",
+     "note": "bytes object that holds location info",
+     "line": 102,
+     "cond": ""
+    },
+    {
+     "name": "co_weakreflist",
+     "type": "PyObject *",
+     "note": "to support weakrefs to code objects",
+     "line": 103,
+     "cond": ""
+    },
+    {
+     "name": "co_executors",
+     "type": "_PyExecutorArray *",
+     "note": "executors from optimizer",
+     "line": 104,
+     "cond": ""
+    },
+    {
+     "name": "_co_cached",
+     "type": "_PyCoCached *",
+     "note": "cached co_* attributes",
+     "line": 105,
+     "cond": ""
+    },
+    {
+     "name": "_co_instrumentation_version",
+     "type": "uintptr_t",
+     "note": "current instrumentation version",
+     "line": 106,
+     "cond": ""
+    },
+    {
+     "name": "_co_monitoring",
+     "type": "struct _PyCoMonitoringData *",
+     "note": "Monitoring data",
+     "line": 107,
+     "cond": ""
+    },
+    {
+     "name": "_co_firsttraceable",
+     "type": "int",
+     "note": "index of first traceable instruction",
+     "line": 109,
+     "cond": ""
+    },
+    {
+     "name": "co_extra",
+     "type": "void *",
+     "note": "",
+     "line": 113,
+     "cond": ""
+    },
+    {
+     "name": "co_code_adaptive[(SIZE)]",
+     "type": "char",
+     "note": "",
+     "line": 115,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "_PyInterpreterFrame",
+   "path": "Include/internal/pycore_interpframe_structs.h",
+   "line": 29,
+   "desc": "3.11+ 内部帧：在数据栈上分配，不再堆分配 PyFrameObject",
+   "fields": [
+    {
+     "name": "f_executable",
+     "type": "_PyStackRef",
+     "note": "Deferred or strong reference (code object or None)",
+     "line": 30,
+     "cond": ""
+    },
+    {
+     "name": "previous",
+     "type": "struct _PyInterpreterFrame *",
+     "note": "",
+     "line": 31,
+     "cond": ""
+    },
+    {
+     "name": "f_funcobj",
+     "type": "_PyStackRef",
+     "note": "Deferred or strong reference. Only valid if not on C stack",
+     "line": 32,
+     "cond": ""
+    },
+    {
+     "name": "f_globals",
+     "type": "PyObject *",
+     "note": "Borrowed reference. Only valid if not on C stack",
+     "line": 33,
+     "cond": ""
+    },
+    {
+     "name": "f_builtins",
+     "type": "PyObject *",
+     "note": "Borrowed reference. Only valid if not on C stack",
+     "line": 34,
+     "cond": ""
+    },
+    {
+     "name": "f_locals",
+     "type": "PyObject *",
+     "note": "Strong reference, may be NULL. Only valid if not on C stack",
+     "line": 35,
+     "cond": ""
+    },
+    {
+     "name": "frame_obj",
+     "type": "PyFrameObject *",
+     "note": "Strong reference, may be NULL. Only valid if not on C stack",
+     "line": 36,
+     "cond": ""
+    },
+    {
+     "name": "instr_ptr",
+     "type": "_Py_CODEUNIT *",
+     "note": "Instruction currently executing (or about to begin)",
+     "line": 37,
+     "cond": ""
+    },
+    {
+     "name": "stackpointer",
+     "type": "_PyStackRef *",
+     "note": "",
+     "line": 38,
+     "cond": ""
+    },
+    {
+     "name": "tlbc_index",
+     "type": "int32_t",
+     "note": "",
+     "line": 41,
+     "cond": "#ifdef Py_GIL_DISABLED"
+    },
+    {
+     "name": "return_offset",
+     "type": "uint16_t",
+     "note": "Only relevant during a function call",
+     "line": 43,
+     "cond": ""
+    },
+    {
+     "name": "owner",
+     "type": "char",
+     "note": "",
+     "line": 44,
+     "cond": ""
+    },
+    {
+     "name": "localsplus[1]",
+     "type": "_PyStackRef",
+     "note": "",
+     "line": 52,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "PyThreadState",
+   "path": "Include/cpython/pystate.h",
+   "line": 66,
+   "desc": "每 OS 线程一份：当前帧链、异常状态、递归深度、GIL 请求",
+   "fields": [
+    {
+     "name": "prev",
+     "type": "PyThreadState *",
+     "note": "",
+     "line": 69,
+     "cond": ""
+    },
+    {
+     "name": "next",
+     "type": "PyThreadState *",
+     "note": "",
+     "line": 70,
+     "cond": ""
+    },
+    {
+     "name": "interp",
+     "type": "PyInterpreterState *",
+     "note": "",
+     "line": 71,
+     "cond": ""
+    },
+    {
+     "name": "eval_breaker",
+     "type": "uintptr_t",
+     "note": "",
+     "line": 76,
+     "cond": ""
+    },
+    {
+     "name": "holds_gil",
+     "type": "int",
+     "note": "",
+     "line": 114,
+     "cond": ""
+    },
+    {
+     "name": "gil_requested",
+     "type": "int",
+     "note": "",
+     "line": 117,
+     "cond": ""
+    },
+    {
+     "name": "_whence",
+     "type": "int",
+     "note": "",
+     "line": 119,
+     "cond": ""
+    },
+    {
+     "name": "state",
+     "type": "int",
+     "note": "",
+     "line": 122,
+     "cond": ""
+    },
+    {
+     "name": "py_recursion_remaining",
+     "type": "int",
+     "note": "",
+     "line": 124,
+     "cond": ""
+    },
+    {
+     "name": "py_recursion_limit",
+     "type": "int",
+     "note": "",
+     "line": 125,
+     "cond": ""
+    },
+    {
+     "name": "recursion_headroom",
+     "type": "int",
+     "note": "Allow 50 more calls to handle any errors.",
+     "line": 126,
+     "cond": ""
+    },
+    {
+     "name": "tracing",
+     "type": "int",
+     "note": "",
+     "line": 131,
+     "cond": ""
+    },
+    {
+     "name": "what_event",
+     "type": "int",
+     "note": "The event currently being monitored, if any.",
+     "line": 132,
+     "cond": ""
+    },
+    {
+     "name": "current_frame",
+     "type": "struct _PyInterpreterFrame *",
+     "note": "",
+     "line": 135,
+     "cond": ""
+    },
+    {
+     "name": "base_frame",
+     "type": "struct _PyInterpreterFrame *",
+     "note": "",
+     "line": 142,
+     "cond": ""
+    },
+    {
+     "name": "last_profiled_frame",
+     "type": "struct _PyInterpreterFrame *",
+     "note": "",
+     "line": 144,
+     "cond": ""
+    },
+    {
+     "name": "last_profiled_frame_seq",
+     "type": "uintptr_t",
+     "note": "",
+     "line": 145,
+     "cond": ""
+    },
+    {
+     "name": "c_profilefunc",
+     "type": "Py_tracefunc",
+     "note": "",
+     "line": 147,
+     "cond": ""
+    },
+    {
+     "name": "c_tracefunc",
+     "type": "Py_tracefunc",
+     "note": "",
+     "line": 148,
+     "cond": ""
+    },
+    {
+     "name": "c_profileobj",
+     "type": "PyObject *",
+     "note": "",
+     "line": 149,
+     "cond": ""
+    },
+    {
+     "name": "c_traceobj",
+     "type": "PyObject *",
+     "note": "",
+     "line": 150,
+     "cond": ""
+    },
+    {
+     "name": "current_exception",
+     "type": "PyObject *",
+     "note": "",
+     "line": 153,
+     "cond": ""
+    },
+    {
+     "name": "exc_info",
+     "type": "_PyErr_StackItem *",
+     "note": "",
+     "line": 158,
+     "cond": ""
+    },
+    {
+     "name": "dict",
+     "type": "PyObject *",
+     "note": "Stores per-thread state",
+     "line": 160,
+     "cond": ""
+    },
+    {
+     "name": "gilstate_counter",
+     "type": "int",
+     "note": "",
+     "line": 162,
+     "cond": ""
+    },
+    {
+     "name": "async_exc",
+     "type": "PyObject *",
+     "note": "Asynchronous exception to raise",
+     "line": 164,
+     "cond": ""
+    },
+    {
+     "name": "thread_id",
+     "type": "unsigned long",
+     "note": "Thread id where this tstate was created",
+     "line": 165,
+     "cond": ""
+    },
+    {
+     "name": "native_thread_id",
+     "type": "unsigned long",
+     "note": "",
+     "line": 171,
+     "cond": ""
+    },
+    {
+     "name": "delete_later",
+     "type": "PyObject *",
+     "note": "",
+     "line": 178,
+     "cond": ""
+    },
+    {
+     "name": "critical_section",
+     "type": "uintptr_t",
+     "note": "",
+     "line": 185,
+     "cond": ""
+    },
+    {
+     "name": "coroutine_origin_tracking_depth",
+     "type": "int",
+     "note": "",
+     "line": 187,
+     "cond": ""
+    },
+    {
+     "name": "async_gen_firstiter",
+     "type": "PyObject *",
+     "note": "",
+     "line": 189,
+     "cond": ""
+    },
+    {
+     "name": "async_gen_finalizer",
+     "type": "PyObject *",
+     "note": "",
+     "line": 190,
+     "cond": ""
+    },
+    {
+     "name": "context",
+     "type": "PyObject *",
+     "note": "",
+     "line": 192,
+     "cond": ""
+    },
+    {
+     "name": "context_ver",
+     "type": "uint64_t",
+     "note": "",
+     "line": 193,
+     "cond": ""
+    },
+    {
+     "name": "id",
+     "type": "uint64_t",
+     "note": "",
+     "line": 196,
+     "cond": ""
+    },
+    {
+     "name": "datastack_chunk",
+     "type": "_PyStackChunk *",
+     "note": "",
+     "line": 198,
+     "cond": ""
+    },
+    {
+     "name": "datastack_top",
+     "type": "PyObject **",
+     "note": "",
+     "line": 199,
+     "cond": ""
+    },
+    {
+     "name": "datastack_limit",
+     "type": "PyObject **",
+     "note": "",
+     "line": 200,
+     "cond": ""
+    },
+    {
+     "name": "datastack_cached_chunk",
+     "type": "_PyStackChunk *",
+     "note": "",
+     "line": 201,
+     "cond": ""
+    },
+    {
+     "name": "exc_state",
+     "type": "_PyErr_StackItem",
+     "note": "",
+     "line": 216,
+     "cond": ""
+    },
+    {
+     "name": "current_executor",
+     "type": "PyObject *",
+     "note": "",
+     "line": 218,
+     "cond": ""
+    },
+    {
+     "name": "jit_exit",
+     "type": "struct _PyExitData *",
+     "note": "",
+     "line": 221,
+     "cond": ""
+    },
+    {
+     "name": "dict_global_version",
+     "type": "uint64_t",
+     "note": "",
+     "line": 223,
+     "cond": ""
+    },
+    {
+     "name": "threading_local_key",
+     "type": "PyObject *",
+     "note": "",
+     "line": 226,
+     "cond": ""
+    },
+    {
+     "name": "threading_local_sentinel",
+     "type": "PyObject *",
+     "note": "",
+     "line": 231,
+     "cond": ""
+    },
+    {
+     "name": "remote_debugger_support",
+     "type": "_PyRemoteDebuggerSupport",
+     "note": "",
+     "line": 232,
+     "cond": ""
+    },
+    {
+     "name": "pystats",
+     "type": "PyStats *",
+     "note": "",
+     "line": 240,
+     "cond": "#ifdef Py_STATS"
+    },
+    {
+     "name": "counter",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 245,
+     "cond": ""
+    },
+    {
+     "name": "delete_on_release",
+     "type": "int",
+     "note": "",
+     "line": 251,
+     "cond": ""
+    },
+    {
+     "name": "owned_guard",
+     "type": "PyInterpreterGuard *",
+     "note": "",
+     "line": 254,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "_gc_runtime_state",
+   "path": "Include/internal/pycore_interp_structs.h",
+   "line": 225,
+   "desc": "GC 状态：分代链表 + 阈值 + 增量收集游标（GIL/free-threading 两种布局）",
+   "fields": [
+    {
+     "name": "enabled",
+     "type": "int",
+     "note": "",
+     "line": 227,
+     "cond": ""
+    },
+    {
+     "name": "debug",
+     "type": "int",
+     "note": "",
+     "line": 228,
+     "cond": ""
+    },
+    {
+     "name": "generations[NUM_GENERATIONS]",
+     "type": "struct gc_generation",
+     "note": "",
+     "line": 231,
+     "cond": "#ifndef Py_GIL_DISABLED"
+    },
+    {
+     "name": "young",
+     "type": "struct gc_generation",
+     "note": "",
+     "line": 233,
+     "cond": "#else of #ifndef Py_GIL_DISABLED"
+    },
+    {
+     "name": "old[2]",
+     "type": "struct gc_generation",
+     "note": "",
+     "line": 234,
+     "cond": "#else of #ifndef Py_GIL_DISABLED"
+    },
+    {
+     "name": "permanent_generation",
+     "type": "struct gc_generation",
+     "note": "",
+     "line": 237,
+     "cond": ""
+    },
+    {
+     "name": "generation_stats",
+     "type": "struct gc_stats *",
+     "note": "",
+     "line": 238,
+     "cond": ""
+    },
+    {
+     "name": "stats_mutex",
+     "type": "PyMutex",
+     "note": "",
+     "line": 243,
+     "cond": "#ifdef Py_GIL_DISABLED"
+    },
+    {
+     "name": "collecting",
+     "type": "int",
+     "note": "",
+     "line": 246,
+     "cond": ""
+    },
+    {
+     "name": "frame",
+     "type": "_PyInterpreterFrame *",
+     "note": "",
+     "line": 249,
+     "cond": ""
+    },
+    {
+     "name": "garbage",
+     "type": "PyObject *",
+     "note": "",
+     "line": 251,
+     "cond": ""
+    },
+    {
+     "name": "callbacks",
+     "type": "PyObject *",
+     "note": "",
+     "line": 253,
+     "cond": ""
+    },
+    {
+     "name": "heap_size",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 256,
+     "cond": ""
+    },
+    {
+     "name": "long_lived_total",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 264,
+     "cond": ""
+    },
+    {
+     "name": "long_lived_pending",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 268,
+     "cond": ""
+    },
+    {
+     "name": "freeze_active",
+     "type": "int",
+     "note": "",
+     "line": 272,
+     "cond": "#ifdef Py_GIL_DISABLED"
+    },
+    {
+     "name": "generation0",
+     "type": "PyGC_Head *",
+     "note": "",
+     "line": 274,
+     "cond": "#else of #ifdef Py_GIL_DISABLED"
+    }
+   ]
+  },
+  {
+   "name": "_gil_runtime_state",
+   "path": "Include/internal/pycore_gil.h",
+   "line": 22,
+   "desc": "GIL 本体：locked 标志 + 切换间隔 + 条件变量",
+   "fields": [
+    {
+     "name": "directly",
+     "type": "It must not be modified",
+     "note": "",
+     "line": 32,
+     "cond": "#ifdef Py_GIL_DISABLED"
+    },
+    {
+     "name": "enabled",
+     "type": "int",
+     "note": "",
+     "line": 38,
+     "cond": "#ifdef Py_GIL_DISABLED"
+    },
+    {
+     "name": "interval",
+     "type": "unsigned long",
+     "note": "",
+     "line": 41,
+     "cond": ""
+    },
+    {
+     "name": "last_holder",
+     "type": "PyThreadState*",
+     "note": "",
+     "line": 44,
+     "cond": ""
+    },
+    {
+     "name": "locked",
+     "type": "int",
+     "note": "",
+     "line": 47,
+     "cond": ""
+    },
+    {
+     "name": "switch_number",
+     "type": "unsigned long",
+     "note": "",
+     "line": 49,
+     "cond": ""
+    },
+    {
+     "name": "cond",
+     "type": "PyCOND_T",
+     "note": "",
+     "line": 53,
+     "cond": ""
+    },
+    {
+     "name": "mutex",
+     "type": "PyMUTEX_T",
+     "note": "",
+     "line": 54,
+     "cond": ""
+    },
+    {
+     "name": "switch_cond",
+     "type": "PyCOND_T",
+     "note": "",
+     "line": 58,
+     "cond": "#ifdef FORCE_SWITCHING"
+    },
+    {
+     "name": "switch_mutex",
+     "type": "PyMUTEX_T",
+     "note": "",
+     "line": 59,
+     "cond": "#ifdef FORCE_SWITCHING"
+    }
+   ]
+  },
+  {
+   "name": "_PyExecutorObject",
+   "path": "Include/internal/pycore_optimizer.h",
+   "line": 193,
+   "desc": "Tier 2 执行器：uop 线性 trace + 出口，JIT 的输入",
+   "fields": [
+    {
+     "name": "trace",
+     "type": "const _PyUOpInstruction *",
+     "note": "",
+     "line": 195,
+     "cond": ""
+    },
+    {
+     "name": "vm_data",
+     "type": "_PyVMData",
+     "note": "Used by the VM, but opaque to the optimizer",
+     "line": 196,
+     "cond": ""
+    },
+    {
+     "name": "exit_count",
+     "type": "uint32_t",
+     "note": "",
+     "line": 197,
+     "cond": ""
+    },
+    {
+     "name": "code_size",
+     "type": "uint32_t",
+     "note": "",
+     "line": 198,
+     "cond": ""
+    },
+    {
+     "name": "jit_size",
+     "type": "size_t",
+     "note": "",
+     "line": 199,
+     "cond": ""
+    },
+    {
+     "name": "jit_code",
+     "type": "void *",
+     "note": "",
+     "line": 200,
+     "cond": ""
+    },
+    {
+     "name": "jit_registration",
+     "type": "_PyJitCodeRegistration *",
+     "note": "",
+     "line": 201,
+     "cond": ""
+    },
+    {
+     "name": "exits[1]",
+     "type": "_PyExitData",
+     "note": "",
+     "line": 202,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "pool_header",
+   "path": "Include/internal/pycore_obmalloc.h",
+   "line": 264,
+   "desc": "pymalloc 池头：4KB 池的空闲块链表",
+   "fields": [
+    {
+     "name": "count",
+     "type": "uint",
+     "note": "number of allocated blocks",
+     "line": 266,
+     "cond": ""
+    },
+    {
+     "name": "freeblock",
+     "type": "pymem_block *",
+     "note": "pool's free list head",
+     "line": 267,
+     "cond": ""
+    },
+    {
+     "name": "nextpool",
+     "type": "struct pool_header *",
+     "note": "see \"Pool table\" for meaning",
+     "line": 268,
+     "cond": ""
+    },
+    {
+     "name": "prevpool",
+     "type": "struct pool_header *",
+     "note": "\"",
+     "line": 269,
+     "cond": ""
+    },
+    {
+     "name": "arenaindex",
+     "type": "uint",
+     "note": "index into arenas of base adr",
+     "line": 270,
+     "cond": ""
+    },
+    {
+     "name": "szidx",
+     "type": "uint",
+     "note": "block size class index",
+     "line": 271,
+     "cond": ""
+    },
+    {
+     "name": "nextoffset",
+     "type": "uint",
+     "note": "bytes to virgin block",
+     "line": 272,
+     "cond": ""
+    },
+    {
+     "name": "maxnextoffset",
+     "type": "uint",
+     "note": "largest valid nextoffset",
+     "line": 273,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "arena_object",
+   "path": "Include/internal/pycore_obmalloc.h",
+   "line": 279,
+   "desc": "pymalloc arena：1MB（64位）大块，管理 256 个池",
+   "fields": [
+    {
+     "name": "address",
+     "type": "uintptr_t",
+     "note": "",
+     "line": 285,
+     "cond": ""
+    },
+    {
+     "name": "pool_address",
+     "type": "pymem_block*",
+     "note": "",
+     "line": 288,
+     "cond": ""
+    },
+    {
+     "name": "nfreepools",
+     "type": "uint",
+     "note": "",
+     "line": 293,
+     "cond": ""
+    },
+    {
+     "name": "ntotalpools",
+     "type": "uint",
+     "note": "",
+     "line": 296,
+     "cond": ""
+    },
+    {
+     "name": "freepools",
+     "type": "struct pool_header*",
+     "note": "",
+     "line": 299,
+     "cond": ""
+    },
+    {
+     "name": "nextarena",
+     "type": "struct arena_object*",
+     "note": "",
+     "line": 315,
+     "cond": ""
+    },
+    {
+     "name": "prevarena",
+     "type": "struct arena_object*",
+     "note": "",
+     "line": 316,
+     "cond": ""
+    }
+   ]
+  },
+  {
+   "name": "_dictkeysobject",
+   "path": "Include/internal/pycore_dict.h",
+   "line": 206,
+   "desc": "dict 共享键表：PEP 412 key-sharing 的核心",
+   "fields": [
+    {
+     "name": "dk_refcnt",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 207,
+     "cond": ""
+    },
+    {
+     "name": "dk_log2_size",
+     "type": "uint8_t",
+     "note": "",
+     "line": 210,
+     "cond": ""
+    },
+    {
+     "name": "dk_log2_index_bytes",
+     "type": "uint8_t",
+     "note": "",
+     "line": 213,
+     "cond": ""
+    },
+    {
+     "name": "dk_kind",
+     "type": "uint8_t",
+     "note": "",
+     "line": 216,
+     "cond": ""
+    },
+    {
+     "name": "dk_mutex",
+     "type": "PyMutex",
+     "note": "",
+     "line": 220,
+     "cond": "#ifdef Py_GIL_DISABLED"
+    },
+    {
+     "name": "dk_version",
+     "type": "uint32_t",
+     "note": "",
+     "line": 224,
+     "cond": ""
+    },
+    {
+     "name": "dk_usable",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 227,
+     "cond": ""
+    },
+    {
+     "name": "dk_nentries",
+     "type": "Py_ssize_t",
+     "note": "",
+     "line": 230,
+     "cond": ""
+    },
+    {
+     "name": "dk_indices[]",
+     "type": "char",
+     "note": "char is required to avoid strict aliasing.",
+     "line": 246,
+     "cond": ""
+    }
+   ]
+  }
+ ],
+ "opcodes": [
+  {
+   "name": "CACHE",
+   "id": 0,
+   "line": 13
+  },
+  {
+   "name": "BINARY_SLICE",
+   "id": 1,
+   "line": 14
+  },
+  {
+   "name": "BUILD_TEMPLATE",
+   "id": 2,
+   "line": 15
+  },
+  {
+   "name": "BINARY_OP_INPLACE_ADD_UNICODE",
+   "id": 3,
+   "line": 16
+  },
+  {
+   "name": "CALL_FUNCTION_EX",
+   "id": 4,
+   "line": 17
+  },
+  {
+   "name": "CHECK_EG_MATCH",
+   "id": 5,
+   "line": 18
+  },
+  {
+   "name": "CHECK_EXC_MATCH",
+   "id": 6,
+   "line": 19
+  },
+  {
+   "name": "CLEANUP_THROW",
+   "id": 7,
+   "line": 20
+  },
+  {
+   "name": "DELETE_SUBSCR",
+   "id": 8,
+   "line": 21
+  },
+  {
+   "name": "END_FOR",
+   "id": 9,
+   "line": 22
+  },
+  {
+   "name": "END_SEND",
+   "id": 10,
+   "line": 23
+  },
+  {
+   "name": "EXIT_INIT_CHECK",
+   "id": 11,
+   "line": 24
+  },
+  {
+   "name": "FORMAT_SIMPLE",
+   "id": 12,
+   "line": 25
+  },
+  {
+   "name": "FORMAT_WITH_SPEC",
+   "id": 13,
+   "line": 26
+  },
+  {
+   "name": "GET_AITER",
+   "id": 14,
+   "line": 27
+  },
+  {
+   "name": "GET_ANEXT",
+   "id": 15,
+   "line": 28
+  },
+  {
+   "name": "GET_LEN",
+   "id": 16,
+   "line": 29
+  },
+  {
+   "name": "RESERVED",
+   "id": 17,
+   "line": 30
+  },
+  {
+   "name": "INTERPRETER_EXIT",
+   "id": 18,
+   "line": 31
+  },
+  {
+   "name": "LOAD_BUILD_CLASS",
+   "id": 19,
+   "line": 32
+  },
+  {
+   "name": "LOAD_LOCALS",
+   "id": 20,
+   "line": 33
+  },
+  {
+   "name": "MAKE_FUNCTION",
+   "id": 21,
+   "line": 34
+  },
+  {
+   "name": "MATCH_KEYS",
+   "id": 22,
+   "line": 35
+  },
+  {
+   "name": "MATCH_MAPPING",
+   "id": 23,
+   "line": 36
+  },
+  {
+   "name": "MATCH_SEQUENCE",
+   "id": 24,
+   "line": 37
+  },
+  {
+   "name": "NOP",
+   "id": 25,
+   "line": 38
+  },
+  {
+   "name": "NOT_TAKEN",
+   "id": 26,
+   "line": 39
+  },
+  {
+   "name": "POP_EXCEPT",
+   "id": 27,
+   "line": 40
+  },
+  {
+   "name": "POP_ITER",
+   "id": 28,
+   "line": 41
+  },
+  {
+   "name": "POP_TOP",
+   "id": 29,
+   "line": 42
+  },
+  {
+   "name": "PUSH_EXC_INFO",
+   "id": 30,
+   "line": 43
+  },
+  {
+   "name": "PUSH_NULL",
+   "id": 31,
+   "line": 44
+  },
+  {
+   "name": "RETURN_GENERATOR",
+   "id": 32,
+   "line": 45
+  },
+  {
+   "name": "RETURN_VALUE",
+   "id": 33,
+   "line": 46
+  },
+  {
+   "name": "SETUP_ANNOTATIONS",
+   "id": 34,
+   "line": 47
+  },
+  {
+   "name": "STORE_SLICE",
+   "id": 35,
+   "line": 48
+  },
+  {
+   "name": "STORE_SUBSCR",
+   "id": 36,
+   "line": 49
+  },
+  {
+   "name": "TO_BOOL",
+   "id": 37,
+   "line": 50
+  },
+  {
+   "name": "UNARY_INVERT",
+   "id": 38,
+   "line": 51
+  },
+  {
+   "name": "UNARY_NEGATIVE",
+   "id": 39,
+   "line": 52
+  },
+  {
+   "name": "UNARY_NOT",
+   "id": 40,
+   "line": 53
+  },
+  {
+   "name": "WITH_EXCEPT_START",
+   "id": 41,
+   "line": 54
+  },
+  {
+   "name": "BINARY_OP",
+   "id": 42,
+   "line": 55
+  },
+  {
+   "name": "BUILD_INTERPOLATION",
+   "id": 43,
+   "line": 56
+  },
+  {
+   "name": "BUILD_LIST",
+   "id": 44,
+   "line": 57
+  },
+  {
+   "name": "BUILD_MAP",
+   "id": 45,
+   "line": 58
+  },
+  {
+   "name": "BUILD_SET",
+   "id": 46,
+   "line": 59
+  },
+  {
+   "name": "BUILD_SLICE",
+   "id": 47,
+   "line": 60
+  },
+  {
+   "name": "BUILD_STRING",
+   "id": 48,
+   "line": 61
+  },
+  {
+   "name": "BUILD_TUPLE",
+   "id": 49,
+   "line": 62
+  },
+  {
+   "name": "CALL",
+   "id": 50,
+   "line": 63
+  },
+  {
+   "name": "CALL_INTRINSIC_1",
+   "id": 51,
+   "line": 64
+  },
+  {
+   "name": "CALL_INTRINSIC_2",
+   "id": 52,
+   "line": 65
+  },
+  {
+   "name": "CALL_KW",
+   "id": 53,
+   "line": 66
+  },
+  {
+   "name": "COMPARE_OP",
+   "id": 54,
+   "line": 67
+  },
+  {
+   "name": "CONTAINS_OP",
+   "id": 55,
+   "line": 68
+  },
+  {
+   "name": "CONVERT_VALUE",
+   "id": 56,
+   "line": 69
+  },
+  {
+   "name": "COPY",
+   "id": 57,
+   "line": 70
+  },
+  {
+   "name": "COPY_FREE_VARS",
+   "id": 58,
+   "line": 71
+  },
+  {
+   "name": "DELETE_DEREF",
+   "id": 59,
+   "line": 72
+  },
+  {
+   "name": "DELETE_FAST",
+   "id": 60,
+   "line": 73
+  },
+  {
+   "name": "DICT_MERGE",
+   "id": 61,
+   "line": 74
+  },
+  {
+   "name": "DICT_UPDATE",
+   "id": 62,
+   "line": 75
+  },
+  {
+   "name": "END_ASYNC_FOR",
+   "id": 63,
+   "line": 76
+  },
+  {
+   "name": "EXTENDED_ARG",
+   "id": 64,
+   "line": 77
+  },
+  {
+   "name": "FOR_ITER",
+   "id": 65,
+   "line": 78
+  },
+  {
+   "name": "GET_AWAITABLE",
+   "id": 66,
+   "line": 79
+  },
+  {
+   "name": "GET_ITER",
+   "id": 67,
+   "line": 80
+  },
+  {
+   "name": "IMPORT_FROM",
+   "id": 68,
+   "line": 81
+  },
+  {
+   "name": "IMPORT_NAME",
+   "id": 69,
+   "line": 82
+  },
+  {
+   "name": "IS_OP",
+   "id": 70,
+   "line": 83
+  },
+  {
+   "name": "JUMP_BACKWARD",
+   "id": 71,
+   "line": 84
+  },
+  {
+   "name": "JUMP_BACKWARD_NO_INTERRUPT",
+   "id": 72,
+   "line": 85
+  },
+  {
+   "name": "JUMP_FORWARD",
+   "id": 73,
+   "line": 86
+  },
+  {
+   "name": "LIST_APPEND",
+   "id": 74,
+   "line": 87
+  },
+  {
+   "name": "LIST_EXTEND",
+   "id": 75,
+   "line": 88
+  },
+  {
+   "name": "LOAD_ATTR",
+   "id": 76,
+   "line": 89
+  },
+  {
+   "name": "LOAD_COMMON_CONSTANT",
+   "id": 77,
+   "line": 90
+  },
+  {
+   "name": "LOAD_CONST",
+   "id": 78,
+   "line": 91
+  },
+  {
+   "name": "LOAD_DEREF",
+   "id": 79,
+   "line": 92
+  },
+  {
+   "name": "LOAD_FAST",
+   "id": 80,
+   "line": 93
+  },
+  {
+   "name": "LOAD_FAST_AND_CLEAR",
+   "id": 81,
+   "line": 94
+  },
+  {
+   "name": "LOAD_FAST_BORROW",
+   "id": 82,
+   "line": 95
+  },
+  {
+   "name": "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+   "id": 83,
+   "line": 96
+  },
+  {
+   "name": "LOAD_FAST_CHECK",
+   "id": 84,
+   "line": 97
+  },
+  {
+   "name": "LOAD_FAST_LOAD_FAST",
+   "id": 85,
+   "line": 98
+  },
+  {
+   "name": "LOAD_FROM_DICT_OR_DEREF",
+   "id": 86,
+   "line": 99
+  },
+  {
+   "name": "LOAD_FROM_DICT_OR_GLOBALS",
+   "id": 87,
+   "line": 100
+  },
+  {
+   "name": "LOAD_GLOBAL",
+   "id": 88,
+   "line": 101
+  },
+  {
+   "name": "LOAD_NAME",
+   "id": 89,
+   "line": 102
+  },
+  {
+   "name": "LOAD_SMALL_INT",
+   "id": 90,
+   "line": 103
+  },
+  {
+   "name": "LOAD_SPECIAL",
+   "id": 91,
+   "line": 104
+  },
+  {
+   "name": "LOAD_SUPER_ATTR",
+   "id": 92,
+   "line": 105
+  },
+  {
+   "name": "MAKE_CELL",
+   "id": 93,
+   "line": 106
+  },
+  {
+   "name": "MAP_ADD",
+   "id": 94,
+   "line": 107
+  },
+  {
+   "name": "MATCH_CLASS",
+   "id": 95,
+   "line": 108
+  },
+  {
+   "name": "POP_JUMP_IF_FALSE",
+   "id": 96,
+   "line": 109
+  },
+  {
+   "name": "POP_JUMP_IF_NONE",
+   "id": 97,
+   "line": 110
+  },
+  {
+   "name": "POP_JUMP_IF_NOT_NONE",
+   "id": 98,
+   "line": 111
+  },
+  {
+   "name": "POP_JUMP_IF_TRUE",
+   "id": 99,
+   "line": 112
+  },
+  {
+   "name": "RAISE_VARARGS",
+   "id": 100,
+   "line": 113
+  },
+  {
+   "name": "RERAISE",
+   "id": 101,
+   "line": 114
+  },
+  {
+   "name": "SEND",
+   "id": 102,
+   "line": 115
+  },
+  {
+   "name": "SET_ADD",
+   "id": 103,
+   "line": 116
+  },
+  {
+   "name": "SET_FUNCTION_ATTRIBUTE",
+   "id": 104,
+   "line": 117
+  },
+  {
+   "name": "SET_UPDATE",
+   "id": 105,
+   "line": 118
+  },
+  {
+   "name": "STORE_ATTR",
+   "id": 106,
+   "line": 119
+  },
+  {
+   "name": "STORE_DEREF",
+   "id": 107,
+   "line": 120
+  },
+  {
+   "name": "STORE_FAST",
+   "id": 108,
+   "line": 121
+  },
+  {
+   "name": "STORE_FAST_LOAD_FAST",
+   "id": 109,
+   "line": 122
+  },
+  {
+   "name": "STORE_FAST_STORE_FAST",
+   "id": 110,
+   "line": 123
+  },
+  {
+   "name": "STORE_GLOBAL",
+   "id": 111,
+   "line": 124
+  },
+  {
+   "name": "STORE_NAME",
+   "id": 112,
+   "line": 125
+  },
+  {
+   "name": "SWAP",
+   "id": 113,
+   "line": 126
+  },
+  {
+   "name": "UNPACK_EX",
+   "id": 114,
+   "line": 127
+  },
+  {
+   "name": "UNPACK_SEQUENCE",
+   "id": 115,
+   "line": 128
+  },
+  {
+   "name": "YIELD_VALUE",
+   "id": 116,
+   "line": 129
+  },
+  {
+   "name": "RESUME",
+   "id": 128,
+   "line": 130
+  },
+  {
+   "name": "BINARY_OP_ADD_FLOAT",
+   "id": 129,
+   "line": 131
+  },
+  {
+   "name": "BINARY_OP_ADD_INT",
+   "id": 130,
+   "line": 132
+  },
+  {
+   "name": "BINARY_OP_ADD_UNICODE",
+   "id": 131,
+   "line": 133
+  },
+  {
+   "name": "BINARY_OP_EXTEND",
+   "id": 132,
+   "line": 134
+  },
+  {
+   "name": "BINARY_OP_MULTIPLY_FLOAT",
+   "id": 133,
+   "line": 135
+  },
+  {
+   "name": "BINARY_OP_MULTIPLY_INT",
+   "id": 134,
+   "line": 136
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_DICT",
+   "id": 135,
+   "line": 137
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_GETITEM",
+   "id": 136,
+   "line": 138
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_LIST_INT",
+   "id": 137,
+   "line": 139
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_LIST_SLICE",
+   "id": 138,
+   "line": 140
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_STR_INT",
+   "id": 139,
+   "line": 141
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_TUPLE_INT",
+   "id": 140,
+   "line": 142
+  },
+  {
+   "name": "BINARY_OP_SUBSCR_USTR_INT",
+   "id": 141,
+   "line": 143
+  },
+  {
+   "name": "BINARY_OP_SUBTRACT_FLOAT",
+   "id": 142,
+   "line": 144
+  },
+  {
+   "name": "BINARY_OP_SUBTRACT_INT",
+   "id": 143,
+   "line": 145
+  },
+  {
+   "name": "CALL_ALLOC_AND_ENTER_INIT",
+   "id": 144,
+   "line": 146
+  },
+  {
+   "name": "CALL_BOUND_METHOD_EXACT_ARGS",
+   "id": 145,
+   "line": 147
+  },
+  {
+   "name": "CALL_BOUND_METHOD_GENERAL",
+   "id": 146,
+   "line": 148
+  },
+  {
+   "name": "CALL_BUILTIN_CLASS",
+   "id": 147,
+   "line": 149
+  },
+  {
+   "name": "CALL_BUILTIN_FAST",
+   "id": 148,
+   "line": 150
+  },
+  {
+   "name": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+   "id": 149,
+   "line": 151
+  },
+  {
+   "name": "CALL_BUILTIN_O",
+   "id": 150,
+   "line": 152
+  },
+  {
+   "name": "CALL_EX_NON_PY_GENERAL",
+   "id": 151,
+   "line": 153
+  },
+  {
+   "name": "CALL_EX_PY",
+   "id": 152,
+   "line": 154
+  },
+  {
+   "name": "CALL_ISINSTANCE",
+   "id": 153,
+   "line": 155
+  },
+  {
+   "name": "CALL_KW_BOUND_METHOD",
+   "id": 154,
+   "line": 156
+  },
+  {
+   "name": "CALL_KW_NON_PY",
+   "id": 155,
+   "line": 157
+  },
+  {
+   "name": "CALL_KW_PY",
+   "id": 156,
+   "line": 158
+  },
+  {
+   "name": "CALL_LEN",
+   "id": 157,
+   "line": 159
+  },
+  {
+   "name": "CALL_LIST_APPEND",
+   "id": 158,
+   "line": 160
+  },
+  {
+   "name": "CALL_METHOD_DESCRIPTOR_FAST",
+   "id": 159,
+   "line": 161
+  },
+  {
+   "name": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+   "id": 160,
+   "line": 162
+  },
+  {
+   "name": "CALL_METHOD_DESCRIPTOR_NOARGS",
+   "id": 161,
+   "line": 163
+  },
+  {
+   "name": "CALL_METHOD_DESCRIPTOR_O",
+   "id": 162,
+   "line": 164
+  },
+  {
+   "name": "CALL_NON_PY_GENERAL",
+   "id": 163,
+   "line": 165
+  },
+  {
+   "name": "CALL_PY_EXACT_ARGS",
+   "id": 164,
+   "line": 166
+  },
+  {
+   "name": "CALL_PY_GENERAL",
+   "id": 165,
+   "line": 167
+  },
+  {
+   "name": "CALL_STR_1",
+   "id": 166,
+   "line": 168
+  },
+  {
+   "name": "CALL_TUPLE_1",
+   "id": 167,
+   "line": 169
+  },
+  {
+   "name": "CALL_TYPE_1",
+   "id": 168,
+   "line": 170
+  },
+  {
+   "name": "COMPARE_OP_FLOAT",
+   "id": 169,
+   "line": 171
+  },
+  {
+   "name": "COMPARE_OP_INT",
+   "id": 170,
+   "line": 172
+  },
+  {
+   "name": "COMPARE_OP_STR",
+   "id": 171,
+   "line": 173
+  },
+  {
+   "name": "CONTAINS_OP_DICT",
+   "id": 172,
+   "line": 174
+  },
+  {
+   "name": "CONTAINS_OP_SET",
+   "id": 173,
+   "line": 175
+  },
+  {
+   "name": "FOR_ITER_GEN",
+   "id": 174,
+   "line": 176
+  },
+  {
+   "name": "FOR_ITER_LIST",
+   "id": 175,
+   "line": 177
+  },
+  {
+   "name": "FOR_ITER_RANGE",
+   "id": 176,
+   "line": 178
+  },
+  {
+   "name": "FOR_ITER_TUPLE",
+   "id": 177,
+   "line": 179
+  },
+  {
+   "name": "FOR_ITER_VIRTUAL",
+   "id": 178,
+   "line": 180
+  },
+  {
+   "name": "GET_ITER_SELF",
+   "id": 179,
+   "line": 181
+  },
+  {
+   "name": "GET_ITER_VIRTUAL",
+   "id": 180,
+   "line": 182
+  },
+  {
+   "name": "JUMP_BACKWARD_JIT",
+   "id": 181,
+   "line": 183
+  },
+  {
+   "name": "JUMP_BACKWARD_NO_JIT",
+   "id": 182,
+   "line": 184
+  },
+  {
+   "name": "LOAD_ATTR_CLASS",
+   "id": 183,
+   "line": 185
+  },
+  {
+   "name": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+   "id": 184,
+   "line": 186
+  },
+  {
+   "name": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+   "id": 185,
+   "line": 187
+  },
+  {
+   "name": "LOAD_ATTR_INSTANCE_VALUE",
+   "id": 186,
+   "line": 188
+  },
+  {
+   "name": "LOAD_ATTR_METHOD_LAZY_DICT",
+   "id": 187,
+   "line": 189
+  },
+  {
+   "name": "LOAD_ATTR_METHOD_NO_DICT",
+   "id": 188,
+   "line": 190
+  },
+  {
+   "name": "LOAD_ATTR_METHOD_WITH_VALUES",
+   "id": 189,
+   "line": 191
+  },
+  {
+   "name": "LOAD_ATTR_MODULE",
+   "id": 190,
+   "line": 192
+  },
+  {
+   "name": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+   "id": 191,
+   "line": 193
+  },
+  {
+   "name": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+   "id": 192,
+   "line": 194
+  },
+  {
+   "name": "LOAD_ATTR_PROPERTY",
+   "id": 193,
+   "line": 195
+  },
+  {
+   "name": "LOAD_ATTR_SLOT",
+   "id": 194,
+   "line": 196
+  },
+  {
+   "name": "LOAD_ATTR_WITH_HINT",
+   "id": 195,
+   "line": 197
+  },
+  {
+   "name": "LOAD_GLOBAL_BUILTIN",
+   "id": 196,
+   "line": 198
+  },
+  {
+   "name": "LOAD_GLOBAL_MODULE",
+   "id": 197,
+   "line": 199
+  },
+  {
+   "name": "LOAD_SUPER_ATTR_ATTR",
+   "id": 198,
+   "line": 200
+  },
+  {
+   "name": "LOAD_SUPER_ATTR_METHOD",
+   "id": 199,
+   "line": 201
+  },
+  {
+   "name": "RESUME_CHECK",
+   "id": 200,
+   "line": 202
+  },
+  {
+   "name": "RESUME_CHECK_JIT",
+   "id": 201,
+   "line": 203
+  },
+  {
+   "name": "SEND_ASYNC_GEN",
+   "id": 202,
+   "line": 204
+  },
+  {
+   "name": "SEND_GEN",
+   "id": 203,
+   "line": 205
+  },
+  {
+   "name": "SEND_VIRTUAL",
+   "id": 204,
+   "line": 206
+  },
+  {
+   "name": "STORE_ATTR_INSTANCE_VALUE",
+   "id": 205,
+   "line": 207
+  },
+  {
+   "name": "STORE_ATTR_SLOT",
+   "id": 206,
+   "line": 208
+  },
+  {
+   "name": "STORE_ATTR_WITH_HINT",
+   "id": 207,
+   "line": 209
+  },
+  {
+   "name": "STORE_SUBSCR_DICT",
+   "id": 208,
+   "line": 210
+  },
+  {
+   "name": "STORE_SUBSCR_LIST_INT",
+   "id": 209,
+   "line": 211
+  },
+  {
+   "name": "TO_BOOL_ALWAYS_TRUE",
+   "id": 210,
+   "line": 212
+  },
+  {
+   "name": "TO_BOOL_BOOL",
+   "id": 211,
+   "line": 213
+  },
+  {
+   "name": "TO_BOOL_INT",
+   "id": 212,
+   "line": 214
+  },
+  {
+   "name": "TO_BOOL_LIST",
+   "id": 213,
+   "line": 215
+  },
+  {
+   "name": "TO_BOOL_NONE",
+   "id": 214,
+   "line": 216
+  },
+  {
+   "name": "TO_BOOL_STR",
+   "id": 215,
+   "line": 217
+  },
+  {
+   "name": "UNPACK_SEQUENCE_LIST",
+   "id": 216,
+   "line": 218
+  },
+  {
+   "name": "UNPACK_SEQUENCE_TUPLE",
+   "id": 217,
+   "line": 219
+  },
+  {
+   "name": "UNPACK_SEQUENCE_TWO_TUPLE",
+   "id": 218,
+   "line": 220
+  },
+  {
+   "name": "INSTRUMENTED_END_FOR",
+   "id": 233,
+   "line": 221
+  },
+  {
+   "name": "INSTRUMENTED_POP_ITER",
+   "id": 234,
+   "line": 222
+  },
+  {
+   "name": "INSTRUMENTED_END_SEND",
+   "id": 235,
+   "line": 223
+  },
+  {
+   "name": "INSTRUMENTED_FOR_ITER",
+   "id": 236,
+   "line": 224
+  },
+  {
+   "name": "INSTRUMENTED_INSTRUCTION",
+   "id": 237,
+   "line": 225
+  },
+  {
+   "name": "INSTRUMENTED_JUMP_FORWARD",
+   "id": 238,
+   "line": 226
+  },
+  {
+   "name": "INSTRUMENTED_NOT_TAKEN",
+   "id": 239,
+   "line": 227
+  },
+  {
+   "name": "INSTRUMENTED_POP_JUMP_IF_TRUE",
+   "id": 240,
+   "line": 228
+  },
+  {
+   "name": "INSTRUMENTED_POP_JUMP_IF_FALSE",
+   "id": 241,
+   "line": 229
+  },
+  {
+   "name": "INSTRUMENTED_POP_JUMP_IF_NONE",
+   "id": 242,
+   "line": 230
+  },
+  {
+   "name": "INSTRUMENTED_POP_JUMP_IF_NOT_NONE",
+   "id": 243,
+   "line": 231
+  },
+  {
+   "name": "INSTRUMENTED_RESUME",
+   "id": 244,
+   "line": 232
+  },
+  {
+   "name": "INSTRUMENTED_RETURN_VALUE",
+   "id": 245,
+   "line": 233
+  },
+  {
+   "name": "INSTRUMENTED_YIELD_VALUE",
+   "id": 246,
+   "line": 234
+  },
+  {
+   "name": "INSTRUMENTED_END_ASYNC_FOR",
+   "id": 247,
+   "line": 235
+  },
+  {
+   "name": "INSTRUMENTED_LOAD_SUPER_ATTR",
+   "id": 248,
+   "line": 236
+  },
+  {
+   "name": "INSTRUMENTED_CALL",
+   "id": 249,
+   "line": 237
+  },
+  {
+   "name": "INSTRUMENTED_CALL_KW",
+   "id": 250,
+   "line": 238
+  },
+  {
+   "name": "INSTRUMENTED_CALL_FUNCTION_EX",
+   "id": 251,
+   "line": 239
+  },
+  {
+   "name": "INSTRUMENTED_JUMP_BACKWARD",
+   "id": 252,
+   "line": 240
+  },
+  {
+   "name": "INSTRUMENTED_LINE",
+   "id": 253,
+   "line": 241
+  },
+  {
+   "name": "ENTER_EXECUTOR",
+   "id": 254,
+   "line": 242
+  },
+  {
+   "name": "TRACE_RECORD",
+   "id": 255,
+   "line": 243
+  },
+  {
+   "name": "ANNOTATIONS_PLACEHOLDER",
+   "id": 256,
+   "line": 244
+  },
+  {
+   "name": "JUMP",
+   "id": 257,
+   "line": 245
+  },
+  {
+   "name": "JUMP_IF_FALSE",
+   "id": 258,
+   "line": 246
+  },
+  {
+   "name": "JUMP_IF_NONE",
+   "id": 259,
+   "line": 247
+  },
+  {
+   "name": "JUMP_IF_NOT_NONE",
+   "id": 260,
+   "line": 248
+  },
+  {
+   "name": "JUMP_IF_TRUE",
+   "id": 261,
+   "line": 249
+  },
+  {
+   "name": "JUMP_NO_INTERRUPT",
+   "id": 262,
+   "line": 250
+  },
+  {
+   "name": "LOAD_CLOSURE",
+   "id": 263,
+   "line": 251
+  },
+  {
+   "name": "POP_BLOCK",
+   "id": 264,
+   "line": 252
+  },
+  {
+   "name": "SETUP_CLEANUP",
+   "id": 265,
+   "line": 253
+  },
+  {
+   "name": "SETUP_FINALLY",
+   "id": 266,
+   "line": 254
+  },
+  {
+   "name": "SETUP_WITH",
+   "id": 267,
+   "line": 255
+  },
+  {
+   "name": "STORE_FAST_MAYBE_NULL",
+   "id": 268,
+   "line": 256
+  },
+  {
+   "name": "HAVE_ARGUMENT",
+   "id": 41,
+   "line": 258
+  },
+  {
+   "name": "MIN_SPECIALIZED_OPCODE",
+   "id": 129,
+   "line": 259
+  },
+  {
+   "name": "MIN_INSTRUMENTED_OPCODE",
+   "id": 233,
+   "line": 260
+  }
+ ],
+ "insts": [
+  {
+   "kind": "macro",
+   "name": "NOT_TAKEN",
+   "stack": "",
+   "family": "RESUME",
+   "line": 157,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_PERIODIC",
+   "stack": "--",
+   "family": "RESUME",
+   "line": 159,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_PERIODIC_IF_NOT_YIELD_FROM",
+   "stack": "--",
+   "family": "RESUME",
+   "line": 169,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "RESUME",
+   "stack": "",
+   "family": "RESUME",
+   "line": 221,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "RESUME_CHECK",
+   "stack": "",
+   "family": "RESUME",
+   "line": 227,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_RESUME_CHECK",
+   "stack": "--",
+   "family": "RESUME",
+   "line": 231,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "RESUME_CHECK_JIT",
+   "stack": "",
+   "family": "RESUME",
+   "line": 246,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_MONITOR_RESUME",
+   "stack": "--",
+   "family": "RESUME",
+   "line": 251,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_RESUME",
+   "stack": "",
+   "family": "RESUME",
+   "line": 262,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "LOAD_CLOSURE",
+   "stack": "-- unused",
+   "family": "",
+   "line": 269,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_FAST_CHECK",
+   "stack": "-- value",
+   "family": "RESUME",
+   "line": 273,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_FAST_AND_CLEAR",
+   "stack": "-- value",
+   "family": "RESUME",
+   "line": 295,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_FAST_LOAD_FAST",
+   "stack": "-- value1, value2",
+   "family": "RESUME",
+   "line": 300,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_FAST_BORROW_LOAD_FAST_BORROW",
+   "stack": "-- value1, value2",
+   "family": "RESUME",
+   "line": 307,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_CONST",
+   "stack": "-- value",
+   "family": "RESUME",
+   "line": 314,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_FAST",
+   "stack": "",
+   "family": "RESUME",
+   "line": 325,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "STORE_FAST_MAYBE_NULL",
+   "stack": "unused --",
+   "family": "",
+   "line": 334,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "STORE_FAST_LOAD_FAST",
+   "stack": "value1 -- value2",
+   "family": "RESUME",
+   "line": 338,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "STORE_FAST_STORE_FAST",
+   "stack": "value2, value1 --",
+   "family": "RESUME",
+   "line": 348,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_POP_TOP_NOP",
+   "stack": "value --",
+   "family": "RESUME",
+   "line": 365,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_POP_TOP_INT",
+   "stack": "value --",
+   "family": "RESUME",
+   "line": 371,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_POP_TOP_FLOAT",
+   "stack": "value --",
+   "family": "RESUME",
+   "line": 376,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_POP_TOP_UNICODE",
+   "stack": "value --",
+   "family": "RESUME",
+   "line": 381,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_POP_TOP_OPARG",
+   "stack": "args[oparg] --",
+   "family": "RESUME",
+   "line": 386,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "POP_ITER",
+   "stack": "iter, index_or_null --",
+   "family": "RESUME",
+   "line": 405,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "UNARY_NEGATIVE",
+   "stack": "",
+   "family": "RESUME",
+   "line": 453,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_UNARY_NEGATIVE",
+   "stack": "value -- res, v",
+   "family": "RESUME",
+   "line": 455,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "UNARY_NOT",
+   "stack": "value -- res",
+   "family": "RESUME",
+   "line": 479,
+   "specializing": false
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_TO_BOOL",
+   "stack": "counter/1, value -- value",
+   "family": "TO_BOOL",
+   "line": 495,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_TO_BOOL",
+   "stack": "value -- res",
+   "family": "TO_BOOL",
+   "line": 507,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "TO_BOOL",
+   "stack": "",
+   "family": "TO_BOOL",
+   "line": 514,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "TO_BOOL_BOOL",
+   "stack": "unused/1, unused/2, value -- value",
+   "family": "TO_BOOL",
+   "line": 516,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_TO_BOOL_INT",
+   "stack": "value -- res, v",
+   "family": "TO_BOOL",
+   "line": 521,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "TO_BOOL_INT",
+   "stack": "",
+   "family": "TO_BOOL",
+   "line": 529,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_LIST",
+   "stack": "nos, unused -- nos, unused",
+   "family": "TO_BOOL",
+   "line": 532,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_LIST",
+   "stack": "tos -- tos",
+   "family": "TO_BOOL",
+   "line": 537,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_SLICE",
+   "stack": "tos -- tos",
+   "family": "TO_BOOL",
+   "line": 542,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "TO_BOOL_LIST",
+   "stack": "",
+   "family": "TO_BOOL",
+   "line": 547,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_TO_BOOL_LIST",
+   "stack": "value -- res, v",
+   "family": "TO_BOOL",
+   "line": 549,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "TO_BOOL_NONE",
+   "stack": "unused/1, unused/2, value -- res",
+   "family": "TO_BOOL",
+   "line": 558,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_COMPACT_ASCII",
+   "stack": "nos, unused -- nos, unused",
+   "family": "TO_BOOL",
+   "line": 566,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_UNICODE",
+   "stack": "nos, unused -- nos, unused",
+   "family": "TO_BOOL",
+   "line": 572,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_UNICODE",
+   "stack": "value -- value",
+   "family": "TO_BOOL",
+   "line": 577,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_TO_BOOL_STR",
+   "stack": "value -- res, v",
+   "family": "TO_BOOL",
+   "line": 582,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "TO_BOOL_STR",
+   "stack": "",
+   "family": "TO_BOOL",
+   "line": 590,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_REPLACE_WITH_TRUE",
+   "stack": "value -- res, v",
+   "family": "TO_BOOL",
+   "line": 593,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "TO_BOOL_ALWAYS_TRUE",
+   "stack": "",
+   "family": "TO_BOOL",
+   "line": 599,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "UNARY_INVERT",
+   "stack": "",
+   "family": "TO_BOOL",
+   "line": 606,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_UNARY_INVERT",
+   "stack": "value -- res, v",
+   "family": "TO_BOOL",
+   "line": 608,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_INT",
+   "stack": "left, unused -- left, unused",
+   "family": "BINARY_OP",
+   "line": 637,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_INT",
+   "stack": "value -- value",
+   "family": "BINARY_OP",
+   "line": 642,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_EXACT_INT",
+   "stack": "value -- value",
+   "family": "BINARY_OP",
+   "line": 647,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_OVERFLOWED",
+   "stack": "left, unused -- left, unused",
+   "family": "BINARY_OP",
+   "line": 652,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_OVERFLOWED",
+   "stack": "value -- value",
+   "family": "BINARY_OP",
+   "line": 658,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_MULTIPLY_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 709,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_ADD_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 712,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBTRACT_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 715,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_FLOAT",
+   "stack": "left, unused -- left, unused",
+   "family": "BINARY_OP",
+   "line": 775,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_FLOAT",
+   "stack": "value -- value",
+   "family": "BINARY_OP",
+   "line": 780,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_MULTIPLY_FLOAT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 845,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_ADD_FLOAT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 847,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBTRACT_FLOAT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 849,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_ADD_UNICODE",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 969,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_INPLACE_ADD_UNICODE",
+   "stack": "left, right -- res",
+   "family": "BINARY_OP",
+   "line": 975,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_BINARY_OP_EXTEND",
+   "stack": "descr/4, left, right -- left, right",
+   "family": "BINARY_OP",
+   "line": 1034,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_EXTEND",
+   "stack": "descr/4, left, right -- res, l, r",
+   "family": "BINARY_OP",
+   "line": 1046,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_EXTEND",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1073,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_INPLACE_ADD_UNICODE",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1076,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_BINARY_SLICE",
+   "stack": "container, start, stop -- container, start, stop",
+   "family": "BINARY_OP",
+   "line": 1079,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_SLICE",
+   "stack": "container, start, stop -- res",
+   "family": "BINARY_OP",
+   "line": 1086,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_SLICE",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1115,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_STORE_SLICE",
+   "stack": "v, container, start, stop -- v, container, start, stop",
+   "family": "BINARY_OP",
+   "line": 1117,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_SLICE",
+   "stack": "v, container, start, stop --",
+   "family": "BINARY_OP",
+   "line": 1124,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_SLICE",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1140,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_LIST_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1142,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_LIST_INT",
+   "stack": "list_st, sub_st -- res, ls, ss",
+   "family": "BINARY_OP",
+   "line": 1145,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_LIST_SLICE",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1172,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_LIST_SLICE",
+   "stack": "list_st, sub_st -- res, ls, ss",
+   "family": "BINARY_OP",
+   "line": 1175,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_STR_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1193,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_STR_INT",
+   "stack": "str_st, sub_st -- res, s, i",
+   "family": "BINARY_OP",
+   "line": 1196,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_USTR_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1215,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_USTR_INT",
+   "stack": "str_st, sub_st -- res, s, i",
+   "family": "BINARY_OP",
+   "line": 1218,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_TUPLE",
+   "stack": "nos, unused -- nos, unused",
+   "family": "BINARY_OP",
+   "line": 1238,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_TUPLE",
+   "stack": "tos -- tos",
+   "family": "BINARY_OP",
+   "line": 1243,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_TUPLE_INT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1248,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_BINARY_OP_SUBSCR_TUPLE_INT_BOUNDS",
+   "stack": "tuple_st, sub_st -- tuple_st, sub_st",
+   "family": "BINARY_OP",
+   "line": 1258,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_TUPLE_INT",
+   "stack": "tuple_st, sub_st -- res, ts, ss",
+   "family": "BINARY_OP",
+   "line": 1271,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_DICT_SUBSCRIPT",
+   "stack": "nos, unused -- nos, unused",
+   "family": "BINARY_OP",
+   "line": 1288,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_DICT_STORE_SUBSCRIPT",
+   "stack": "unused, nos, unused -- unused, nos, unused",
+   "family": "BINARY_OP",
+   "line": 1294,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_ANY_DICT",
+   "stack": "tos -- tos",
+   "family": "BINARY_OP",
+   "line": 1300,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_DICT",
+   "stack": "tos -- tos",
+   "family": "BINARY_OP",
+   "line": 1305,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_FROZENDICT",
+   "stack": "tos -- tos",
+   "family": "BINARY_OP",
+   "line": 1310,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_DICT",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1315,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_DICT",
+   "stack": "dict_st, sub_st -- res, ds, ss",
+   "family": "BINARY_OP",
+   "line": 1334,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_CHECK_FUNC",
+   "stack": "container, unused -- container, unused, getitem",
+   "family": "BINARY_OP",
+   "line": 1349,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP_SUBSCR_INIT_CALL",
+   "stack": "container, sub, getitem -- new_frame",
+   "family": "BINARY_OP",
+   "line": 1364,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP_SUBSCR_GETITEM",
+   "stack": "",
+   "family": "BINARY_OP",
+   "line": 1374,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LIST_APPEND",
+   "stack": "list, unused[oparg-1], v -- list, unused[oparg-1]",
+   "family": "BINARY_OP",
+   "line": 1382,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "SET_ADD",
+   "stack": "set, unused[oparg-1], v -- set, unused[oparg-1]",
+   "family": "BINARY_OP",
+   "line": 1388,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_STORE_SUBSCR",
+   "stack": "counter/1, container, sub -- container, sub",
+   "family": "STORE_SUBSCR",
+   "line": 1399,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_SUBSCR",
+   "stack": "v, container, sub --",
+   "family": "STORE_SUBSCR",
+   "line": 1411,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_SUBSCR",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1418,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_SUBSCR_LIST_INT",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1420,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_SUBSCR_LIST_INT",
+   "stack": "value, list_st, sub_st -- ls, ss",
+   "family": "STORE_SUBSCR",
+   "line": 1423,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_SUBSCR_DICT",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1454,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_SUBSCR_DICT",
+   "stack": "value, dict_st, sub -- st",
+   "family": "STORE_SUBSCR",
+   "line": 1458,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "DELETE_SUBSCR",
+   "stack": "container, sub --",
+   "family": "STORE_SUBSCR",
+   "line": 1490,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_INTRINSIC_1",
+   "stack": "value -- res, v",
+   "family": "STORE_SUBSCR",
+   "line": 1498,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_INTRINSIC_1",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1509,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_INTRINSIC_2",
+   "stack": "value2_st, value1_st -- res, vs1, vs2",
+   "family": "STORE_SUBSCR",
+   "line": 1511,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_INTRINSIC_2",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1529,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_MAKE_HEAP_SAFE",
+   "stack": "value -- value",
+   "family": "STORE_SUBSCR",
+   "line": 1567,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_RETURN_VALUE",
+   "stack": "retval -- res",
+   "family": "STORE_SUBSCR",
+   "line": 1574,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "RETURN_VALUE",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1592,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_RETURN_VALUE",
+   "stack": "",
+   "family": "STORE_SUBSCR",
+   "line": 1603,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "GET_AITER",
+   "stack": "obj -- iter",
+   "family": "STORE_SUBSCR",
+   "line": 1608,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "GET_ANEXT",
+   "stack": "aiter -- aiter, awaitable, null, none",
+   "family": "STORE_SUBSCR",
+   "line": 1644,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "GET_AWAITABLE",
+   "stack": "iterable -- iter, null, none",
+   "family": "STORE_SUBSCR",
+   "line": 1654,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_SEND",
+   "stack": "counter/1, receiver, unused, unused -- receiver, unused, unused",
+   "family": "SEND",
+   "line": 1669,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "SEND",
+   "stack": "",
+   "family": "SEND",
+   "line": 1727,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_SEND_GEN_FRAME",
+   "stack": "receiver, null, v -- receiver, null, gen_frame",
+   "family": "SEND",
+   "line": 1729,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "SEND_GEN",
+   "stack": "",
+   "family": "SEND",
+   "line": 1745,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_IS_NONE",
+   "stack": "val -- val",
+   "family": "SEND",
+   "line": 1752,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER",
+   "stack": "",
+   "family": "SEND",
+   "line": 1756,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_NOT_NULL",
+   "stack": "nos, unused -- nos, unused",
+   "family": "SEND",
+   "line": 1758,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_SEND_VIRTUAL_TIER_TWO",
+   "stack": "iter, null_or_index, none -- iter, null_or_index, next",
+   "family": "SEND",
+   "line": 1782,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "SEND_VIRTUAL",
+   "stack": "",
+   "family": "SEND",
+   "line": 1800,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_3OS_ASYNC_GEN_ASEND",
+   "stack": "iter, null_or_index, value -- iter, null_or_index, value",
+   "family": "SEND",
+   "line": 1806,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "SEND_ASYNC_GEN",
+   "stack": "",
+   "family": "SEND",
+   "line": 1832,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_YIELD_VALUE",
+   "stack": "retval -- value",
+   "family": "SEND",
+   "line": 1856,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "YIELD_VALUE",
+   "stack": "",
+   "family": "SEND",
+   "line": 1894,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_YIELD_VALUE",
+   "stack": "",
+   "family": "SEND",
+   "line": 1913,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "POP_EXCEPT",
+   "stack": "exc_value --",
+   "family": "SEND",
+   "line": 1918,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_END_ASYNC_FOR",
+   "stack": "",
+   "family": "SEND",
+   "line": 1961,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "END_ASYNC_FOR",
+   "stack": "",
+   "family": "SEND",
+   "line": 1965,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_COMMON_CONSTANT",
+   "stack": "-- value",
+   "family": "SEND",
+   "line": 1987,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_BUILD_CLASS",
+   "stack": "-- bc",
+   "family": "SEND",
+   "line": 1993,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "STORE_NAME",
+   "stack": "v --",
+   "family": "SEND",
+   "line": 2005,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_UNPACK_SEQUENCE",
+   "stack": "counter/1, seq -- seq",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2024,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE",
+   "stack": "seq -- unused[oparg], top[0]",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2038,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "UNPACK_SEQUENCE",
+   "stack": "",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2045,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "UNPACK_SEQUENCE_TWO_TUPLE",
+   "stack": "",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2047,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE_TWO_TUPLE",
+   "stack": "seq -- val1, val0",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2050,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE_UNIQUE_TWO_TUPLE",
+   "stack": "seq -- val1, val0",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2061,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE_UNIQUE_THREE_TUPLE",
+   "stack": "seq -- val2, val1, val0",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2070,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "UNPACK_SEQUENCE_TUPLE",
+   "stack": "",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2080,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE_TUPLE",
+   "stack": "seq -- values[oparg]",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2083,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE_UNIQUE_TUPLE",
+   "stack": "seq -- values[oparg]",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2095,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "UNPACK_SEQUENCE_LIST",
+   "stack": "",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2109,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_UNPACK_SEQUENCE_LIST",
+   "stack": "seq -- values[oparg]",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2112,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "UNPACK_EX",
+   "stack": "seq -- unused[oparg & 0xFF], unused, unused[oparg >> 8], top[0]",
+   "family": "UNPACK_SEQUENCE",
+   "line": 2129,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_STORE_ATTR",
+   "stack": "counter/1, v, owner -- v, owner",
+   "family": "STORE_ATTR",
+   "line": 2142,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_ATTR",
+   "stack": "v, owner --",
+   "family": "STORE_ATTR",
+   "line": 2157,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_ATTR",
+   "stack": "",
+   "family": "STORE_ATTR",
+   "line": 2166,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "STORE_GLOBAL",
+   "stack": "v --",
+   "family": "STORE_ATTR",
+   "line": 2168,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_LOCALS",
+   "stack": "-- locals",
+   "family": "STORE_ATTR",
+   "line": 2187,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_FROM_DICT_OR_GLOBALS",
+   "stack": "mod_or_class_dict -- v",
+   "family": "STORE_ATTR",
+   "line": 2197,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_NAME",
+   "stack": "-- v",
+   "family": "STORE_ATTR",
+   "line": 2219,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_LOAD_GLOBAL",
+   "stack": "counter/1 --",
+   "family": "LOAD_GLOBAL",
+   "line": 2231,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_GLOBAL",
+   "stack": "-- res[1]",
+   "family": "LOAD_GLOBAL",
+   "line": 2245,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_PUSH_NULL_CONDITIONAL",
+   "stack": "-- null[oparg & 1]",
+   "family": "LOAD_GLOBAL",
+   "line": 2252,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_GLOBAL",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2258,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_GLOBALS_VERSION",
+   "stack": "version/1 --",
+   "family": "LOAD_GLOBAL",
+   "line": 2266,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_GLOBAL_MODULE",
+   "stack": "version/1, unused/1, index/1 -- res",
+   "family": "LOAD_GLOBAL",
+   "line": 2274,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_GLOBAL_BUILTINS",
+   "stack": "version/1, index/1 -- res",
+   "family": "LOAD_GLOBAL",
+   "line": 2294,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_GLOBAL_MODULE",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2317,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_GLOBAL_BUILTIN",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2323,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "DELETE_FAST",
+   "stack": "--",
+   "family": "LOAD_GLOBAL",
+   "line": 2329,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "MAKE_CELL",
+   "stack": "--",
+   "family": "LOAD_GLOBAL",
+   "line": 2343,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "DELETE_DEREF",
+   "stack": "--",
+   "family": "LOAD_GLOBAL",
+   "line": 2356,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_FROM_DICT_OR_DEREF",
+   "stack": "class_dict_st -- value",
+   "family": "LOAD_GLOBAL",
+   "line": 2368,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_DEREF",
+   "stack": "-- value",
+   "family": "LOAD_GLOBAL",
+   "line": 2399,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "STORE_DEREF",
+   "stack": "v --",
+   "family": "LOAD_GLOBAL",
+   "line": 2408,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "COPY_FREE_VARS",
+   "stack": "--",
+   "family": "LOAD_GLOBAL",
+   "line": 2413,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_STRING",
+   "stack": "pieces[oparg] -- str",
+   "family": "LOAD_GLOBAL",
+   "line": 2427,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_INTERPOLATION",
+   "stack": "value, str, format[oparg & 1] -- interpolation",
+   "family": "LOAD_GLOBAL",
+   "line": 2434,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_TEMPLATE",
+   "stack": "strings, interpolations -- template",
+   "family": "LOAD_GLOBAL",
+   "line": 2458,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_TUPLE",
+   "stack": "values[oparg] -- tup",
+   "family": "LOAD_GLOBAL",
+   "line": 2468,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_LIST",
+   "stack": "values[oparg] -- list",
+   "family": "LOAD_GLOBAL",
+   "line": 2477,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LIST_EXTEND",
+   "stack": "list_st, unused[oparg-1], iterable_st -- list_st, unused[oparg-1], i",
+   "family": "LOAD_GLOBAL",
+   "line": 2486,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LIST_EXTEND",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2508,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_SET_UPDATE",
+   "stack": "set, unused[oparg-1], iterable -- set, unused[oparg-1], i",
+   "family": "LOAD_GLOBAL",
+   "line": 2510,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "SET_UPDATE",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2520,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_SET",
+   "stack": "values[oparg] -- set",
+   "family": "LOAD_GLOBAL",
+   "line": 2522,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_MAP",
+   "stack": "values[oparg*2] -- map",
+   "family": "LOAD_GLOBAL",
+   "line": 2550,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "SETUP_ANNOTATIONS",
+   "stack": "--",
+   "family": "LOAD_GLOBAL",
+   "line": 2558,
+   "specializing": true
+  },
+  {
+   "kind": "pseudo",
+   "name": "ANNOTATIONS_PLACEHOLDER",
+   "stack": "--",
+   "family": "",
+   "line": 2581,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_DICT_UPDATE",
+   "stack": "dict, unused[oparg - 1], update -- dict, unused[oparg - 1], upd",
+   "family": "LOAD_GLOBAL",
+   "line": 2585,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "DICT_UPDATE",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2611,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_DICT_MERGE",
+   "stack": "callable, unused, unused, dict, unused[oparg - 1], update -- callable, unused, unused, dict, unused[oparg - 1], u",
+   "family": "LOAD_GLOBAL",
+   "line": 2613,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "DICT_MERGE",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2629,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "MAP_ADD",
+   "stack": "dict_st, unused[oparg - 1], key, value -- dict_st, unused[oparg - 1]",
+   "family": "LOAD_GLOBAL",
+   "line": 2631,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_LOAD_SUPER_ATTR",
+   "stack": "",
+   "family": "LOAD_GLOBAL",
+   "line": 2644,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_LOAD_SUPER_ATTR",
+   "stack": "counter/1, global_super_st, class_st, unused -- global_super_st, class_st, unused",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2654,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_SUPER_ATTR",
+   "stack": "",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2715,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "LOAD_SUPER_ATTR_ATTR",
+   "stack": "unused/1, global_super_st, class_st, self_st -- attr_st",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2720,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_SUPER_ATTR_METHOD",
+   "stack": "",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2736,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_TYPE_VERSION",
+   "stack": "type_version/2, nos, unused -- nos, unused",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2742,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_LOAD_SUPER_ATTR_METHOD",
+   "stack": "global_super_st, class_st, unused -- global_super_st, class_st, unused",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2749,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_SUPER_ATTR_METHOD",
+   "stack": "global_super_st, class_st, self_st -- attr, self_or_null",
+   "family": "LOAD_SUPER_ATTR",
+   "line": 2757,
+   "specializing": false
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_LOAD_ATTR",
+   "stack": "counter/1, owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 2803,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR",
+   "stack": "owner -- attr, self_or_null[oparg&1]",
+   "family": "LOAD_ATTR",
+   "line": 2816,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 2832,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TYPE_VERSION",
+   "stack": "type_version/2, owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 2837,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TYPE_VERSION_LOCKED",
+   "stack": "type_version/2, owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 2843,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TYPE",
+   "stack": "type/4, owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 2853,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_MANAGED_OBJECT_HAS_VALUES",
+   "stack": "owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 2858,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_INSTANCE_VALUE",
+   "stack": "offset/1, owner -- attr, o",
+   "family": "LOAD_ATTR",
+   "line": 2865,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_INSTANCE_VALUE",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 2883,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_MODULE",
+   "stack": "dict_version/2, index/1, owner -- attr, o",
+   "family": "LOAD_ATTR",
+   "line": 2893,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_MODULE",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 2918,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_WITH_HINT",
+   "stack": "hint/1, owner -- attr, o",
+   "family": "LOAD_ATTR",
+   "line": 2925,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_WITH_HINT",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 2965,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_SLOT",
+   "stack": "index/1, owner -- attr, o",
+   "family": "LOAD_ATTR",
+   "line": 2974,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_SLOT",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 2991,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_ATTR_CLASS",
+   "stack": "type_version/2, owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 3000,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_CLASS",
+   "stack": "descr/4, owner -- attr",
+   "family": "LOAD_ATTR",
+   "line": 3008,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_CLASS",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3015,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_CLASS_WITH_METACLASS_CHECK",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3023,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_PROPERTY_FRAME",
+   "stack": "func_version/2, fget/4, owner -- new_frame",
+   "family": "LOAD_ATTR",
+   "line": 3031,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_PROPERTY",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3045,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN_FRAME",
+   "stack": "func_version/2, getattribute/4, owner -- new_frame",
+   "family": "LOAD_ATTR",
+   "line": 3054,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_GETATTRIBUTE_OVERRIDDEN",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3073,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_DORV_NO_DICT",
+   "stack": "owner -- owner",
+   "family": "LOAD_ATTR",
+   "line": 3082,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_ATTR_INSTANCE_VALUE",
+   "stack": "offset/1, value, owner -- o",
+   "family": "LOAD_ATTR",
+   "line": 3094,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOCK_OBJECT",
+   "stack": "value -- value",
+   "family": "LOAD_ATTR",
+   "line": 3113,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_ATTR_INSTANCE_VALUE",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3117,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_ATTR_WITH_HINT",
+   "stack": "hint/1, value, owner -- o",
+   "family": "LOAD_ATTR",
+   "line": 3126,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_ATTR_WITH_HINT",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3161,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_STORE_ATTR_SLOT",
+   "stack": "index/1, value, owner -- o",
+   "family": "LOAD_ATTR",
+   "line": 3168,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "STORE_ATTR_SLOT",
+   "stack": "",
+   "family": "LOAD_ATTR",
+   "line": 3182,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_COMPARE_OP",
+   "stack": "counter/1, left, right -- left, right",
+   "family": "COMPARE_OP",
+   "line": 3195,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_COMPARE_OP",
+   "stack": "left, right -- res",
+   "family": "COMPARE_OP",
+   "line": 3207,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "COMPARE_OP",
+   "stack": "",
+   "family": "COMPARE_OP",
+   "line": 3226,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "COMPARE_OP_FLOAT",
+   "stack": "",
+   "family": "COMPARE_OP",
+   "line": 3228,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "COMPARE_OP_INT",
+   "stack": "",
+   "family": "COMPARE_OP",
+   "line": 3231,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "COMPARE_OP_STR",
+   "stack": "",
+   "family": "COMPARE_OP",
+   "line": 3234,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_COMPARE_OP_FLOAT",
+   "stack": "left, right -- res, l, r",
+   "family": "COMPARE_OP",
+   "line": 3237,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_COMPARE_OP_INT",
+   "stack": "left, right -- res, l, r",
+   "family": "COMPARE_OP",
+   "line": 3255,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_COMPARE_OP_STR",
+   "stack": "left, right -- res, l, r",
+   "family": "COMPARE_OP",
+   "line": 3277,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "IS_OP",
+   "stack": "",
+   "family": "COMPARE_OP",
+   "line": 3295,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_IS_OP",
+   "stack": "left, right -- b, l, r",
+   "family": "COMPARE_OP",
+   "line": 3297,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CONTAINS_OP",
+   "stack": "left, right -- b, l, r",
+   "family": "CONTAINS_OP",
+   "line": 3310,
+   "specializing": false
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_CONTAINS_OP",
+   "stack": "counter/1, left, right -- left, right",
+   "family": "CONTAINS_OP",
+   "line": 3324,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "CONTAINS_OP",
+   "stack": "",
+   "family": "CONTAINS_OP",
+   "line": 3336,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_ANY_SET",
+   "stack": "tos -- tos",
+   "family": "CONTAINS_OP",
+   "line": 3338,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_SET",
+   "stack": "tos -- tos",
+   "family": "CONTAINS_OP",
+   "line": 3343,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_FROZENSET",
+   "stack": "tos -- tos",
+   "family": "CONTAINS_OP",
+   "line": 3348,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CONTAINS_OP_SET",
+   "stack": "",
+   "family": "CONTAINS_OP",
+   "line": 3353,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CONTAINS_OP_SET",
+   "stack": "left, right -- b, l, r",
+   "family": "CONTAINS_OP",
+   "line": 3355,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CONTAINS_OP_DICT",
+   "stack": "",
+   "family": "CONTAINS_OP",
+   "line": 3372,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CONTAINS_OP_DICT",
+   "stack": "left, right -- b, l, r",
+   "family": "CONTAINS_OP",
+   "line": 3374,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "CHECK_EG_MATCH",
+   "stack": "exc_value_st, match_type_st -- rest, match",
+   "family": "CONTAINS_OP",
+   "line": 3390,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "CHECK_EXC_MATCH",
+   "stack": "left, right -- left, b",
+   "family": "CONTAINS_OP",
+   "line": 3416,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "IMPORT_NAME",
+   "stack": "level, fromlist -- res",
+   "family": "CONTAINS_OP",
+   "line": 3431,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "IMPORT_FROM",
+   "stack": "from -- from, res",
+   "family": "CONTAINS_OP",
+   "line": 3453,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "JUMP_BACKWARD",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3519,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "JUMP_BACKWARD_NO_JIT",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3525,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "JUMP_BACKWARD_JIT",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3530,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "JUMP",
+   "stack": "--",
+   "family": "",
+   "line": 3536,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "JUMP_NO_INTERRUPT",
+   "stack": "--",
+   "family": "",
+   "line": 3541,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "JUMP_IF_FALSE",
+   "stack": "cond -- cond",
+   "family": "",
+   "line": 3546,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "JUMP_IF_TRUE",
+   "stack": "cond -- cond",
+   "family": "",
+   "line": 3550,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "JUMP_IF_NONE",
+   "stack": "cond -- cond",
+   "family": "",
+   "line": 3554,
+   "specializing": false
+  },
+  {
+   "kind": "pseudo",
+   "name": "JUMP_IF_NOT_NONE",
+   "stack": "cond -- cond",
+   "family": "",
+   "line": 3558,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_IS_NONE",
+   "stack": "value -- b",
+   "family": "JUMP_BACKWARD",
+   "line": 3620,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "POP_JUMP_IF_TRUE",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3631,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "POP_JUMP_IF_FALSE",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3633,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "POP_JUMP_IF_NONE",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3635,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "POP_JUMP_IF_NOT_NONE",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3637,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "GET_LEN",
+   "stack": "obj -- obj, len",
+   "family": "JUMP_BACKWARD",
+   "line": 3649,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_MATCH_CLASS",
+   "stack": "subject, type, names -- attrs, s, tp, n",
+   "family": "JUMP_BACKWARD",
+   "line": 3658,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "MATCH_CLASS",
+   "stack": "",
+   "family": "JUMP_BACKWARD",
+   "line": 3682,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "MATCH_MAPPING",
+   "stack": "subject -- subject, res",
+   "family": "JUMP_BACKWARD",
+   "line": 3684,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "MATCH_SEQUENCE",
+   "stack": "subject -- subject, res",
+   "family": "JUMP_BACKWARD",
+   "line": 3689,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "MATCH_KEYS",
+   "stack": "subject, keys -- subject, keys, values_or_none",
+   "family": "JUMP_BACKWARD",
+   "line": 3694,
+   "specializing": false
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_GET_ITER",
+   "stack": "counter/1, iterable -- iterable",
+   "family": "GET_ITER",
+   "line": 3707,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GET_ITER",
+   "stack": "iterable -- iter, index_or_null",
+   "family": "GET_ITER",
+   "line": 3719,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "GET_ITER",
+   "stack": "",
+   "family": "GET_ITER",
+   "line": 3726,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_ITERATOR",
+   "stack": "iterable -- iterable",
+   "family": "GET_ITER",
+   "line": 3731,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "GET_ITER_SELF",
+   "stack": "",
+   "family": "GET_ITER",
+   "line": 3737,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_ITER_VIRTUAL",
+   "stack": "iterable -- iterable",
+   "family": "GET_ITER",
+   "line": 3743,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_PUSH_TAGGED_ZERO",
+   "stack": "-- zero",
+   "family": "GET_ITER",
+   "line": 3749,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "GET_ITER_VIRTUAL",
+   "stack": "",
+   "family": "GET_ITER",
+   "line": 3753,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GET_ITER_TRAD",
+   "stack": "iterable -- iter, index_or_null",
+   "family": "GET_ITER",
+   "line": 3759,
+   "specializing": false
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_FOR_ITER",
+   "stack": "counter/1, iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 3781,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 3806,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_FOR_ITER_TIER_TWO",
+   "stack": "iter, null_or_index -- iter, null_or_index, next",
+   "family": "FOR_ITER",
+   "line": 3808,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_ITER_VIRTUAL",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 3846,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_TOS_NOT_NULL",
+   "stack": "null_or_index -- null_or_index",
+   "family": "FOR_ITER",
+   "line": 3851,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER_VIRTUAL",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 3873,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_FOR_ITER_VIRTUAL_TIER_TWO",
+   "stack": "iter, null_or_index -- iter, null_or_index, next",
+   "family": "FOR_ITER",
+   "line": 3878,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_FOR_ITER",
+   "stack": "unused/1, iter, null_or_index -- iter, null_or_index, next",
+   "family": "FOR_ITER",
+   "line": 3896,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_ITER_CHECK_LIST",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 3910,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOT_EXHAUSTED_LIST",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 3939,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_ITER_NEXT_LIST_TIER_TWO",
+   "stack": "iter, null_or_index -- iter, null_or_index, next",
+   "family": "FOR_ITER",
+   "line": 3971,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER_LIST",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 3989,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_ITER_CHECK_TUPLE",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 3995,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOT_EXHAUSTED_TUPLE",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 4015,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_ITER_NEXT_TUPLE",
+   "stack": "iter, null_or_index -- iter, null_or_index, next",
+   "family": "FOR_ITER",
+   "line": 4021,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER_TUPLE",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4030,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_ITER_CHECK_RANGE",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 4036,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOT_EXHAUSTED_RANGE",
+   "stack": "iter, null_or_index -- iter, null_or_index",
+   "family": "FOR_ITER",
+   "line": 4059,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_ITER_NEXT_RANGE",
+   "stack": "iter, null_or_index -- iter, null_or_index, next",
+   "family": "FOR_ITER",
+   "line": 4065,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER_RANGE",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4080,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_FOR_ITER_GEN_FRAME",
+   "stack": "iter, null -- iter, null, gen_frame",
+   "family": "FOR_ITER",
+   "line": 4086,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "FOR_ITER_GEN",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4101,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_INSERT_NULL",
+   "stack": "self -- method_and_self[2]",
+   "family": "FOR_ITER",
+   "line": 4108,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_SPECIAL",
+   "stack": "method_and_self[2] -- method_and_self[2]",
+   "family": "FOR_ITER",
+   "line": 4114,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_SPECIAL",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4132,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "WITH_EXCEPT_START",
+   "stack": "exit_func, exit_self, lasti, unused, val -- exit_func, exit_self, lasti, unused, val, res",
+   "family": "FOR_ITER",
+   "line": 4137,
+   "specializing": true
+  },
+  {
+   "kind": "pseudo",
+   "name": "POP_BLOCK",
+   "stack": "--",
+   "family": "",
+   "line": 4193,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "PUSH_EXC_INFO",
+   "stack": "exc -- prev_exc, new_exc",
+   "family": "FOR_ITER",
+   "line": 4197,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_METHOD_WITH_VALUES",
+   "stack": "descr/4, owner -- attr, self",
+   "family": "FOR_ITER",
+   "line": 4212,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_METHOD_WITH_VALUES",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4223,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_METHOD_NO_DICT",
+   "stack": "descr/4, owner -- attr, self",
+   "family": "FOR_ITER",
+   "line": 4231,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_METHOD_NO_DICT",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4242,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+   "stack": "descr/4, owner -- attr",
+   "family": "FOR_ITER",
+   "line": 4249,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4257,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+   "stack": "descr/4, owner -- attr",
+   "family": "FOR_ITER",
+   "line": 4265,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_NONDESCRIPTOR_NO_DICT",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4274,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_ATTR_METHOD_LAZY_DICT",
+   "stack": "dictoffset/1, owner -- owner",
+   "family": "FOR_ITER",
+   "line": 4281,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_LOAD_ATTR_METHOD_LAZY_DICT",
+   "stack": "descr/4, owner -- attr, self",
+   "family": "FOR_ITER",
+   "line": 4288,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "LOAD_ATTR_METHOD_LAZY_DICT",
+   "stack": "",
+   "family": "FOR_ITER",
+   "line": 4298,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_CALL",
+   "stack": "counter/1, callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4331,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_MAYBE_EXPAND_METHOD",
+   "stack": "callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4343,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_DO_CALL",
+   "stack": "callable, self_or_null, args[oparg] -- res",
+   "family": "CALL",
+   "line": 4356,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_MONITOR_CALL",
+   "stack": "func, maybe_self, args[oparg] -- func, maybe_self, args[oparg]",
+   "family": "CALL",
+   "line": 4406,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL",
+   "stack": "",
+   "family": "CALL",
+   "line": 4427,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_CALL",
+   "stack": "",
+   "family": "CALL",
+   "line": 4428,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_PY_FRAME_GENERAL",
+   "stack": "callable, self_or_null, args[oparg] -- new_frame",
+   "family": "CALL",
+   "line": 4430,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_FUNCTION_VERSION",
+   "stack": "func_version/2, callable, unused, unused[oparg] -- callable, unused, unused[oparg]",
+   "family": "CALL",
+   "line": 4455,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_PY_GENERAL",
+   "stack": "",
+   "family": "CALL",
+   "line": 4468,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_METHOD_VERSION",
+   "stack": "func_version/2, callable, null, unused[oparg] -- callable, null, unused[oparg]",
+   "family": "CALL",
+   "line": 4478,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_EXPAND_METHOD",
+   "stack": "callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4488,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_BOUND_METHOD_GENERAL",
+   "stack": "",
+   "family": "CALL",
+   "line": 4499,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_IS_NOT_PY_CALLABLE",
+   "stack": "callable, unused, unused[oparg] -- callable, unused, unused[oparg]",
+   "family": "CALL",
+   "line": 4511,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_NON_PY_GENERAL",
+   "stack": "callable, self_or_null, args[oparg] -- res",
+   "family": "CALL",
+   "line": 4517,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_NON_PY_GENERAL",
+   "stack": "",
+   "family": "CALL",
+   "line": 4539,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_CALL_BOUND_METHOD_EXACT_ARGS",
+   "stack": "callable, null, unused[oparg] -- callable, null, unused[oparg]",
+   "family": "CALL",
+   "line": 4547,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_INIT_CALL_BOUND_METHOD_EXACT_ARGS",
+   "stack": "callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4552,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_PEP_523",
+   "stack": "--",
+   "family": "CALL",
+   "line": 4562,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_FUNCTION_EXACT_ARGS",
+   "stack": "callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4566,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_STACK_SPACE",
+   "stack": "callable, unused, unused[oparg] -- callable, unused, unused[oparg]",
+   "family": "CALL",
+   "line": 4574,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_RECURSION_REMAINING",
+   "stack": "--",
+   "family": "CALL",
+   "line": 4581,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_PUSH_FRAME",
+   "stack": "new_frame --",
+   "family": "CALL",
+   "line": 4598,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_BOUND_METHOD_EXACT_ARGS",
+   "stack": "",
+   "family": "CALL",
+   "line": 4616,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_PY_EXACT_ARGS",
+   "stack": "",
+   "family": "CALL",
+   "line": 4631,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_NOS_NULL",
+   "stack": "null, unused -- null, unused",
+   "family": "CALL",
+   "line": 4643,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_THIRD_NULL",
+   "stack": "null, unused, unused -- null, unused, unused",
+   "family": "CALL",
+   "line": 4647,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_TYPE_1",
+   "stack": "callable, unused, unused -- callable, unused, unused",
+   "family": "CALL",
+   "line": 4651,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_TYPE_1",
+   "stack": "callable, null, arg -- res, a",
+   "family": "CALL",
+   "line": 4656,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_TYPE_1",
+   "stack": "",
+   "family": "CALL",
+   "line": 4666,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_STR_1",
+   "stack": "callable, unused, unused -- callable, unused, unused",
+   "family": "CALL",
+   "line": 4674,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_STR_1",
+   "stack": "callable, null, arg -- res, a",
+   "family": "CALL",
+   "line": 4679,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_STR_1",
+   "stack": "",
+   "family": "CALL",
+   "line": 4693,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_TUPLE_1",
+   "stack": "callable, unused, unused -- callable, unused, unused",
+   "family": "CALL",
+   "line": 4702,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_TUPLE_1",
+   "stack": "callable, null, arg -- res, a",
+   "family": "CALL",
+   "line": 4707,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_TUPLE_1",
+   "stack": "",
+   "family": "CALL",
+   "line": 4721,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_OBJECT",
+   "stack": "type_version/2, callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4730,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_ALLOCATE_OBJECT",
+   "stack": "callable, self_or_null, unused[oparg] -- callable, self_or_null, unused[oparg]",
+   "family": "CALL",
+   "line": 4738,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CREATE_INIT_FRAME",
+   "stack": "init, self, args[oparg] -- init_frame",
+   "family": "CALL",
+   "line": 4762,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_ALLOC_AND_ENTER_INIT",
+   "stack": "",
+   "family": "CALL",
+   "line": 4787,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "EXIT_INIT_CHECK",
+   "stack": "should_be_none --",
+   "family": "CALL",
+   "line": 4797,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_BUILTIN_CLASS",
+   "stack": "callable, unused, unused[oparg] -- callable, unused, unused[oparg]",
+   "family": "CALL",
+   "line": 4807,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_BUILTIN_CLASS",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 4814,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_BUILTIN_CLASS",
+   "stack": "",
+   "family": "CALL",
+   "line": 4834,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_BUILTIN_O",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 4844,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_BUILTIN_O",
+   "stack": "callable, self_or_null, args[oparg] -- res, c, s",
+   "family": "CALL",
+   "line": 4856,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_BUILTIN_O",
+   "stack": "",
+   "family": "CALL",
+   "line": 4878,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_BUILTIN_FAST",
+   "stack": "callable, unused, unused[oparg] -- callable, unused, unused[oparg]",
+   "family": "CALL",
+   "line": 4889,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_BUILTIN_FAST",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 4896,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_BUILTIN_FAST",
+   "stack": "",
+   "family": "CALL",
+   "line": 4918,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_BUILTIN_FAST_WITH_KEYWORDS",
+   "stack": "callable, unused, unused[oparg] -- callable, unused, unused[oparg]",
+   "family": "CALL",
+   "line": 4928,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_BUILTIN_FAST_WITH_KEYWORDS",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 4935,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_BUILTIN_FAST_WITH_KEYWORDS",
+   "stack": "",
+   "family": "CALL",
+   "line": 4953,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_LEN",
+   "stack": "",
+   "family": "CALL",
+   "line": 4963,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_LEN",
+   "stack": "callable, unused, unused -- callable, unused, unused",
+   "family": "CALL",
+   "line": 4972,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_LEN",
+   "stack": "callable, null, arg -- res, a, c",
+   "family": "CALL",
+   "line": 4978,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_ISINSTANCE",
+   "stack": "callable, unused, unused, unused -- callable, unused, unused, unused",
+   "family": "CALL",
+   "line": 4997,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_ISINSTANCE",
+   "stack": "callable, null, instance, cls -- res",
+   "family": "CALL",
+   "line": 5003,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_ISINSTANCE",
+   "stack": "",
+   "family": "CALL",
+   "line": 5021,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_LIST_APPEND",
+   "stack": "",
+   "family": "CALL",
+   "line": 5028,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_LIST_APPEND",
+   "stack": "callable, unused, unused -- callable, unused, unused",
+   "family": "CALL",
+   "line": 5038,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_LIST_APPEND",
+   "stack": "callable, self, arg -- none, c, s",
+   "family": "CALL",
+   "line": 5044,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_O",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 5065,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_METHOD_DESCRIPTOR_O",
+   "stack": "callable, self_or_null, args[oparg] -- res, c, s, a",
+   "family": "CALL",
+   "line": 5081,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_RECURSION_LIMIT",
+   "stack": "--",
+   "family": "CALL",
+   "line": 5106,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_METHOD_DESCRIPTOR_O",
+   "stack": "",
+   "family": "CALL",
+   "line": 5129,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 5141,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 5158,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_METHOD_DESCRIPTOR_FAST_WITH_KEYWORDS",
+   "stack": "",
+   "family": "CALL",
+   "line": 5206,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_NOARGS",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 5216,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_METHOD_DESCRIPTOR_NOARGS",
+   "stack": "callable, self_or_null, args[oparg] -- res, c, s",
+   "family": "CALL",
+   "line": 5232,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_METHOD_DESCRIPTOR_NOARGS",
+   "stack": "",
+   "family": "CALL",
+   "line": 5274,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_GUARD_CALLABLE_METHOD_DESCRIPTOR_FAST",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 5285,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_METHOD_DESCRIPTOR_FAST",
+   "stack": "callable, self_or_null, args[oparg] -- callable, self_or_null, args[oparg]",
+   "family": "CALL",
+   "line": 5302,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_METHOD_DESCRIPTOR_FAST",
+   "stack": "",
+   "family": "CALL",
+   "line": 5351,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_MONITOR_CALL_KW",
+   "stack": "callable, self_or_null, args[oparg], unused -- callable, self_or_null, args[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5367,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_MAYBE_EXPAND_METHOD_KW",
+   "stack": "callable, self_or_null, unused[oparg], unused -- callable, self_or_null, unused[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5386,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_DO_CALL_KW",
+   "stack": "callable, self_or_null, args[oparg], kwnames -- res",
+   "family": "CALL_KW",
+   "line": 5398,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_PY_FRAME_KW",
+   "stack": "callable, self_or_null, args[oparg], kwnames -- new_frame",
+   "family": "CALL_KW",
+   "line": 5453,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_FUNCTION_VERSION_KW",
+   "stack": "func_version/2, callable, unused, unused[oparg], unused -- callable, unused, unused[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5483,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_KW_PY",
+   "stack": "",
+   "family": "CALL_KW",
+   "line": 5490,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_METHOD_VERSION_KW",
+   "stack": "func_version/2, callable, null, unused[oparg], unused -- callable, null, unused[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5500,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_EXPAND_METHOD_KW",
+   "stack": "callable, self_or_null, unused[oparg], unused -- callable, self_or_null, unused[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5510,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_KW_BOUND_METHOD",
+   "stack": "",
+   "family": "CALL_KW",
+   "line": 5521,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_CALL_KW",
+   "stack": "counter/1, callable, self_or_null, unused[oparg], unused -- callable, self_or_null, unused[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5532,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_KW",
+   "stack": "",
+   "family": "CALL_KW",
+   "line": 5544,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_CALL_KW",
+   "stack": "",
+   "family": "CALL_KW",
+   "line": 5550,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_IS_NOT_PY_CALLABLE_KW",
+   "stack": "callable, unused, unused[oparg], unused -- callable, unused, unused[oparg], unused",
+   "family": "CALL_KW",
+   "line": 5557,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_KW_NON_PY",
+   "stack": "callable, self_or_null, args[oparg], kwnames -- res",
+   "family": "CALL_KW",
+   "line": 5564,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_KW_NON_PY",
+   "stack": "",
+   "family": "CALL_KW",
+   "line": 5587,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_MAKE_CALLARGS_A_TUPLE",
+   "stack": "func, unused, callargs, kwargs -- func, unused, callargs, kwargs",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5599,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_DO_CALL_FUNCTION_EX",
+   "stack": "func_st, null, callargs_st, kwargs_st -- result",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5616,
+   "specializing": false
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_CALL_FUNCTION_EX",
+   "stack": "counter/1, func, unused, unused, unused -- func, unused, unused, unused",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5695,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_FUNCTION_EX",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5707,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_IS_PY_CALLABLE_EX",
+   "stack": "func_st, unused, unused, unused -- func_st, unused, unused, unused",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5713,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_PY_FRAME_EX",
+   "stack": "func_st, null, callargs_st, kwargs_st -- ex_frame",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5719,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_EX_PY",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5742,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_CHECK_IS_NOT_PY_CALLABLE_EX",
+   "stack": "func_st, unused, unused, unused -- func_st, unused, unused, unused",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5752,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_CALL_FUNCTION_EX_NON_PY_GENERAL",
+   "stack": "func_st, null, callargs_st, kwargs_st -- result",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5757,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "CALL_EX_NON_PY_GENERAL",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5773,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_CALL_FUNCTION_EX",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5780,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_MAKE_FUNCTION",
+   "stack": "codeobj_st -- func, co",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5786,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "MAKE_FUNCTION",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5803,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "SET_FUNCTION_ATTRIBUTE",
+   "stack": "attr_st, func_in -- func_out",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5805,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "RETURN_GENERATOR",
+   "stack": "-- res",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5818,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "BUILD_SLICE",
+   "stack": "args[oparg] -- slice",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5842,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "CONVERT_VALUE",
+   "stack": "value -- result",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5852,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "FORMAT_SIMPLE",
+   "stack": "value -- res",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5862,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "FORMAT_WITH_SPEC",
+   "stack": "value, fmt_spec -- res",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5878,
+   "specializing": true
+  },
+  {
+   "kind": "spec_op",
+   "name": "_SPECIALIZE_BINARY_OP",
+   "stack": "counter/1, lhs, rhs -- lhs, rhs",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5889,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_BINARY_OP",
+   "stack": "lhs, rhs -- res, l, r",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5903,
+   "specializing": false
+  },
+  {
+   "kind": "macro",
+   "name": "BINARY_OP",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5919,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_LINE",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5928,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_INSTRUCTION",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5959,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_JUMP_FORWARD",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5972,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_MONITOR_JUMP_BACKWARD",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5976,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_NOT_TAKEN",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5980,
+   "specializing": true
+  },
+  {
+   "kind": "macro",
+   "name": "INSTRUMENTED_JUMP_BACKWARD",
+   "stack": "",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5985,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_POP_JUMP_IF_TRUE",
+   "stack": "unused/1, cond --",
+   "family": "CALL_FUNCTION_EX",
+   "line": 5990,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_POP_JUMP_IF_FALSE",
+   "stack": "unused/1, cond --",
+   "family": "CALL_FUNCTION_EX",
+   "line": 6000,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_POP_JUMP_IF_NONE",
+   "stack": "unused/1, value --",
+   "family": "CALL_FUNCTION_EX",
+   "line": 6010,
+   "specializing": true
+  },
+  {
+   "kind": "inst",
+   "name": "INSTRUMENTED_POP_JUMP_IF_NOT_NONE",
+   "stack": "unused/1, value --",
+   "family": "CALL_FUNCTION_EX",
+   "line": 6022,
+   "specializing": true
+  },
+  {
+   "kind": "op",
+   "name": "_JUMP_TO_TOP",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 6103,
+   "specializing": false
+  },
+  {
+   "kind": "op",
+   "name": "_SAVE_RETURN_OFFSET",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 6116,
+   "specializing": false
+  },
+  {
+   "kind": "inst",
+   "name": "TRACE_RECORD",
+   "stack": "--",
+   "family": "CALL_FUNCTION_EX",
+   "line": 6586,
+   "specializing": true
+  }
+ ],
+ "cliOptions": [
+  {
+   "flag": "-b",
+   "arg": "",
+   "help": "issue warnings about converting bytes/bytearray to str and comparing          bytes/bytearray with str or bytes with int. (-bb: issue errors)          deprecated since 3.15 and will become no-op in 3.17.",
+   "env": "",
+   "line": 398,
+   "cond": ""
+  },
+  {
+   "flag": "-B",
+   "arg": "",
+   "help": "don't write .pyc files on import; also PYTHONDONTWRITEBYTECODE=x",
+   "env": "PYTHONDONTWRITEBYTECODE",
+   "line": 401,
+   "cond": ""
+  },
+  {
+   "flag": "-c",
+   "arg": "cmd",
+   "help": "program passed in as string (terminates option list)",
+   "env": "",
+   "line": 402,
+   "cond": ""
+  },
+  {
+   "flag": "-d",
+   "arg": "",
+   "help": "turn on parser debugging output (for experts only, only works on          debug builds); also PYTHONDEBUG=x",
+   "env": "PYTHONDEBUG",
+   "line": 403,
+   "cond": ""
+  },
+  {
+   "flag": "-E",
+   "arg": "",
+   "help": "ignore PYTHON* environment variables (such as PYTHONPATH)",
+   "env": "PYTHONPATH",
+   "line": 405,
+   "cond": ""
+  },
+  {
+   "flag": "-h",
+   "arg": "",
+   "help": "print this help message and exit (also -? or --help)",
+   "env": "",
+   "line": 406,
+   "cond": ""
+  },
+  {
+   "flag": "-i",
+   "arg": "",
+   "help": "inspect interactively after running script; forces a prompt even          if stdin does not appear to be a terminal; also PYTHONINSPECT=x",
+   "env": "PYTHONINSPECT",
+   "line": 407,
+   "cond": ""
+  },
+  {
+   "flag": "-I",
+   "arg": "",
+   "help": "isolate Python from the user's environment (implies -E, -P and -s)",
+   "env": "",
+   "line": 409,
+   "cond": ""
+  },
+  {
+   "flag": "-m",
+   "arg": "mod",
+   "help": "run library module as a script (terminates option list)",
+   "env": "",
+   "line": 410,
+   "cond": ""
+  },
+  {
+   "flag": "-O",
+   "arg": "",
+   "help": "remove assert and __debug__-dependent statements; add .opt-1 before          .pyc extension; also PYTHONOPTIMIZE=x",
+   "env": "PYTHONOPTIMIZE",
+   "line": 411,
+   "cond": ""
+  },
+  {
+   "flag": "-OO",
+   "arg": "",
+   "help": "do -O changes and also discard docstrings; add .opt-2 before          .pyc extension",
+   "env": "",
+   "line": 413,
+   "cond": ""
+  },
+  {
+   "flag": "-P",
+   "arg": "",
+   "help": "don't prepend a potentially unsafe path to sys.path; also          PYTHONSAFEPATH",
+   "env": "PYTHONSAFEPATH",
+   "line": 415,
+   "cond": ""
+  },
+  {
+   "flag": "-q",
+   "arg": "",
+   "help": "don't print version and copyright messages on interactive startup",
+   "env": "",
+   "line": 417,
+   "cond": ""
+  },
+  {
+   "flag": "-s",
+   "arg": "",
+   "help": "don't add user site directory to sys.path; also PYTHONNOUSERSITE=x",
+   "env": "PYTHONNOUSERSITE",
+   "line": 418,
+   "cond": ""
+  },
+  {
+   "flag": "-S",
+   "arg": "",
+   "help": "don't imply 'import site' on initialization",
+   "env": "",
+   "line": 419,
+   "cond": ""
+  },
+  {
+   "flag": "-u",
+   "arg": "",
+   "help": "force the stdout and stderr streams to be unbuffered;          this option has no effect on stdin; also PYTHONUNBUFFERED=x",
+   "env": "PYTHONUNBUFFERED",
+   "line": 420,
+   "cond": ""
+  },
+  {
+   "flag": "-v",
+   "arg": "",
+   "help": "verbose (trace import statements); also PYTHONVERBOSE=x          can be supplied multiple times to increase verbosity",
+   "env": "PYTHONVERBOSE",
+   "line": 422,
+   "cond": ""
+  },
+  {
+   "flag": "-V",
+   "arg": "",
+   "help": "print the Python version number and exit (also --version)          when given twice, print more information about the build",
+   "env": "",
+   "line": 424,
+   "cond": ""
+  },
+  {
+   "flag": "-W",
+   "arg": "arg",
+   "help": "warning control; arg is action:message:category:module:lineno          also PYTHONWARNINGS=arg",
+   "env": "PYTHONWARNINGS",
+   "line": 426,
+   "cond": ""
+  },
+  {
+   "flag": "-x",
+   "arg": "",
+   "help": "skip first line of source, allowing use of non-Unix forms of #!cmd",
+   "env": "",
+   "line": 428,
+   "cond": ""
+  },
+  {
+   "flag": "-X",
+   "arg": "opt",
+   "help": "set implementation-specific option",
+   "env": "",
+   "line": 429,
+   "cond": ""
+  },
+  {
+   "flag": "--check-hash-based-pycs",
+   "arg": "always|default|never",
+   "help": "control how Python invalidates hash-based .pyc files",
+   "env": "",
+   "line": 430,
+   "cond": ""
+  },
+  {
+   "flag": "--help-env",
+   "arg": "",
+   "help": "print help about Python environment variables and exit",
+   "env": "",
+   "line": 432,
+   "cond": ""
+  },
+  {
+   "flag": "--help-xoptions",
+   "arg": "",
+   "help": "print help about implementation-specific -X options and exit",
+   "env": "",
+   "line": 433,
+   "cond": ""
+  },
+  {
+   "flag": "--help-all",
+   "arg": "",
+   "help": "print complete help information and exit  Arguments: file   : program read from script file -      : program read from stdin (default; interactive mode if a tty) arg ...: arguments passed to program in sys.argv[1:]",
+   "env": "",
+   "line": 434,
+   "cond": ""
+  }
+ ],
+ "xoptions": [
+  {
+   "name": "context_aware_warnings",
+   "arg": "=[0|1]",
+   "help": "if true (1) then the warnings module will          use a context variables; if false (0) then the warnings module will          use module globals, which is not concurrent-safe; set to true for          free-threaded builds and false otherwise; also          PYTHON_CONTEXT_AWARE_WARNINGS",
+   "env": "PYTHON_CONTEXT_AWARE_WARNINGS",
+   "line": 444,
+   "cond": ""
+  },
+  {
+   "name": "cpu_count",
+   "arg": "=N",
+   "help": "override the return value of os.cpu_count();          -X cpu_count=default cancels overriding; also PYTHON_CPU_COUNT",
+   "env": "PYTHON_CPU_COUNT",
+   "line": 449,
+   "cond": ""
+  },
+  {
+   "name": "dev",
+   "arg": "",
+   "help": "enable Python Development Mode; also PYTHONDEVMODE",
+   "env": "PYTHONDEVMODE",
+   "line": 451,
+   "cond": ""
+  },
+  {
+   "name": "disable-remote-debug",
+   "arg": "",
+   "help": "disable remote debugging; also PYTHON_DISABLE_REMOTE_DEBUG",
+   "env": "PYTHON_DISABLE_REMOTE_DEBUG",
+   "line": 452,
+   "cond": ""
+  },
+  {
+   "name": "faulthandler",
+   "arg": "",
+   "help": "dump the Python traceback on fatal errors;          also PYTHONFAULTHANDLER",
+   "env": "PYTHONFAULTHANDLER",
+   "line": 453,
+   "cond": ""
+  },
+  {
+   "name": "frozen_modules",
+   "arg": "=[on|off]",
+   "help": "whether to use frozen modules; the default is \\\"on\\\"          for installed Python and \\\"off\\\" for a local build;          also PYTHON_FROZEN_MODULES",
+   "env": "PYTHON_FROZEN_MODULES",
+   "line": 455,
+   "cond": ""
+  },
+  {
+   "name": "gil",
+   "arg": "=[0|1]",
+   "help": "enable (1) or disable (0) the GIL; also PYTHON_GIL",
+   "env": "PYTHON_GIL",
+   "line": 459,
+   "cond": "Py_GIL_DISABLED"
+  },
+  {
+   "name": "importtime",
+   "arg": "[=2]",
+   "help": "show how long each import takes; use -X importtime=2 to          log imports of already-loaded modules; also PYTHONPROFILEIMPORTTIME",
+   "env": "PYTHONPROFILEIMPORTTIME",
+   "line": 461,
+   "cond": ""
+  },
+  {
+   "name": "int_max_str_digits",
+   "arg": "=N",
+   "help": "limit the size of int<->str conversions;          0 disables the limit; also PYTHONINTMAXSTRDIGITS",
+   "env": "PYTHONINTMAXSTRDIGITS",
+   "line": 463,
+   "cond": ""
+  },
+  {
+   "name": "lazy_imports",
+   "arg": "=[all|normal]",
+   "help": "control global lazy imports;          default is normal; also PYTHON_LAZY_IMPORTS",
+   "env": "PYTHON_LAZY_IMPORTS",
+   "line": 465,
+   "cond": ""
+  },
+  {
+   "name": "no_debug_ranges",
+   "arg": "",
+   "help": "don't include extra location information in code objects;          also PYTHONNODEBUGRANGES",
+   "env": "PYTHONNODEBUGRANGES",
+   "line": 467,
+   "cond": ""
+  },
+  {
+   "name": "pathconfig_warnings",
+   "arg": "=[0|1]",
+   "help": "if true (1) then path configuration is allowed          to log warnings into stderr; if false (0) suppress these warnings;          set to true by default; also PYTHON_PATHCONFIG_WARNINGS",
+   "env": "PYTHON_PATHCONFIG_WARNINGS",
+   "line": 469,
+   "cond": ""
+  },
+  {
+   "name": "perf",
+   "arg": "",
+   "help": "support the Linux \\\"perf\\\" profiler; also PYTHONPERFSUPPORT=1",
+   "env": "PYTHONPERFSUPPORT",
+   "line": 472,
+   "cond": ""
+  },
+  {
+   "name": "perf_jit",
+   "arg": "",
+   "help": "support the Linux \\\"perf\\\" profiler with DWARF support;          also PYTHON_PERF_JIT_SUPPORT=1",
+   "env": "PYTHON_PERF_JIT_SUPPORT",
+   "line": 473,
+   "cond": ""
+  },
+  {
+   "name": "presite",
+   "arg": "=MOD",
+   "help": "import this module before site; also PYTHON_PRESITE",
+   "env": "PYTHON_PRESITE",
+   "line": 476,
+   "cond": "Py_DEBUG"
+  },
+  {
+   "name": "pycache_prefix",
+   "arg": "=PATH",
+   "help": "write .pyc files to a parallel tree instead of to the          code tree; also PYTHONPYCACHEPREFIX",
+   "env": "PYTHONPYCACHEPREFIX",
+   "line": 478,
+   "cond": ""
+  },
+  {
+   "name": "pystats",
+   "arg": "",
+   "help": "enable pystats collection at startup; also PYTHONSTATS",
+   "env": "PYTHONSTATS",
+   "line": 481,
+   "cond": "Py_STATS"
+  },
+  {
+   "name": "showrefcount",
+   "arg": "",
+   "help": "output the total reference count and number of used          memory blocks when the program finishes or after each statement in          the interactive interpreter; only works on debug builds",
+   "env": "",
+   "line": 483,
+   "cond": ""
+  },
+  {
+   "name": "thread_inherit_context",
+   "arg": "=[0|1]",
+   "help": "enable (1) or disable (0) threads inheriting          context vars by default; enabled by default in the free-threaded          build and disabled otherwise; also PYTHON_THREAD_INHERIT_CONTEXT",
+   "env": "PYTHON_THREAD_INHERIT_CONTEXT",
+   "line": 486,
+   "cond": ""
+  },
+  {
+   "name": "tlbc",
+   "arg": "=[0|1]",
+   "help": "enable (1) or disable (0) thread-local bytecode. Also          PYTHON_TLBC",
+   "env": "PYTHON_TLBC",
+   "line": 490,
+   "cond": "Py_GIL_DISABLED"
+  },
+  {
+   "name": "tracemalloc",
+   "arg": "[=N]",
+   "help": "trace Python memory allocations; N sets a traceback limit          of N frames (default: 1); also PYTHONTRACEMALLOC=N",
+   "env": "PYTHONTRACEMALLOC",
+   "line": 493,
+   "cond": ""
+  },
+  {
+   "name": "utf8",
+   "arg": "[=0|1]",
+   "help": "enable (1) or disable (0) UTF-8 mode; also PYTHONUTF8",
+   "env": "",
+   "line": 495,
+   "cond": ""
+  },
+  {
+   "name": "warn_default_encoding",
+   "arg": "",
+   "help": "enable opt-in EncodingWarning for 'encoding=None';          also PYTHONWARNDEFAULTENCODING",
+   "env": "PYTHONWARNDEFAULTENCODING",
+   "line": 496,
+   "cond": ""
+  }
+ ],
+ "envVars": [
+  {
+   "name": "PYTHONASYNCIODEBUG",
+   "help": "enable asyncio debug mode",
+   "line": 503,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_BASIC_REPL",
+   "help": "use the traditional parser-based REPL",
+   "line": 504,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONBREAKPOINT",
+   "help": "if this variable is set to 0, it disables the default                   debugger.  It can be set to the callable of your debugger of                   choice.",
+   "line": 505,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONCASEOK",
+   "help": "ignore case in 'import' statements (Windows)",
+   "line": 508,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONCOERCECLOCALE",
+   "help": "if this variable is set to 0, it disables the locale                   coercion behavior.  Use PYTHONCOERCECLOCALE=warn to request                   display of locale coercion and locale compatibility warnings                   on stderr.",
+   "line": 509,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_COLORS",
+   "help": "if this variable is set to 1, the interpreter will colorize                   various kinds of output.  Setting it to 0 deactivates                   this behavior.",
+   "line": 513,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONDUMPREFS",
+   "help": "dump objects and reference counts still alive after shutdown",
+   "line": 517,
+   "cond": "Py_TRACE_REFS"
+  },
+  {
+   "name": "PYTHONDUMPREFSFILE",
+   "help": "dump objects and reference counts to the specified file",
+   "line": 518,
+   "cond": "Py_TRACE_REFS"
+  },
+  {
+   "name": "PYTHONEXECUTABLE",
+   "help": "set sys.argv[0] to this value (macOS only)",
+   "line": 521,
+   "cond": "__APPLE__"
+  },
+  {
+   "name": "PYTHONHASHSEED",
+   "help": "if this variable is set to 'random', a random value is used                   to seed the hashes of str and bytes objects.  It can also be                   set to an integer in the range [0,4294967295] to get hash                   values with a predictable seed.",
+   "line": 523,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_HISTORY",
+   "help": "the location of a .python_history file.",
+   "line": 527,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONHOME",
+   "help": "alternate <prefix> directory (or <prefix>#D<exec_prefix>).                   The default module search path uses #H.",
+   "line": 528,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONIOENCODING",
+   "help": "encoding[:errors] used for stdin/stdout/stderr",
+   "line": 530,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONLEGACYWINDOWSFSENCODING",
+   "help": "use legacy \\\"mbcs\\\" encoding for file system",
+   "line": 532,
+   "cond": "MS_WINDOWS"
+  },
+  {
+   "name": "PYTHONLEGACYWINDOWSSTDIO",
+   "help": "use legacy Windows stdio",
+   "line": 533,
+   "cond": "MS_WINDOWS"
+  },
+  {
+   "name": "PYTHONMALLOC",
+   "help": "set the Python memory allocators and/or install debug hooks                   on Python memory allocators.  Use PYTHONMALLOC=debug to                   install debug hooks.",
+   "line": 535,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONMALLOCSTATS",
+   "help": "print memory allocator statistics",
+   "line": 538,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONPATH",
+   "help": "'#D'-separated list of directories prefixed to the                   default module search path.  The result is sys.path.",
+   "line": 539,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONPLATLIBDIR",
+   "help": "override sys.platlibdir",
+   "line": 541,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONSTARTUP",
+   "help": "file executed on interactive startup (no default)",
+   "line": 542,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONUSERBASE",
+   "help": "defines the user base directory (site.USER_BASE)  These variables have equivalent command-line options (see --help for details):",
+   "line": 543,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_CONTEXT_AWARE_WARNINGS",
+   "help": "if true (1), enable thread-safe warnings                   module behaviour (-X context_aware_warnings)",
+   "line": 546,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_CPU_COUNT",
+   "help": "override the return value of os.cpu_count() (-X cpu_count)",
+   "line": 548,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONDEBUG",
+   "help": "enable parser debug mode (-d)",
+   "line": 549,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONDEVMODE",
+   "help": "enable Python Development Mode (-X dev)",
+   "line": 550,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONDONTWRITEBYTECODE",
+   "help": "don't write .pyc files (-B)",
+   "line": 551,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONFAULTHANDLER",
+   "help": "dump the Python traceback on fatal errors (-X faulthandler)",
+   "line": 552,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_FROZEN_MODULES",
+   "help": "whether to use frozen modules; the default is \\\"on\\\"                   for installed Python and \\\"off\\\" for a local build                   (-X frozen_modules)",
+   "line": 553,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_GIL",
+   "help": "when set to 0, disables the GIL (-X gil)",
+   "line": 557,
+   "cond": "Py_GIL_DISABLED"
+  },
+  {
+   "name": "PYTHONINSPECT",
+   "help": "inspect interactively after running script (-i)",
+   "line": 559,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONINTMAXSTRDIGITS",
+   "help": "limit the size of int<->str conversions;                   0 disables the limit (-X int_max_str_digits=N)",
+   "line": 560,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_LAZY_IMPORTS",
+   "help": "control global lazy imports (-X lazy_imports)",
+   "line": 562,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONNODEBUGRANGES",
+   "help": "don't include extra location information in code objects                   (-X no_debug_ranges)",
+   "line": 563,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONNOUSERSITE",
+   "help": "disable user site directory (-s)",
+   "line": 565,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONOPTIMIZE",
+   "help": "enable level 1 optimizations (-O)",
+   "line": 566,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_PERF_JIT_SUPPORT",
+   "help": "enable Linux \\\"perf\\\" profiler support with JIT                   (-X perf_jit)",
+   "line": 567,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONPERFSUPPORT",
+   "help": "support the Linux \\\"perf\\\" profiler (-X perf)",
+   "line": 569,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_PRESITE",
+   "help": "import this module before site (-X presite)",
+   "line": 571,
+   "cond": "Py_DEBUG"
+  },
+  {
+   "name": "PYTHONPROFILEIMPORTTIME",
+   "help": "show how long each import takes (-X importtime)",
+   "line": 573,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONPYCACHEPREFIX",
+   "help": "root directory for bytecode cache (pyc) files                   (-X pycache_prefix)",
+   "line": 574,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONSAFEPATH",
+   "help": "don't prepend a potentially unsafe path to sys.path.",
+   "line": 576,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONSTATS",
+   "help": "turns on statistics gathering (-X pystats)",
+   "line": 578,
+   "cond": "Py_STATS"
+  },
+  {
+   "name": "PYTHON_THREAD_INHERIT_CONTEXT",
+   "help": "if true (1), threads inherit context vars                   (-X thread_inherit_context)",
+   "line": 580,
+   "cond": ""
+  },
+  {
+   "name": "PYTHON_TLBC",
+   "help": "when set to 0, disables thread-local bytecode (-X tlbc)",
+   "line": 583,
+   "cond": "Py_GIL_DISABLED"
+  },
+  {
+   "name": "PYTHONTRACEMALLOC",
+   "help": "trace Python memory allocations (-X tracemalloc)",
+   "line": 585,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONUNBUFFERED",
+   "help": "disable stdout/stderr buffering (-u)",
+   "line": 586,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONUTF8",
+   "help": "control the UTF-8 mode (-X utf8)",
+   "line": 587,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONVERBOSE",
+   "help": "trace import statements (-v)",
+   "line": 588,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONWARNDEFAULTENCODING",
+   "help": "enable opt-in EncodingWarning for 'encoding=None'                   (-X warn_default_encoding)",
+   "line": 589,
+   "cond": ""
+  },
+  {
+   "name": "PYTHONWARNINGS",
+   "help": "warning control (-W)",
+   "line": 591,
+   "cond": ""
+  }
+ ],
+ "configSpecs": [
+  {
+   "name": "argv",
+   "type": "WSTR_LIST",
+   "visibility": "PUBLIC",
+   "line": 113
+  },
+  {
+   "name": "base_exec_prefix",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 114
+  },
+  {
+   "name": "base_executable",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 115
+  },
+  {
+   "name": "base_prefix",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 116
+  },
+  {
+   "name": "bytes_warning",
+   "type": "UINT",
+   "visibility": "PUBLIC",
+   "line": 117
+  },
+  {
+   "name": "cpu_count",
+   "type": "INT",
+   "visibility": "PUBLIC",
+   "line": 118
+  },
+  {
+   "name": "lazy_imports",
+   "type": "INT",
+   "visibility": "PUBLIC",
+   "line": 119
+  },
+  {
+   "name": "exec_prefix",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 120
+  },
+  {
+   "name": "executable",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 121
+  },
+  {
+   "name": "inspect",
+   "type": "BOOL",
+   "visibility": "PUBLIC",
+   "line": 122
+  },
+  {
+   "name": "int_max_str_digits",
+   "type": "UINT",
+   "visibility": "PUBLIC",
+   "line": 123
+  },
+  {
+   "name": "interactive",
+   "type": "BOOL",
+   "visibility": "PUBLIC",
+   "line": 124
+  },
+  {
+   "name": "module_search_paths",
+   "type": "WSTR_LIST",
+   "visibility": "PUBLIC",
+   "line": 125
+  },
+  {
+   "name": "optimization_level",
+   "type": "UINT",
+   "visibility": "PUBLIC",
+   "line": 126
+  },
+  {
+   "name": "parser_debug",
+   "type": "BOOL",
+   "visibility": "PUBLIC",
+   "line": 127
+  },
+  {
+   "name": "platlibdir",
+   "type": "WSTR",
+   "visibility": "PUBLIC",
+   "line": 128
+  },
+  {
+   "name": "prefix",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 129
+  },
+  {
+   "name": "pycache_prefix",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 130
+  },
+  {
+   "name": "quiet",
+   "type": "BOOL",
+   "visibility": "PUBLIC",
+   "line": 131
+  },
+  {
+   "name": "stdlib_dir",
+   "type": "WSTR_OPT",
+   "visibility": "PUBLIC",
+   "line": 132
+  },
+  {
+   "name": "use_environment",
+   "type": "BOOL",
+   "visibility": "PUBLIC",
+   "line": 133
+  },
+  {
+   "name": "verbose",
+   "type": "UINT",
+   "visibility": "PUBLIC",
+   "line": 135
+  },
+  {
+   "name": "warnoptions",
+   "type": "WSTR_LIST",
+   "visibility": "PUBLIC",
+   "line": 136
+  },
+  {
+   "name": "write_bytecode",
+   "type": "BOOL",
+   "visibility": "PUBLIC",
+   "line": 137
+  },
+  {
+   "name": "xoptions",
+   "type": "WSTR_LIST",
+   "visibility": "PUBLIC",
+   "line": 138
+  },
+  {
+   "name": "_pystats",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 143
+  },
+  {
+   "name": "buffered_stdio",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 145
+  },
+  {
+   "name": "check_hash_pycs_mode",
+   "type": "WSTR",
+   "visibility": "READ_ONLY",
+   "line": 146
+  },
+  {
+   "name": "code_debug_ranges",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 147
+  },
+  {
+   "name": "configure_c_stdio",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 148
+  },
+  {
+   "name": "dev_mode",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 149
+  },
+  {
+   "name": "dump_refs",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 150
+  },
+  {
+   "name": "dump_refs_file",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 151
+  },
+  {
+   "name": "enable_gil",
+   "type": "INT",
+   "visibility": "READ_ONLY",
+   "line": 153
+  },
+  {
+   "name": "tlbc_enabled",
+   "type": "INT",
+   "visibility": "READ_ONLY",
+   "line": 154
+  },
+  {
+   "name": "faulthandler",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 156
+  },
+  {
+   "name": "filesystem_encoding",
+   "type": "WSTR",
+   "visibility": "READ_ONLY",
+   "line": 157
+  },
+  {
+   "name": "filesystem_errors",
+   "type": "WSTR",
+   "visibility": "READ_ONLY",
+   "line": 158
+  },
+  {
+   "name": "hash_seed",
+   "type": "ULONG",
+   "visibility": "READ_ONLY",
+   "line": 159
+  },
+  {
+   "name": "home",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 160
+  },
+  {
+   "name": "thread_inherit_context",
+   "type": "INT",
+   "visibility": "READ_ONLY",
+   "line": 161
+  },
+  {
+   "name": "context_aware_warnings",
+   "type": "INT",
+   "visibility": "READ_ONLY",
+   "line": 162
+  },
+  {
+   "name": "import_time",
+   "type": "UINT",
+   "visibility": "READ_ONLY",
+   "line": 163
+  },
+  {
+   "name": "install_signal_handlers",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 164
+  },
+  {
+   "name": "isolated",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 165
+  },
+  {
+   "name": "legacy_windows_stdio",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 167
+  },
+  {
+   "name": "malloc_stats",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 169
+  },
+  {
+   "name": "pymalloc_hugepages",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 170
+  },
+  {
+   "name": "orig_argv",
+   "type": "WSTR_LIST",
+   "visibility": "READ_ONLY",
+   "line": 171
+  },
+  {
+   "name": "parse_argv",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 172
+  },
+  {
+   "name": "pathconfig_warnings",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 173
+  },
+  {
+   "name": "perf_profiling",
+   "type": "UINT",
+   "visibility": "READ_ONLY",
+   "line": 174
+  },
+  {
+   "name": "remote_debug",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 175
+  },
+  {
+   "name": "program_name",
+   "type": "WSTR",
+   "visibility": "READ_ONLY",
+   "line": 176
+  },
+  {
+   "name": "run_command",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 177
+  },
+  {
+   "name": "run_filename",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 178
+  },
+  {
+   "name": "run_module",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 179
+  },
+  {
+   "name": "run_presite",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 181
+  },
+  {
+   "name": "safe_path",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 183
+  },
+  {
+   "name": "show_ref_count",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 184
+  },
+  {
+   "name": "site_import",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 185
+  },
+  {
+   "name": "skip_source_first_line",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 186
+  },
+  {
+   "name": "stdio_encoding",
+   "type": "WSTR_OPT",
+   "visibility": "READ_ONLY",
+   "line": 187
+  },
+  {
+   "name": "stdio_errors",
+   "type": "WSTR",
+   "visibility": "READ_ONLY",
+   "line": 188
+  },
+  {
+   "name": "tracemalloc",
+   "type": "UINT",
+   "visibility": "READ_ONLY",
+   "line": 189
+  },
+  {
+   "name": "use_frozen_modules",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 190
+  },
+  {
+   "name": "use_hash_seed",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 191
+  },
+  {
+   "name": "use_system_logger",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 193
+  },
+  {
+   "name": "user_site_directory",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 195
+  },
+  {
+   "name": "warn_default_encoding",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 196
+  },
+  {
+   "name": "_config_init",
+   "type": "UINT",
+   "visibility": "INIT_ONLY",
+   "line": 200
+  },
+  {
+   "name": "_init_main",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 201
+  },
+  {
+   "name": "_install_importlib",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 202
+  },
+  {
+   "name": "_is_python_build",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 203
+  },
+  {
+   "name": "module_search_paths_set",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 204
+  },
+  {
+   "name": "pythonpath_env",
+   "type": "WSTR_OPT",
+   "visibility": "INIT_ONLY",
+   "line": 205
+  },
+  {
+   "name": "sys_path_0",
+   "type": "WSTR_OPT",
+   "visibility": "INIT_ONLY",
+   "line": 206
+  },
+  {
+   "name": "_deferred_cmdline_option",
+   "type": "INT",
+   "visibility": "INIT_ONLY",
+   "line": 207
+  },
+  {
+   "name": "allocator",
+   "type": "INT",
+   "visibility": "READ_ONLY",
+   "line": 221
+  },
+  {
+   "name": "coerce_c_locale",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 222
+  },
+  {
+   "name": "coerce_c_locale_warn",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 223
+  },
+  {
+   "name": "configure_locale",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 224
+  },
+  {
+   "name": "legacy_windows_fs_encoding",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 226
+  },
+  {
+   "name": "utf8_mode",
+   "type": "BOOL",
+   "visibility": "READ_ONLY",
+   "line": 228
+  },
+  {
+   "name": "_config_init",
+   "type": "INT",
+   "visibility": "INIT_ONLY",
+   "line": 233
+  },
+  {
+   "name": "dev_mode",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 234
+  },
+  {
+   "name": "isolated",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 235
+  },
+  {
+   "name": "parse_argv",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 236
+  },
+  {
+   "name": "use_environment",
+   "type": "BOOL",
+   "visibility": "INIT_ONLY",
+   "line": 237
+  }
+ ],
+ "constants": [
+  {
+   "name": "DEFAULT_INTERVAL",
+   "value": "5000",
+   "path": "Python/ceval_gil.c",
+   "line": 147,
+   "desc": "GIL 默认切换间隔（微秒）= 5ms"
+  },
+  {
+   "name": "SMALL_REQUEST_THRESHOLD",
+   "value": "512",
+   "path": "Include/internal/pycore_obmalloc.h",
+   "line": 163,
+   "desc": "pymalloc 接管的最大请求字节数"
+  },
+  {
+   "name": "ARENA_BITS",
+   "value": "18",
+   "path": "Include/internal/pycore_obmalloc.h",
+   "line": 223,
+   "desc": "arena 大小位数"
+  },
+  {
+   "name": "POOL_BITS",
+   "value": "14",
+   "path": "Include/internal/pycore_obmalloc.h",
+   "line": 236,
+   "desc": "池大小位数"
+  },
+  {
+   "name": "NUM_GENERATIONS",
+   "value": "3",
+   "path": "Include/internal/pycore_interp_structs.h",
+   "line": 217,
+   "desc": "GC 分代数"
+  },
+  {
+   "name": "GC_THRESHOLD_GEN0",
+   "value": 2000,
+   "path": "Include/internal/pycore_interp_structs.h",
+   "line": 281,
+   "desc": "GIL 版 gen0 阈值（GC_GENERATION_INIT 第一项）"
+  },
+  {
+   "name": "GC_THRESHOLD_GEN1",
+   "value": 10,
+   "path": "Include/internal/pycore_interp_structs.h",
+   "line": 282,
+   "desc": "GIL 版 gen1 阈值"
+  },
+  {
+   "name": "FT_YOUNG_THRESHOLD",
+   "value": "2000",
+   "path": "Python/gc_free_threading.c",
+   "line": 1686,
+   "desc": "free-threading 版 young 阈值"
+  },
+  {
+   "name": "DATA_STACK_CHUNK_SIZE",
+   "value": "16*1024",
+   "path": "Include/cpython/pystate.h",
+   "line": 65,
+   "desc": "每线程数据栈 chunk 初始大小"
+  },
+  {
+   "name": "NSMALLPOSINTS",
+   "value": "1025",
+   "path": "Include/internal/pycore_runtime_structs.h",
+   "line": 97,
+   "desc": "小整数缓存正数个数"
+  },
+  {
+   "name": "NSMALLNEGINTS",
+   "value": "5",
+   "path": "Include/internal/pycore_runtime_structs.h",
+   "line": 98,
+   "desc": "小整数缓存负数个数"
+  },
+  {
+   "name": "IMMORTAL_INITIAL_REFCNT",
+   "value": "3ULL << 30",
+   "path": "Include/refcount.h",
+   "line": 47,
+   "desc": "immortal 对象引用计数初值（64位分支）"
+  },
+  {
+   "name": "IMMORTAL_MINIMUM_REFCNT",
+   "value": "1ULL << 31",
+   "path": "Include/refcount.h",
+   "line": 48,
+   "desc": "immortal 判定下限（64位分支）"
+  },
+  {
+   "name": "MAX_BACKOFF",
+   "value": "6",
+   "path": "Include/internal/pycore_backoff.h",
+   "line": 39,
+   "desc": "特化失败指数退避上限"
+  },
+  {
+   "name": "FITNESS_INITIAL",
+   "value": "2500",
+   "path": "Include/internal/pycore_uop.h",
+   "line": 41,
+   "desc": "tier2 trace 初始适应度预算"
+  },
+  {
+   "name": "Py_DEFAULT_RECURSION_LIMIT",
+   "value": "1000",
+   "path": "Include/internal/pycore_ceval.h",
+   "line": 43,
+   "desc": "sys.getrecursionlimit() 默认值"
+  }
+ ]
+}

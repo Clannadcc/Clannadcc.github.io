@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 10 课 · 综合复盘 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:100%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  .code pre .s{color:#2f6f4f}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  table.gloss td{padding:7px 10px;font-size:13px}
+  table.gloss td:first-child{font-family:var(--mono);font-size:12px;white-space:nowrap}
+  table.gloss td:last-child{font-family:var(--mono);font-size:11px;color:var(--ink3);white-space:nowrap}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:7px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  .myth{counters:reset}
+  ol.myth{counter-reset:m;list-style:none;margin:14px 0}
+  ol.myth>li{counter-increment:m;position:relative;padding:11px 16px 11px 44px;border-bottom:1px solid #f0ece4;font-size:14px;color:var(--ink2)}
+  ol.myth>li:last-child{border-bottom:none}
+  ol.myth>li::before{content:"✗";position:absolute;left:14px;top:11px;font-family:var(--mono);font-size:12px;color:#b45309;background:var(--ambersoft);border:1px solid var(--amberline);border-radius:50%;width:20px;height:20px;line-height:19px;text-align:center}
+  ol.myth b{color:var(--ink)}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+    table.gloss td{white-space:normal}
+    table.gloss td:first-child{white-space:normal}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 10 / 10 · 完课</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a class="on" href="#"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 10 / 10</div>
+  <h1>综合复盘</h1>
+  <div class="meta">预计 <b>60 分钟</b> ｜ 难度 <b>★★</b>（没有新代码）｜ <b>bootsect.S</b> + <b>setup.S</b> + <b>head.S</b> + <b>main.c</b> + <b>fork.c</b> + <b>exec.c</b> + <b>exit.c</b></div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>这一课不引入任何新东西。我们只做三件事——把前九课的 500 多个文件压成<strong>两张图 + 一张表</strong>；把最容易记错的九处挨个钉死；最后给你一条"往下走"的路。上完这一课，你应该能在白纸上默画出"按电源键到出现 shell 提示符"的完整路径，并且知道每一步是哪个文件的哪几行干的。</p>
+  </div>
+
+  <h2>一、先看一眼：十课是怎么咬合的</h2>
+
+  <p>这十课不是平铺的十个话题，是<strong>一条依赖链</strong>。后一课用前一课的东西当工具，所以顺序不能乱。</p>
+
+  <table>
+    <tr><th>课</th><th>主题</th><th>这一课用到了谁</th><th>谁在后面用到它</th></tr>
+    <tr><td>01</td><td>仓库全景与构建</td><td>—</td><td>全部（尤其 02、03 的地址）</td></tr>
+    <tr><td>02</td><td>启动（上）· 保护模式</td><td>01 的 <code>-Ttext</code> 地址</td><td>03</td></tr>
+    <tr><td>03</td><td>启动（下）· 到 main</td><td>02 的 GDT 与内存布局</td><td>04、05、06（分页）</td></tr>
+    <tr><td>04</td><td>中断与异常</td><td>03 的 IDT 初始化</td><td>05（时钟）、09（硬盘中断）</td></tr>
+    <tr><td>05</td><td>进程与调度</td><td>04 的时钟中断</td><td>06（页错误也要睡）、09（I/O 等待）</td></tr>
+    <tr><td>06</td><td>内存管理</td><td>05 的 <code>task_struct</code></td><td>07（buffer cache 用页）、09</td></tr>
+    <tr><td>07</td><td>文件系统（上）· VFS</td><td>06 的分页与 <code>vm_area_struct</code></td><td>08</td></tr>
+    <tr><td>08</td><td>文件系统（下）· Minix</td><td>07 的 <code>i_op</code>/<code>f_op</code> 插槽</td><td>09</td></tr>
+    <tr><td>09</td><td>驱动与系统调用</td><td>04 + 05 + 08</td><td>—</td></tr>
+    <tr><td>10</td><td>综合复盘</td><td>全部</td><td>—</td></tr>
+  </table>
+
+  <p>如果你只有一小时复习，就按<strong>倒序</strong>看这张表：从 09 往上追，每追一格问一句"它凭什么能这么做"。追到 02 的时候你会发现，所有问题的答案都收敛到<em>那两张表</em>——GDT 和 IDT。</p>
+
+  <h2>二、图一：从通电到 shell 提示符</h2>
+
+  <p>这是整门课的主干。左边标序号的是四个阶段，右边是每个阶段真正发生的事，下面灰色小字是出处。<strong>建议把这张图截下来，对着源码走一遍。</strong></p>
+
+  <figure>
+    <svg viewBox="0 0 680 600" width="100%" style="max-width:680px" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <path d="M0,0 L5,2.5 L0,5" fill="#b45309"/>
+        </marker>
+      </defs>
+
+      <rect x="34" y="22" width="618" height="144" rx="8" fill="#ffffff" stroke="#e6e1d8"/>
+      <rect x="34" y="172" width="618" height="144" rx="8" fill="#faf8f5" stroke="#e6e1d8"/>
+      <rect x="34" y="322" width="618" height="114" rx="8" fill="#ffffff" stroke="#e6e1d8"/>
+      <rect x="34" y="442" width="618" height="144" rx="8" fill="#faf8f5" stroke="#e6e1d8"/>
+
+      <line x1="58" y1="42" x2="58" y2="566" stroke="#dcd6ca" stroke-width="1.5"/>
+
+      <circle cx="58" cy="38" r="5.5" fill="#b45309"/>
+      <text x="76" y="42" font-family="-apple-system,PingFang SC,sans-serif" font-size="12.5" font-weight="700" fill="#b45309">① BIOS → bootsect：从 0x7C00 开工</text>
+
+      <circle cx="58" cy="72" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="76" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">上电自检，把硬盘第一个扇区（512 字节）读进内存 0x7C00，跳过去执行</text>
+      <text x="76" y="89" font-family="monospace" font-size="9.5" fill="#9aa0a6">bootsect.S 的加载地址由 BIOS 约定，不是代码里写的</text>
+
+      <circle cx="58" cy="106" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="110" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">bootsect 先给自己搬家：0x07C0:0000 → 0x9000:0000，rep movsw 搬 256 个字</text>
+      <text x="76" y="123" font-family="monospace" font-size="9.5" fill="#9aa0a6">bootsect.S:59-69（jmpi go,INITSEG 顺手把 CS 也修好）</text>
+
+      <circle cx="58" cy="140" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="144" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">读 setup 的 4 个扇区到 0x90200；再把 system 整个读到 0x10000</text>
+      <text x="76" y="157" font-family="monospace" font-size="9.5" fill="#9aa0a6">bootsect.S:136-154 · :294-301（add ah,#0x10 每次进 64KB）</text>
+
+      <circle cx="58" cy="188" r="5.5" fill="#b45309"/>
+      <text x="76" y="192" font-family="-apple-system,PingFang SC,sans-serif" font-size="12.5" font-weight="700" fill="#b45309">② setup.S：抢时间、搬家、进保护模式</text>
+
+      <circle cx="58" cy="222" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="226" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">趁还没覆盖内核，先把 BIOS 参数抄进 0x90000 的"邮箱"：光标、内存大小、硬盘参数</text>
+      <text x="76" y="239" font-family="monospace" font-size="9.5" fill="#9aa0a6">setup.S:48-55（int 0x15 / int 0x88），邮箱占 0x90000–0x901FF</text>
+
+      <circle cx="58" cy="256" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="260" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">把 system 从 0x10000 整块挪到 0x00000，1MB 以下全部腾空</text>
+      <text x="76" y="273" font-family="monospace" font-size="9.5" fill="#9aa0a6">setup.S:155-172（第一轮是自己拷自己，所以无害）</text>
+
+      <circle cx="58" cy="290" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="294" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">开 A20 → 8259 重映射到 0x20 → 装 GDT → lmsw + jmpi 0x1000</text>
+      <text x="76" y="307" font-family="monospace" font-size="9.5" fill="#9aa0a6">setup.S:182-190 · :208-234 · :778-799 · :249-253</text>
+
+      <circle cx="58" cy="338" r="5.5" fill="#b45309"/>
+      <text x="76" y="342" font-family="-apple-system,PingFang SC,sans-serif" font-size="12.5" font-weight="700" fill="#b45309">③ head.S：解压到 1MB，然后打开分页</text>
+
+      <circle cx="58" cy="372" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="376" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">zBoot/head.S：A20 自检（失败就死循环）→ 解压内核到 0x100000 → ljmp $0x100000</text>
+      <text x="76" y="389" font-family="monospace" font-size="9.5" fill="#9aa0a6">zBoot/head.S:23-58 · zBoot/misc.c:312（output_data = (char *)1048576）</text>
+
+      <circle cx="58" cy="406" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="410" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">boot/head.S：填 256 个门 → 新 GDT（0x10 内核 1GB / 0x23 用户 3GB）→ 开分页</text>
+      <text x="76" y="423" font-family="monospace" font-size="9.5" fill="#9aa0a6">boot/head.S:197-211 · :345-354 · :226-247 · :148-163（call _start_kernel）</text>
+
+      <circle cx="58" cy="458" r="5.5" fill="#b45309"/>
+      <text x="76" y="462" font-family="-apple-system,PingFang SC,sans-serif" font-size="12.5" font-weight="700" fill="#b45309">④ start_kernel → 第一个进程 → shell</text>
+
+      <circle cx="58" cy="492" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="496" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">start_kernel 走 18 步：sti 卡在 calibrate_delay 之前，mem_init 排在最后</text>
+      <text x="76" y="509" font-family="monospace" font-size="9.5" fill="#9aa0a6">init/main.c:351-467（顺序本身就是知识点，见第 3 课）</text>
+
+      <circle cx="58" cy="526" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="530" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">move_to_user_mode 假装"刚从用户态进来"，再用 fork 分出 0 号进程的孩子</text>
+      <text x="76" y="543" font-family="monospace" font-size="9.5" fill="#9aa0a6">init/main.c:453-454</text>
+
+      <circle cx="58" cy="560" r="3" fill="#b45309" opacity="0.55"/>
+      <text x="76" y="564" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" fill="#1f2328">init() 依次试 /etc/init、/bin/init、/sbin/init；全失败就 fork 一个跑 /etc/rc 的 shell</text>
+      <text x="76" y="577" font-family="monospace" font-size="9.5" fill="#9aa0a6">init/main.c:480-525</text>
+    </svg>
+    <figcaption>图 1　从上电到 shell：四次"交接"</figcaption>
+  </figure>
+
+  <h3>这条路线上真正重要的只有三个数字</h3>
+
+  <table>
+    <tr><th>数字</th><th>是什么</th><th>为什么是它</th></tr>
+    <tr><td><code>0x7C00</code></td><td>BIOS 把引导扇区放这儿</td><td>BIOS 的约定。1.0 的代码里没有这个常量，它是"历史给的地基"</td></tr>
+    <tr><td><code>0x90000</code></td><td>bootsect 搬到这里，并在这里给 setup 留了一个 2KB 的参数邮箱</td><td>1MB 以下、640KB 常规内存之内，且不会挡住 0x10000 和 0x90200</td></tr>
+    <tr><td><code>0x100000</code></td><td>内核最终的运行地址（= 1MB）</td><td>1MB 是 8086 时代"常规内存"的天花板，也是保护模式能寻址到的第一个"干净"位置</td></tr>
+  </table>
+
+  <div class="note">
+    <b>把这三点连起来看，第 2、3 课那堆地址就不需要死记了：</b>0x7C00 是别人给的，0x90000 是为了<strong>不挡住</strong>后面的东西，0x100000 是为了<strong>躲开</strong>1MB 以下所有乱七八糟的（BIOS 数据区、显存、ROM）。每一个地址都是被逼出来的，没有一个是随手写的。
+  </div>
+
+  <h2>三、图二：一个进程的一生</h2>
+
+  <p>这张图里有一条很反直觉的地方，先说出来：<strong>① 和 ② 都不是"创造"或"替换"进程，而是"骗"。</strong>具体怎么骗，看完图再说。</p>
+
+  <figure>
+    <svg viewBox="0 0 680 300" width="100%" style="max-width:680px" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar2" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <path d="M0,0 L5,2.5 L0,5" fill="#b45309"/>
+        </marker>
+      </defs>
+
+      <rect x="10" y="14" width="144" height="92" rx="8" fill="#eef3f8" stroke="#d3e0ec"/>
+      <circle cx="24" cy="32" r="8" fill="#2b5f8a"/>
+      <text x="24" y="35.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">1</text>
+      <text x="40" y="36" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#2b5f8a">fork</text>
+      <text x="22" y="58" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#33526e">*p = *current 整体照抄</text>
+      <text x="22" y="72" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#33526e">childregs-&gt;eax = 0</text>
+      <text x="22" y="88" font-family="monospace" font-size="8.5" fill="#7e97ac">fork.c:124-224</text>
+
+      <rect x="178" y="14" width="144" height="92" rx="8" fill="#eef3f8" stroke="#d3e0ec"/>
+      <circle cx="192" cy="32" r="8" fill="#2b5f8a"/>
+      <text x="192" y="35.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">2</text>
+      <text x="208" y="36" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#2b5f8a">exec</text>
+      <text x="190" y="58" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#33526e">flush_old_exec 拆旧家</text>
+      <text x="190" y="72" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#33526e">regs-&gt;eip = a_entry</text>
+      <text x="190" y="88" font-family="monospace" font-size="8.5" fill="#7e97ac">exec.c:851</text>
+
+      <rect x="346" y="14" width="144" height="92" rx="8" fill="#fdf3e7" stroke="#e9cfab"/>
+      <circle cx="360" cy="32" r="8" fill="#b45309"/>
+      <text x="360" y="35.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">3</text>
+      <text x="376" y="36" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#b45309">运行</text>
+      <text x="358" y="58" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#7a5a20">ret_from_sys_call 弹栈</text>
+      <text x="358" y="72" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#7a5a20">回到用户态那条指令</text>
+      <text x="358" y="88" font-family="monospace" font-size="8.5" fill="#a88a55">sys_call.S:197-226</text>
+
+      <rect x="514" y="14" width="144" height="92" rx="8" fill="#fdf3e7" stroke="#e9cfab"/>
+      <circle cx="528" cy="32" r="8" fill="#b45309"/>
+      <text x="528" y="35.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">4</text>
+      <text x="544" y="36" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#b45309">被抢占</text>
+      <text x="526" y="58" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#7a5a20">counter 减到 0</text>
+      <text x="526" y="72" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#7a5a20">need_resched = 1</text>
+      <text x="526" y="88" font-family="monospace" font-size="8.5" fill="#a88a55">sched.c:682-685</text>
+
+      <rect x="95" y="168" width="144" height="92" rx="8" fill="#fdf3e7" stroke="#e9cfab"/>
+      <circle cx="109" cy="186" r="8" fill="#b45309"/>
+      <text x="109" y="189.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">5</text>
+      <text x="125" y="190" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#b45309">睡 / 醒</text>
+      <text x="107" y="212" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#7a5a20">sleep_on → schedule</text>
+      <text x="107" y="226" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#7a5a20">wake_up 改回 RUNNING</text>
+      <text x="107" y="242" font-family="monospace" font-size="8.5" fill="#a88a55">sched.c:211-285</text>
+
+      <rect x="263" y="168" width="144" height="92" rx="8" fill="#f4f2ef" stroke="#ddd8d0"/>
+      <circle cx="277" cy="186" r="8" fill="#8b929c"/>
+      <text x="277" y="189.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">6</text>
+      <text x="293" y="190" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#4a5058">exit</text>
+      <text x="275" y="212" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#5c626b">state = TASK_ZOMBIE</text>
+      <text x="275" y="226" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#5c626b">内核栈还不能自己放</text>
+      <text x="275" y="242" font-family="monospace" font-size="8.5" fill="#9aa0a6">exit.c:398</text>
+
+      <rect x="431" y="168" width="144" height="92" rx="8" fill="#f4f2ef" stroke="#ddd8d0"/>
+      <circle cx="445" cy="186" r="8" fill="#8b929c"/>
+      <text x="445" y="189.5" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#ffffff">7</text>
+      <text x="461" y="190" font-family="-apple-system,PingFang SC,sans-serif" font-size="11.5" font-weight="700" fill="#4a5058">wait</text>
+      <text x="443" y="212" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#5c626b">父进程 release()</text>
+      <text x="443" y="226" font-family="-apple-system,PingFang SC,sans-serif" font-size="9.5" fill="#5c626b">两次 free_page 收尸</text>
+      <text x="443" y="242" font-family="monospace" font-size="8.5" fill="#9aa0a6">exit.c:543 · :78-97</text>
+
+      <line x1="156" y1="60" x2="174" y2="60" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar2)"/>
+      <line x1="324" y1="60" x2="342" y2="60" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar2)"/>
+      <line x1="492" y1="60" x2="510" y2="60" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar2)"/>
+
+      <path d="M586,106 V138 H167 V164" fill="none" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar2)"/>
+      <line x1="241" y1="214" x2="259" y2="214" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar2)"/>
+      <line x1="409" y1="214" x2="427" y2="214" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar2)"/>
+
+      <text x="340" y="290" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="10.5" fill="#8b929c">③ ④ ⑤ 会循环几百万次 —— 一条直线只画了一次</text>
+    </svg>
+    <figcaption>图 2　一个进程的一生：七站</figcaption>
+  </figure>
+
+  <p>图里第 ④ 站那个 <code>do_timer</code>（<code>sched.c:682-685</code>）值得单独提一句：它每个时钟滴答减一次 <code>current-&gt;counter</code>，减到 0 就把 <code>need_resched</code> 置 1。这就是"抢占"在 1.0 里的<em>全部</em>含义——<strong>没有优先级抢占，没有实时调度类，只有一个倒计时</strong>。倒计时没走完，再紧急的进程也只能排队。</p>
+
+  <h3>两个"骗局"</h3>
+
+  <p>第 5 课讲过 fork，第 9 课没细讲 exec。把两者并排看，你会发现它们是<strong>同一个技巧的两个方向</strong>——都不"跳转"到用户态，而是<em>改写即将被弹栈的那份寄存器</em>。</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/fork.c:169-175 与 fs/exec.c:851-852 —— 两处"欺骗"</span><span>C</span></div>
+<pre><span class="c">/* fork：孩子从 ret_from_sys_call 返回，但 eax 被改成 0 */</span>
+p-&gt;tss.eip = (<span class="k">unsigned long</span>) ret_from_sys_call;
+*childregs = *regs;		<span class="c">/* 整份寄存器照抄 */</span>
+childregs-&gt;eax = <span class="n">0</span>;		<span class="c">/* 只改这一个：孩子看到 fork() 返回 0 */</span>
+
+<span class="c">/* exec：同一个进程，把返回地址换成一个全新的程序入口 */</span>
+regs-&gt;eip = ex.a_entry;		<span class="c">/* eip, magic happens :-) */</span>
+regs-&gt;esp = p;			<span class="c">/* 栈也换成新的 */</span></pre>
+  </div>
+
+  <p>注意 <code>exec.c:851</code> 那行注释里 Linus 自己写了 <em>"magic happens :-)"</em>。他也没打算解释，因为这里确实是"魔法"：<strong>execve 不返回——它把调用者即将返回的那条指令地址给换了。</strong>所以一个程序调 execve 之后，返回值永远拿不到（只有失败才会返回），因为它已经变成了另一个程序。</p>
+
+  <div class="note">
+    <b>为什么必须这么干：</b>因为 Linux 1.0 的"进入用户态"这条路只有一条——<code>ret_from_sys_call</code> 弹栈（第 4 课讲的 5+11 个字）。不管你要"变成新进程"还是"换成新程序"，都没有第二条路能下到用户态。于是 fork 和 exec 都只能<strong>往回路上动手脚</strong>。这不是设计得优雅，是设计得<em>没有第三种选择</em>。
+  </div>
+
+  <h3>为什么"死"要分两步</h3>
+
+  <p>第 6 步到第 7 步之间那道缝，是新手最容易卡住的地方。<code>do_exit</code> 把状态设成 <code>TASK_ZOMBIE</code> 之后，进程<strong>再也不会上 CPU 了</strong>，但它的 <code>task_struct</code> 和 4KB 内核栈还占着内存。为什么不顺手释放掉？</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/exit.c:78-97 —— release()：唯一真正回收的地方</span><span>C</span></div>
+<pre><span class="k">for</span> (i=1 ; i&lt;NR_TASKS ; i++)
+	<span class="k">if</span> (task[i] == p) {
+		task[i] = <span class="n">NULL</span>;
+		REMOVE_LINKS(p);
+		free_page(p-&gt;kernel_stack_page);	<span class="c">/* 内核栈 */</span>
+		free_page((<span class="k">long</span>) p);		<span class="c">/* task_struct 本身 */</span>
+		<span class="k">return</span>;
+	}
+panic(<span class="s">"trying to release non-existent task"</span>);</pre>
+  </div>
+
+  <p>答案很朴素：<strong>一个正在 <code>schedule()</code> 里永远睡下去的进程，没法执行"释放自己内核栈"的代码——因为那些代码就运行在那个栈上。</strong>所以它必须把尸体留给别人。留给谁？留给父进程调 <code>wait</code>，由 <code>sys_wait4</code> 在 <code>exit.c:543</code> 调 <code>release(p)</code>。</p>
+
+  <p>这也顺带解释了两件日常现象：</p>
+
+  <table>
+    <tr><th>现象</th><th>1.0 里的直接原因</th></tr>
+    <tr><td><code>ps</code> 里一堆 <code>&lt;defunct&gt;</code> / <code>Z</code> 状态</td><td>父进程没调 <code>wait</code>，子进程永远停在 <code>TASK_ZOMBIE</code>，<code>task[]</code> 里的坑位一直被占</td></tr>
+    <tr><td>杀不掉一个卡在坏盘上的进程</td><td>它睡在 <code>TASK_UNINTERRUPTIBLE</code> 等 I/O（第 9 课），<code>schedule</code> 不认信号</td></tr>
+    <tr><td><code>rm</code> 了一个大文件但 <code>df</code> 没变</td><td><code>i_nlink==0</code> 但 <code>i_count&gt;0</code>，<code>iput</code> 跳过了回收（第 7 课）</td></tr>
+  </table>
+
+  <p>三个现象、三节课、三个不同的字段。但它们都是同一句话的三种说法：<strong>1.0 里"释放"从来不是自己一个人的事。</strong></p>
+
+  <h2>四、图三：贴墙上的术语表</h2>
+
+  <p>下面这张表是本课程全部术语的一页纸版。左列是名字，中列是"一句话说清它是什么"，右列是回到源码的坐标。<em>看第三列能想起来，就说明真会了。</em></p>
+
+  <table class="gloss">
+    <tr><th>术语</th><th>一句话</th><th>出处</th></tr>
+    <tr><td>bootsect / setup / system</td><td>三块拼图：引导扇区、参数收集器、内核本体</td><td>boot/</td></tr>
+    <tr><td>INITSEG 0x90000</td><td>bootsect 搬过去的新家，也是给 setup 留的参数邮箱</td><td>bootsect.S:59</td></tr>
+    <tr><td>.org 498</td><td>512 字节扇区的最后 6 个字节：根设备号 + 0xAA55</td><td>bootsect.S:436</td></tr>
+    <tr><td>A20</td><td>第 21 根地址线。不开它，1MB 以上会绕回 0 地址</td><td>setup.S:182</td></tr>
+    <tr><td>GDT</td><td>段描述符表。1.0 只用了 4 项：空、留空、内核代码、内核数据</td><td>setup.S:778</td></tr>
+    <tr><td>段限长 0x07FF + 粒度 4096</td><td>写作"2048 个 4KB 页"= 8MB，是当时能表达的最大值</td><td>setup.S:790</td></tr>
+    <tr><td>lmsw 0x0001</td><td>把 CR0 的 PE 位置 1——这一瞬间进入保护模式</td><td>setup.S:249</td></tr>
+    <tr><td>IDT</td><td>256 个门的地址簿：0–31 异常，32–47 硬件中断，其余保留</td><td>boot/head.S:197</td></tr>
+    <tr><td>0x8E00</td><td>中断门的属性字：存在 + DPL0 + 32 位中断门</td><td>boot/head.S:205</td></tr>
+    <tr><td>0x20 / 0x28</td><td>8259 重映射后的主/从片中断向量基址</td><td>setup.S:208</td></tr>
+    <tr><td>3GB / 1GB</td><td>用户空间 / 内核空间的边界，由 GDT 的 0x23、0x10 两项定死</td><td>boot/head.S:345</td></tr>
+    <tr><td>页目录项 0 与 768</td><td>同一个页表被映射两次：低端恒等映射 + 0xC0000000 处再映一次</td><td>boot/head.S:232</td></tr>
+    <tr><td>PAGE_COW 0x200</td><td>借用 Intel 的 AVL 位做"这页是写时复制"的标记，硬件不认识它</td><td>mm.h:180</td></tr>
+    <tr><td>error_code bit0/1/2</td><td>页错误的三个问题是非：保护还是缺页、读还是写、用户还是内核</td><td>memory.c:903</td></tr>
+    <tr><td>major / minor fault</td><td>要读盘的是 major，只是分配一页零页的是 minor</td><td>memory.c:838</td></tr>
+    <tr><td>僵尸 TASK_ZOMBIE</td><td>死了但没被 <code>release</code>，占着 <code>task[]</code> 的坑和 4KB 内核栈</td><td>exit.c:398</td></tr>
+    <tr><td>task_struct</td><td>软件身份证。前 7 个字段的偏移被汇编硬编码，动不得</td><td>sched.h:167</td></tr>
+    <tr><td>TSS 描述符</td><td>硬件身份证。<code>ljmp</code> 到它就完成栈切换，比手工保存快得多</td><td>sched.h:162</td></tr>
+    <tr><td>counter / priority</td><td>剩余时间片 / 初始时间片。<code>counter</code> 归零才让位</td><td>sched.c:682</td></tr>
+    <tr><td>confuse_gcc1/2</td><td>Linus 给 GCC 的标签起的名字，意思是"这么写只是为了绕开你"</td><td>sched.c:275</td></tr>
+    <tr><td>bottom half</td><td>中断里不能睡，所以把能睡的活推到 <code>do_bottom_half</code></td><td>irq.c:91</td></tr>
+    <tr><td>SAVE_ALL</td><td>11 个 <code>pushl</code>，把段寄存器和通用寄存器全压栈</td><td>asm/irq.h:19</td></tr>
+    <tr><td>CF 当错误标志</td><td>系统调用用进位标志表示失败，EAX 里放 <code>-errno</code></td><td>sys_call.S:178</td></tr>
+    <tr><td>super_block</td><td>一个已挂载文件系统的"户口本"：块大小、位图位置、操作函数</td><td>fs.h:239</td></tr>
+    <tr><td>inode</td><td>文件本身。一个文件一个 inode，被所有打开者共享</td><td>fs.h:160</td></tr>
+    <tr><td>file</td><td>一次打开。<code>f_pos</code> 在这里，所以 fork 出的两个孩子共用一个偏移</td><td>fs.h:206</td></tr>
+    <tr><td>i_count / i_nlink</td><td>被打开几次 / 被链接几次。两者都归零才释放空间</td><td>inode.c:317</td></tr>
+    <tr><td>default_file_ops</td><td><code>i_op</code> 到 <code>f_op</code> 的转接点，插在 <code>do_open</code> 里</td><td>open.c:408</td></tr>
+    <tr><td>s_dirsize / s_namelen</td><td>Minix 的两种版本（14 字符 / 30 字符）全由这两个数决定</td><td>minix/inode.c:155</td></tr>
+    <tr><td>i_zone[9]</td><td>7 个直接块 + 1 个一级间接 + 1 个二级间接</td><td>minix_fs.h:38</td></tr>
+    <tr><td>64MB</td><td>Minix 文件系统的真实天花板——<code>unsigned short</code> 装不下更大的块号</td><td>minix_fs.h:38</td></tr>
+    <tr><td>b_uptodate / b_dirt</td><td>"内容是最新的" / "内容和磁盘不一致"。写操作只负责把 <code>b_dirt</code> 置 1</td><td>minix/file.c:243</td></tr>
+    <tr><td>NR_REQUEST × 2/3</td><td>写请求最多只占队列的 2/3，剩下 1/3 永远留给读</td><td>ll_rw_blk.c:196</td></tr>
+    <tr><td>outb_p</td><td>带"停一下"的端口写。<code>_p</code> 是给慢速 ISA 总线的礼让</td><td>hd.c:199</td></tr>
+    <tr><td>CHS</td><td>柱面/磁头/扇区。<code>td-&gt;head</code> 来自 BIOS，一路传到 <code>do_hd_request</code></td><td>hd.c:443</td></tr>
+  </table>
+
+  <h2>五、最容易记错的九件事</h2>
+
+  <p>这九条是我在备课过程中真实踩过或差点踩到的坑。它们有个共同点：<strong>都能凭"现代 Linux 的印象"猜出一个错误答案，而且猜得特别顺。</strong></p>
+
+  <ol class="myth">
+    <li><b><code>-Ttext 100000</code> 不是 10 万字节。</b>它是十六进制，等于 1048576 = 1MB。第 1 课如果按十进制读，整条内存布局会全部错位。</li>
+    <li><b>代码里有两个 <code>startup_32</code>。</b><code>zBoot/head.S:23</code> 在 0x1000（负责解压），<code>boot/head.S:31</code> 在 0x100000（负责开分页）。找错文件会看不懂为什么"刚进保护模式就又有 GDT"。</li>
+    <li><b><code>sched.h:326-338</code> 的那段注释是错的。</b>它说内核代码段是 GDT 第 1 项，实际是第 2 项（前面有两个空描述符）。<em>注释可以错，代码不会</em>——<code>boot/head.S:345</code> 里的字节序列才是唯一事实。</li>
+    <li><b>1.0 里没有 <code>goodness()</code> 函数。</b>那是 2.x 才有的。你要是去 grep 它，会浪费半小时并且怀疑自己下错了源码。</li>
+    <li><b>1.0 里没有 bdflush 守护进程。</b><code>sys_bdflush</code> 直接指向 <code>sys_ni_syscall</code>（<code>sys.h:171</code>）。脏页只会在 <code>getblk</code> 缺缓冲区时被动刷出去——这就是那个年代经常要靠 <code>fsck</code> 的原因。</li>
+    <li><b>fork 一页都不复制。</b>它只复制页表和 <code>mem_map[]</code> 里的计数。一个 100MB 的进程 fork 完立刻 exec，中间那 100MB <strong>从头到尾没被拷过一次</strong>。</li>
+    <li><b>Minix 单文件上限 256MB 只是算术，真实天花板是 64MB。</b>因为 <code>i_zone[]</code> 是 <code>unsigned short</code>，块号最大 65535。这个设计缺陷才是 ext2 出现的直接原因。</li>
+    <li><b><code>write()</code> 返回成功 ≠ 数据在盘上。</b>它只保证数据进了 buffer cache 且 <code>b_dirt=1</code>。断电就没了，没有任何后台线程替你兜底。</li>
+    <li><b><code>kill -9</code> 不是万能的。</b>对 <code>TASK_UNINTERRUPTIBLE</code> 的进程（等磁盘、等缓冲区）完全无效，因为信号只在 <code>schedule</code> 唤醒 <code>TASK_INTERRUPTIBLE</code> 那条路上被检查。</li>
+  </ol>
+
+  <h2>六、结课测验</h2>
+
+  <p>下面八题覆盖十节课。能答对六题以上，说明这套代码你真的读进去了——<strong>不需要翻上面的图，凭记忆答。</strong></p>
+
+  <div class="check">
+    <ol>
+      <li>为什么 <code>bootsect.S</code> 一上来就要把自己从 0x7C00 搬到 0x90000？不搬会怎样？</li>
+      <li><code>setup.S</code> 里那段"把 system 从 0x10000 挪到 0x00000"的循环，为什么第一次迭代是自己拷自己却不会出错？</li>
+      <li>GDT 里为什么必须有两个空描述符？把内核代码段放在第 1 项会怎样？</li>
+      <li>为什么 IDT 要在开分页<strong>之前</strong>就填满 256 个门？</li>
+      <li>一个进程调了 <code>fork()</code>，孩子的第一条用户态指令是哪条？为什么它能"从 fork 返回"？</li>
+      <li>页错误处理里，<code>__do_wp_page</code> 为什么把 <code>__get_free_page()</code> 放在函数第一行，而不是拿到 pte 指针之后？</li>
+      <li>打开同一个文件两次，两个 fd 的 <code>f_pos</code> 是共享的还是独立的？fork 之后呢？</li>
+      <li>一块 40MB 的 Minix 文件系统上，能创建一个 80MB 的文件吗？为什么？</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <b>答案在哪：</b>1 → 第 2 课；2 → 第 2 课；3 → 第 3 课（想想 <code>ljmp $0x10</code> 时 CPL 必须等于 DPL）；4 → 第 3 课（想想"分页开着但门没填"时来一个中断会发生什么）；5 → 第 5 课；6 → 第 6 课（关键词：能睡）；7 → 第 7 课；8 → 第 8 课。
+  </div>
+
+  <h2>七、如果还想往下走</h2>
+
+  <p>这门课的目标是"读懂"，不是"读完"。1.0 只有 17 万行，你已经走过了主干上的每一处关键代码。接下来有三条路，按难度排序：</p>
+
+  <table>
+    <tr><th>方向</th><th>具体做什么</th><th>能补上什么</th></tr>
+    <tr><td>把 1.0 跑起来</td><td>用 <code>qemu-system-i386</code> 加载 <code>zImage</code>，配一个 Minix 根文件系统；在 <code>start_kernel</code> 里插 <code>printk</code> 看它到底走到哪一步</td><td>所有"纸上谈兵"的地址会变成真实的内存</td></tr>
+    <tr><td>跟一条已知的 bug 路径</td><td>用 <code>gdb</code> 挂到 qemu 上，在 <code>do_page_fault</code> 下断点，跑一个会触发 COW 的程序（<code>fork</code> 后写内存）</td><td>第 6 课的三层判断会一次性变成肌肉记忆</td></tr>
+    <tr><td>读 1.1 / 1.2 的 CHANGES</td><td>看 bdflush、<code>goodness()</code>、ext2 这些"现代 Linux 的标配"是怎么被一个个真实故障逼出来的</td><td>你会开始理解：<em>内核不是设计出来的，是被用坏的</em></td></tr>
+  </table>
+
+  <p>最后一句真心话：读老内核最大的收获不是"知道 1994 年的 Linux 长什么样"，而是<strong>看见每一个抽象被发明出来之前的那个痛点</strong>。你以后再看 <code>vm_area_struct</code>、看 <code>struct file</code>、看 <code>error_code</code> 那三个 bit，脑子里会有具体的画面，而不是一堆名词。</p>
+
+  <div class="next">
+    <h2>课程结束</h2>
+    <p>十课，506 个文件，170,581 行。<strong>主干上的每一个关键地址、每一处"魔法"、每一个被注释骗过的地方，都在前面九课里钉过了。</strong></p>
+    <p>如果这套课对你有用，最值得回头做的一件事是：<em>把图 1 和图 2 各默画一遍</em>。画得出来，就真的会了；画不出来的那一段，就是你还该回去看的那一课。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson09.html">← 第 9 课 · 驱动与系统调用</a>
+    <a href="index.html">回到课程首页 →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

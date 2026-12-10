@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 4 课 · 中断与异常 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:40%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 4 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a class="on" href="#"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 04 / 10</div>
+  <h1>中断与异常</h1>
+  <div class="meta">预计 <b>50 分钟</b> ｜ 难度 <b>★★★</b> ｜ <b>kernel/traps.c</b> 221 行 + <b>kernel/irq.c</b> 341 行 + <b>kernel/sys_call.S</b> 390 行</div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>搞清内核的"被打断"机制。学完你应该能回答：CPU 被中断时，是谁把现场保存下来的？保存在哪？保存完之后，内核又是怎么"原样退回去"的？</p>
+  </div>
+
+  <h2>一、直觉：IDT 是一本门铃地址簿</h2>
+
+  <p>CPU 在跑程序时，随时可能被三类事件打断：</p>
+
+  <table>
+    <tr><th>类型</th><th>例子</th><th>怎么触发</th><th>什么时候发生</th></tr>
+    <tr><td>异常（fault/trap）</td><td>除以 0、访问非法地址、缺页</td><td>CPU 自己发现</td><td>同步，和当前指令绑定</td></tr>
+    <tr><td>硬件中断</td><td>硬盘读完数据、键盘按键、定时器</td><td>外部芯片拉 INTR 引脚</td><td>异步，随时可能</td></tr>
+    <tr><td>软中断</td><td><code>int 0x80</code> 系统调用</td><td>程序执行 <code>int</code> 指令</td><td>同步，主动</td></tr>
+  </table>
+
+  <p>这三类事件都走<strong>同一套硬件机制</strong>：CPU 拿到一个 0–255 的编号，去 <strong>IDT（中断描述符表）</strong>里查第 N 项，那一项记录了"该跳到哪个地址"。</p>
+
+  <p>所以 IDT 就是一本有 256 个格子的地址簿。上节课 <code>boot/head.S:197-211</code> 的 <code>setup_idt</code> 先把 256 个格子全填成同一个地址（<code>ignore_int</code>），这是一个<em>保险</em>——保证任何意外都不会让 CPU 因为查到垃圾数据而三重故障重启。</p>
+
+  <h2>二、门的三种型号</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/asm/system.h:55-76</span><span>C</span></div>
+<pre>#define _set_gate(gate_addr,type,dpl,addr) \
+__asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
+	"movw %2,%%dx\n\t" \
+	"movl %%eax,%0\n\t" \
+	"movl %%edx,%1" \
+	:"=m" (*((long *) (gate_addr))), \
+	 "=m" (*(1+(long *) (gate_addr))) \
+	:"i" ((short) (<span class="n">0x8000+(dpl&lt;&lt;13)+(type&lt;&lt;8)</span>)), \
+	 "d" ((char *) (addr)),"a" (KERNEL_CS &lt;&lt; 16) \
+	:"ax","dx")
+
+#define set_intr_gate(n,addr)   _set_gate(&amp;idt[n],<span class="n">14</span>,0,addr)
+#define set_trap_gate(n,addr)   _set_gate(&amp;idt[n],<span class="n">15</span>,0,addr)
+#define set_system_gate(n,addr) _set_gate(&amp;idt[n],<span class="n">15</span>,3,addr)
+#define set_call_gate(a,addr)   _set_gate(a,<span class="n">12</span>,3,addr)</pre>
+  </div>
+
+  <p>三个参数决定门的性格：</p>
+
+  <table>
+    <tr><th>宏</th><th>type</th><th>dpl</th><th>关键差别</th></tr>
+    <tr><td><code>set_intr_gate</code></td><td>14 = 中断门</td><td>0</td><td><b>进入时 CPU 自动清 IF</b>，此后的中断全被屏蔽</td></tr>
+    <tr><td><code>set_trap_gate</code></td><td>15 = 陷阱门</td><td>0</td><td>不清 IF，可以嵌套</td></tr>
+    <tr><td><code>set_system_gate</code></td><td>15 = 陷阱门</td><td><b>3</b></td><td>DPL=3 意味着<b>用户态程序也能主动 <code>int</code> 进来</b></td></tr>
+    <tr><td><code>set_call_gate</code></td><td>12 = 调用门</td><td>3</td><td>用于 iBCS 跑 SCO Unix 二进制，1.0 里给 <code>lcall 7</code> 用</td></tr>
+  </table>
+
+  <div class="note">
+    <b>为什么硬件中断用中断门、异常用陷阱门？</b><br>
+    硬件中断必须尽快处理完，所以要挡住同级中断（IF=0）；而缺页异常处理完之后必须马上回到出事的指令重试，中间不能漏掉时钟中断，所以用陷阱门。
+  </div>
+
+  <h2>三、异常：<code>trap_init</code> 装的 48 个门</h2>
+
+  <div class="code">
+    <div class="cap"><span>kernel/traps.c:197-221</span><span>C</span></div>
+<pre>void trap_init(void)
+{
+	int i;
+
+	set_trap_gate(0,&amp;divide_error);
+	set_trap_gate(1,&amp;debug);
+	set_trap_gate(2,&amp;nmi);
+	set_system_gate(3,&amp;int3);	<span class="c">/* int3-5 can be called from all */</span>
+	set_system_gate(4,&amp;overflow);
+	set_system_gate(5,&amp;bounds);
+	set_trap_gate(6,&amp;invalid_op);
+	...
+	set_trap_gate(<span class="n">13</span>,&amp;general_protection);
+	set_trap_gate(<span class="n">14</span>,&amp;page_fault);	<span class="c">/* 缺页，第 6 课主角 */</span>
+	...
+	for (i=18;i&lt;48;i++)
+		set_trap_gate(i,&amp;reserved);
+}</pre>
+  </div>
+
+  <p>注意 3、4、5 号用的是 <code>set_system_gate</code>——因为 <code>int3</code>（断点）、<code>into</code>（溢出检查）、<code>bound</code>（数组越界检查）<strong>这三个指令是设计给用户程序主动用的</strong>，DPL 必须是 3，否则用户态一执行就触发 GP。</p>
+
+  <h3>3.1 一个宏生成 14 个处理函数</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/traps.c:31-40</span><span>C</span></div>
+<pre>#define DO_ERROR(trapnr, signr, str, name, tsk) \
+asmlinkage void do_##name(struct pt_regs * regs, long error_code) \
+{ \
+	tsk-&gt;tss.error_code = error_code; \
+	tsk-&gt;tss.trap_no = trapnr; \
+	if (signr == SIGTRAP &amp;&amp; current-&gt;flags &amp; PF_PTRACED) \
+		current-&gt;blocked &amp;= ~(1 &lt;&lt; (SIGTRAP-1)); \
+	send_sig(signr, tsk, 1); \
+	die_if_kernel(str,regs,error_code); \
+}</pre>
+  </div>
+
+  <p>这 8 行宏在 <code>kernel/traps.c:114-127</code> 展开了 14 次，生成了 <code>do_divide_error</code>、<code>do_general_protection</code>、<code>do_page_fault</code> 之外的十几个函数：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/traps.c:114-127</span><span>C</span></div>
+<pre>DO_ERROR( 0, SIGFPE,  "divide error", divide_error, current)
+DO_ERROR( 3, SIGTRAP, "int3", int3, current)
+DO_ERROR( 4, SIGSEGV, "overflow", overflow, current)
+DO_ERROR( 5, SIGSEGV, "bounds", bounds, current)
+DO_ERROR( 6, SIGILL,  "invalid operand", invalid_op, current)
+DO_ERROR( 7, SIGSEGV, "device not available", device_not_available, current)
+DO_ERROR( 8, SIGSEGV, "double fault", double_fault, current)
+DO_ERROR( 9, SIGFPE,  "coprocessor segment overrun", coprocessor_segment_overrun, last_task_used_math)
+DO_ERROR(10, SIGSEGV, "invalid TSS", invalid_TSS, current)
+DO_ERROR(11, SIGSEGV, "segment not present", segment_not_present, current)
+DO_ERROR(12, SIGSEGV, "stack segment", stack_segment, current)
+DO_ERROR(13, SIGSEGV, "general protection", general_protection, current)
+DO_ERROR(15, SIGSEGV, "reserved", reserved, current)
+DO_ERROR(17, SIGSEGV, "alignment check", alignment_check, current)</pre>
+  </div>
+
+  <p>三个动作，按顺序看：</p>
+
+  <p><strong>① 记账。</strong>把 <code>error_code</code> 和 <code>trap_no</code> 存进当前进程的 TSS。<code>error_code</code> 是 CPU 自动压栈的（有些异常压，有些不压），用来区分缺页是"读"还是"写"、GP 是哪个段出问题。</p>
+
+  <p><strong>② 发信号。</strong><code>send_sig(signr, tsk, 1)</code> 给进程挂一个信号。<strong>这是 Linux 处理异常的核心哲学：异常不是内核的错误，是进程的错误，所以只惩罚进程。</strong></p>
+
+  <p><strong>③ 检查是不是内核自己出的事。</strong><code>die_if_kernel</code> 从名字就能看出来。</p>
+
+  <h3>3.2 die_if_kernel：内核自己崩了怎么办</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/traps.c:100-111</span><span>C</span></div>
+<pre>	printk("ds: %04x   es: %04x   fs: %04x   gs: %04x   ss: %04x\n", ...);
+	store_TR(i);
+	printk("Pid: %d, process nr: %d (%s)\nStack: ", current-&gt;pid, 0xffff &amp; i, current-&gt;comm);
+	for(i=0;i&lt;5;i++)
+		printk("%08lx ", get_seg_long(ss,(i+(unsigned long *)esp)));
+	printk("\nCode: ");
+	for(i=0;i&lt;20;i++)
+		printk("%02x ",0xff &amp; get_seg_byte(regs-&gt;cs,(i+(char *)regs-&gt;eip)));
+	printk("\n");
+	<span class="n">do_exit(SIGSEGV);</span></pre>
+  </div>
+
+  <p>如果异常发生在内核态（<code>regs-&gt;cs</code> 的 RPL 是 0），那就不是某个进程的锅，是内核的锅。这时候 Linux 1.0 的做法是<strong>打印寄存器、打印栈上 5 个字、打印出错指令的 20 个字节，然后 <code>do_exit(SIGSEGV)</code></strong>——注意是杀掉当前进程，不是 <code>panic</code>。</p>
+
+  <div class="warn">
+    <b>这是 1.0 和现代内核的一个重大差异。</b>现代内核在 <code>oops</code> 之后还能继续跑（只要不涉及关键数据结构）；1.0 直接 <code>do_exit</code>。另外，1.0 的 <code>die_if_kernel</code> 里那个 <code>0xffff &amp; i</code> 是把 TSS 选择子转成"进程号"，因为 <code>store_TR</code> 存的是 GDT 索引。
+  </div>
+
+  <h2>四、硬件中断：BUILD_IRQ 用 C 宏生成汇编</h2>
+
+  <p>这是整个 1.0 里我最喜欢的一段代码——<strong>16 个中断入口函数，是用一个 C 宏通过 <code>__asm__()</code> 吐出来的</strong>。</p>
+
+  <div class="code">
+    <div class="cap"><span>include/asm/irq.h:126-160</span><span>C + 内联汇编</span></div>
+<pre>#define BUILD_IRQ(chip,nr,mask) \
+asmlinkage void IRQ_NAME(nr); \
+asmlinkage void FAST_IRQ_NAME(nr); \
+asmlinkage void BAD_IRQ_NAME(nr); \
+__asm__( \
+"\n.align 4\n" \
+"_IRQ" #nr "_interrupt:\n\t" \
+	"pushl <span class="n">$-"#nr"-2</span>\n\t" \
+	SAVE_ALL \
+	ACK_##chip(mask) \
+	"incl _intr_count\n\t"\
+	"sti\n\t" \
+	"movl %esp,%ebx\n\t" \
+	"pushl %ebx\n\t" \
+	"pushl $" #nr "\n\t" \
+	"call _do_IRQ\n\t" \
+	"addl $8,%esp\n\t" \
+	"cli\n\t" \
+	UNBLK_##chip(mask) \
+	"decl _intr_count\n\t" \
+	"jmp ret_from_sys_call\n" \
+...)</pre>
+  </div>
+
+  <p><code>kernel/irq.c:129-144</code> 把它调了 16 次：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/irq.c:129-144</span><span>C</span></div>
+<pre>BUILD_IRQ(FIRST,0,0x01)
+BUILD_IRQ(FIRST,1,0x02)
+BUILD_IRQ(FIRST,2,0x04)
+BUILD_IRQ(FIRST,3,0x08)
+BUILD_IRQ(FIRST,4,0x10)
+BUILD_IRQ(FIRST,5,0x20)
+BUILD_IRQ(FIRST,6,0x40)
+BUILD_IRQ(FIRST,7,0x80)
+BUILD_IRQ(SECOND,8,0x01)
+...
+BUILD_IRQ(SECOND,15,0x80)</pre>
+  </div>
+
+  <p>展开之后，<code>_IRQ0_interrupt</code> 到 <code>_IRQ15_interrupt</code> 这 16 个符号就有了，正好对上 <code>kernel/irq.c:150-155</code> 里那张函数指针表。</p>
+
+  <h3>4.1 那句 <code>pushl $-nr-2</code> 在干嘛</h3>
+
+  <p>这是个非常巧妙的 hack。<code>-nr-2</code> 算出来是负数：IRQ0 → -2，IRQ15 → -17。</p>
+
+  <p>为什么要压一个负数？因为 <code>ret_from_sys_call</code> 和信号处理代码需要知道"这次是从哪进来的"。系统调用会往同一个位置压 <code>orig_eax</code>（正数），硬件中断则压负数。<strong>到后面 <code>do_signal</code> 一看符号就知道：正数是系统调用，负数是中断。</strong></p>
+
+  <p>而且它和 IRQ 号能互相换算：<code>nr = -value - 2</code>。省了一次内存访问。</p>
+
+  <h3>4.2 ACK：必须给 8259 回话</h3>
+
+  <div class="code">
+    <div class="cap"><span>include/asm/irq.h:78-88</span><span>C + 内联汇编</span></div>
+<pre>#define ACK_FIRST(mask) \
+	"inb $0x21,%al\n\t" \
+	"jmp 1f\n" \
+	"1:\tjmp 1f\n" \
+	"1:\torb $" #mask ",_cache_21\n\t" \
+	"movb _cache_21,%al\n\t" \
+	"outb %al,$0x21\n\t" \
+	"jmp 1f\n" \
+	"1:\tjmp 1f\n" \
+	"1:\tmovb $0x20,%al\n\t" \
+	"outb %al,<span class="n">$0x20</span>\n\t"</pre>
+  </div>
+
+  <p>两步：先把对应的位在 <code>cache_21</code> 里<strong>置 1（屏蔽）</strong>，再往 <code>0x20</code> 端口写 <code>0x20</code>（EOI，End Of Interrupt）。不写 EOI，8259 就认为这个中断还没处理完，后续同级中断全被堵住——系统看起来"活着但不动了"。</p>
+
+  <p>那些 <code>jmp 1f</code> 是纯粹的延时。老 ISA 总线和慢速 8259 需要时间，连写两个 <code>outb</code> 太快要出事。注释（<code>include/asm/irq.h:73-77</code>）写得很实在：<em>"The inb instructions are not needed, but seem to change the timings a bit - without them it seems that the harddisk driver won't work on all hardware. Arghh."</em></p>
+
+  <div class="note">
+    <b>这段代码是现代"驱动里要写内存屏障"的原始版本。</b>1994 年没有 <code>mb()</code> 也没有 <code>wmb()</code>，只能靠往端口读写制造延时，靠 <code>volatile</code> 靠运气。看到 <code>Arghh</code> 三个字，你就知道作者也被这事折腾过。
+  </div>
+
+  <h3>4.3 do_IRQ：真正干活的只有 5 行</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/irq.c:200-206</span><span>C</span></div>
+<pre>asmlinkage void do_IRQ(int irq, struct pt_regs * regs)
+{
+	struct sigaction * sa = irq + irq_sigaction;
+
+	kstat.interrupts++;
+	sa-&gt;sa_handler((int) regs);
+}</pre>
+  </div>
+
+  <p>所有汇编的辛苦，最后就换来这 5 行。注意 <code>irq + irq_sigaction</code> 是"指针 + 整数"的写法，等价于 <code>&amp;irq_sigaction[irq]</code>。</p>
+
+  <h3>4.4 注册中断处理函数时，居然会改 IDT</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/irq.c:221-252</span><span>C</span></div>
+<pre>int irqaction(unsigned int irq, struct sigaction * new_sa)
+{
+	...
+	sa = irq + irq_sigaction;
+	if (sa-&gt;sa_mask)
+		return -EBUSY;		<span class="c">/* 已经被占了 */</span>
+	...
+	*sa = *new_sa;
+	sa-&gt;sa_mask = 1;
+	if (sa-&gt;sa_flags &amp; SA_INTERRUPT)
+		set_intr_gate(0x20+irq,<span class="n">fast_interrupt[irq]</span>);
+	else
+		set_intr_gate(0x20+irq,<span class="n">interrupt[irq]</span>);
+	if (irq &lt; 8) {
+		cache_21 &amp;= ~(1&lt;&lt;irq);
+		outb(cache_21,0x21);	<span class="c">/* 解除屏蔽 */</span>
+	} else { ... }
+}</pre>
+  </div>
+
+  <p>这是 1.0 一个很特别的设计：<strong>每个 IRQ 有两个入口函数</strong>。<code>fast_interrupt[irq]</code> 用 <code>SAVE_MOST</code> 只存三个寄存器，跑完 <code>iret</code> 直接回去；<code>interrupt[irq]</code> 用完整的 <code>SAVE_ALL</code>，回来还要走 <code>ret_from_sys_call</code> 检查信号和调度。</p>
+
+  <p>选哪个由 <code>SA_INTERRUPT</code> 标志决定。硬盘、串口这类"处理很快且不需要发信号"的用 fast 版；键盘、定时器这类要唤醒进程的用完整版。</p>
+
+  <h2>五、SAVE_ALL：现场到底存在哪</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/asm/irq.h:19-38</span><span>C + 内联汇编</span></div>
+<pre>#define SAVE_ALL \
+	"cld\n\t" \
+	"push %gs\n\t" \
+	"push %fs\n\t" \
+	"push %es\n\t" \
+	"push %ds\n\t" \
+	"pushl %eax\n\t" \
+	"pushl %ebp\n\t" \
+	"pushl %edi\n\t" \
+	"pushl %esi\n\t" \
+	"pushl %edx\n\t" \
+	"pushl %ecx\n\t" \
+	"pushl %ebx\n\t" \
+	"movl $" STR(KERNEL_DS) ",%edx\n\t" \
+	"mov %dx,%ds\n\t" \
+	"mov %dx,%es\n\t" \
+	"movl $" STR(USER_DS) ",%edx\n\t" \
+	"mov %dx,%fs\n\t"   \
+	"movl $0,%edx\n\t"  \
+	"movl %edx,%db7\n\t"</pre>
+  </div>
+
+  <p>注意压栈顺序：<strong>先压段寄存器，再压通用寄存器，而且通用寄存器是"倒着压"的</strong>（eax → ebp → edi → esi → edx → ecx → ebx）。为什么要倒着？因为出栈时方向反过来，正好按 <code>ebx, ecx, edx, esi, edi, ebp, eax</code> 的顺序落在结构体字段上。</p>
+
+  <p>这个顺序在 <code>kernel/sys_call.S:18-41</code> 的注释里被完整记录下来了，和 <code>include/linux/ptrace.h:49-67</code> 的 <code>struct pt_regs</code> 严格对应：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sys_call.S:24-40</span><span>注释</span></div>
+<pre> *	 0(%esp) - %ebx
+ *	 4(%esp) - %ecx
+ *	 8(%esp) - %edx
+ *       C(%esp) - %esi
+ *	10(%esp) - %edi
+ *	14(%esp) - %ebp
+ *	18(%esp) - %eax
+ *	1C(%esp) - %ds
+ *	20(%esp) - %es
+ *      24(%esp) - %fs
+ *	28(%esp) - %gs
+ *	2C(%esp) - orig_eax
+ *	30(%esp) - %eip
+ *	34(%esp) - %cs
+ *	38(%esp) - %eflags
+ *	3C(%esp) - %oldesp
+ *	40(%esp) - %oldss</pre>
+  </div>
+
+  <p><code>0x30</code> 往下的五个（eip/cs/eflags/esp/ss）<strong>不是 SAVE_ALL 压的，是 CPU 自己压的</strong>。中断发生时 CPU 自动做这几件事：</p>
+
+  <p>① 从 IDT 取门描述符 → ② 把 EFLAGS、CS、EIP 压栈（如果特权级变了，再压 SS、ESP）→ ③ 清 IF（如果是中断门）→ ④ 跳到门里写的地址。</p>
+
+  <div class="note">
+    <b>所以"现场保护"是分两步完成的：CPU 压 5 个（或 3 个），内核的 SAVE_ALL 压 11 个。</b>合起来正好是一个完整的 <code>struct pt_regs</code>。C 函数拿到的 <code>regs</code> 指针，就指向这块栈。
+  </div>
+
+  <h2>六、系统调用：<code>int 0x80</code> 的完整路径</h2>
+
+  <p>0x80 号门是在 <code>kernel/sched.c:823</code> 装的：<code>set_system_gate(0x80,&amp;system_call)</code>。DPL=3，所以用户态能主动敲。</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sys_call.S:162-182</span><span>asm</span></div>
+<pre>_system_call:
+	pushl %eax		<span class="c"># save orig_eax</span>
+	<span class="k">SAVE_ALL</span>
+	movl $-ENOSYS,EAX(%esp)
+	cmpl _NR_syscalls,%eax	<span class="c"># 调用号越界？</span>
+	jae ret_from_sys_call
+	movl _current,%ebx
+	andl $~CF_MASK,EFLAGS(%esp)	<span class="c"># clear carry - assume no errors</span>
+	movl $0,errno(%ebx)
+	...
+	call _sys_call_table(,%eax,4)	<span class="c"># ← 这一行是全部</span>
+	movl %eax,EAX(%esp)	<span class="c"># save the return value</span>
+	movl errno(%ebx),%edx
+	negl %edx
+	je ret_from_sys_call
+	movl %edx,EAX(%esp)
+	orl $(CF_MASK),EFLAGS(%esp)	<span class="c"># set carry to indicate error</span>
+	jmp ret_from_sys_call</pre>
+  </div>
+
+  <p><code>call _sys_call_table(,%eax,4)</code> 这一句是 Linux 系统调用的全部秘密：</p>
+
+  <p><code>_sys_call_table</strong> 是一个函数指针数组（定义在 <code>kernel/sched.c</code> 里，被 <code>NR_syscalls</code> 约束），每项 4 字节。<code>(,%eax,4)</code> 是 AT&amp;T 语法的"基址 + 索引×比例"，即 <code>sys_call_table + eax*4</code>。<strong><code>eax</code> 里的调用号直接就成了数组下标。</strong></p>
+
+  <p><code>kernel/sched.c:149</code> 有一行很关键的代码：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sched.c:148-149</span><span>C</span></div>
+<pre>/* So we don't have to do any more manual updating.... */
+int NR_syscalls = sizeof(sys_call_table)/sizeof(fn_ptr);</pre>
+  </div>
+
+  <p>用 <code>sizeof</code> 算数组长度，这样加系统调用时<strong>不用再手工改一个宏</strong>。这种"让编译器算"的思路在 1.0 里已经出现了。</p>
+
+  <h3>6.1 返回值怎么带错误码</h3>
+
+  <p>系统调用只有 <code>eax</code> 一个返回值，那怎么区分"返回 -1"和"出错了，错误码是 EPERM"？答案藏在上面那三行：</p>
+
+  <p>① 进来先 <code>andl $~CF_MASK,EFLAGS(%esp)</code> 清掉进位标志，<strong>假定成功</strong>。<br>
+  ② 调用 <code>eax = 返回值</code>。<br>
+  ③ 如果 <code>errno</code> 非 0、<code>neg</code> 之后非 0，说明出错了：把 <code>-errno</code> 放进 eax，<strong>并且把 CF 置 1</strong>。</p>
+
+  <p>用户态的 <code>syscall</code> 包装函数（<code>init/main.c:50-59</code> 那些 <code>_syscallN</code> 宏）就是靠检查 CF 来判断的。这就是为什么你写 <code>open()</code> 失败时 <code>errno</code> 有值、返回值是 -1。</p>
+
+  <h3>6.2 ret_from_sys_call：所有路径的最后一道关卡</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sys_call.S:197-226</span><span>asm</span></div>
+<pre>ret_from_sys_call:
+	cmpl $0,_intr_count	<span class="c"># 还在中断里吗</span>
+	jne 2f
+	movl _bh_mask,%eax
+	andl _bh_active,%eax
+	jne <span class="n">handle_bottom_half</span>	<span class="c"># 有下半段要跑</span>
+9:	movl EFLAGS(%esp),%eax
+	testl $(VM_MASK),%eax
+	jne 1f
+	cmpw $(KERNEL_CS),CS(%esp)	<span class="c"># 原来是内核态吗</span>
+	je 2f
+1:	sti
+	orl $(IF_MASK),%eax
+	...
+	cmpl $0,_need_resched
+	jne <span class="n">reschedule</span>		<span class="c"># 该换进程了</span>
+	movl _current,%eax
+	cmpl _task,%eax			<span class="c"># task[0] 不能有信号</span>
+	je 2f
+	cmpl $0,state(%eax)
+	jne reschedule
+	cmpl $0,counter(%eax)		<span class="c"># 时间片用完了</span>
+	je reschedule
+	movl blocked(%eax),%ecx
+	notl %ecx
+	andl signal(%eax),%ecx
+	jne <span class="n">signal_return</span>		<span class="c"># 有未屏蔽的信号</span>
+2:	RESTORE_ALL</pre>
+  </div>
+
+  <p>这是全内核最关键的汇合点。<strong>系统调用、硬件中断、异常，三条路最后都走到这里。</strong>它按固定优先级检查四件事：</p>
+
+  <table>
+    <tr><th>顺序</th><th>检查</th><th>动作</th></tr>
+    <tr><td>1</td><td><code>bh_active &amp; bh_mask</code></td><td>跑下半段（softirq 的前身）</td></tr>
+    <tr><td>2</td><td><code>_need_resched</code> 或时间片用完</td><td><code>schedule()</code>，第 5 课</td></tr>
+    <tr><td>3</td><td><code>signal &amp; ~blocked</code></td><td><code>do_signal()</code> 处理信号</td></tr>
+    <tr><td>4</td><td>什么都没发生</td><td><code>RESTORE_ALL</code> + <code>iret</code> 回去</td></tr>
+  </table>
+
+  <div class="note">
+    <b>"返回用户态之前统一检查"</b>这个设计非常重要。它保证了一件事：<strong>调度和信号永远不会打断内核代码的中间状态</strong>，只会在即将回到用户态的那一刻发生。这就是为什么内核里那么多 <code>for</code> 循环不需要担心被切走。
+  </div>
+
+  <h2>七、下半段（bottom half）：中断不能干重活</h2>
+
+  <div class="code">
+    <div class="cap"><span>kernel/irq.c:91-110</span><span>C</span></div>
+<pre>asmlinkage void do_bottom_half(void)
+{
+	unsigned long active;
+	unsigned long mask, left;
+	struct bh_struct *bh;
+
+	bh = bh_base;
+	active = bh_active &amp; bh_mask;
+	for (mask = 1, left = ~0 ; left &amp; active ; bh++,mask += mask,left += left) {
+		if (mask &amp; active) {
+			void (*fn)(void *);
+			bh_active &amp;= ~mask;
+			fn = bh-&gt;routine;
+			if (!fn)
+				goto bad_bh;
+			fn(bh-&gt;data);
+		}
+	}
+}</pre>
+  </div>
+
+  <p>为什么要有下半段？因为<strong>中断处理函数里不能睡眠</strong>。中断来的时候，被它打断的那个进程可能正抱着某个锁，如果你在中断里也去抢那把锁然后睡过去，就再也醒不过来了——CPU 上只有一个执行流，没人能来唤醒你。</p>
+
+  <p>所以 1.0 的办法是：中断处理函数只做"必须立刻做"的事（读走网卡数据、标记缓冲区），然后在 <code>bh_active</code> 里置一个位，剩下的慢活（协议栈处理、唤醒等待的进程）留到 <code>ret_from_sys_call</code> 里执行。执行时 <code>intr_count == 0</code>，<strong>普通内核上下文，可以睡眠</strong>。</p>
+
+  <p><code>kernel/sched.c:818</code> 注册了唯一一个固定下半段：<code>bh_base[TIMER_BH].routine = timer_bh;</code>。这就是为什么 1.0 只有一个"定时器下半段"，其他设备都得自己想办法。</p>
+
+  <h2>八、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">对着注释数一遍栈帧</span></div>
+    <p>打开 <code>include/linux/ptrace.h:49-67</code> 的 <code>struct pt_regs</code> 和 <code>kernel/sys_call.S:24-40</code> 的偏移注释，逐个字段核对。特别注意 <code>unsigned short ds, __dsu;</code>——为什么要多一个 <code>__dsu</code> 填充字段？（提示：压栈时 <code>push %ds</code> 压了 4 字节还是 2 字节？）</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">算出 <code>pushl $-nr-2</code> 的值</span></div>
+    <p>把 <code>nr</code> 从 0 到 15 代进去，列出 16 个值。然后写个反函数，从栈上这个负数还原出 IRQ 号。最后想一想：为什么不用正数？如果压 <code>nr</code> 本身会有什么冲突？</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">手动展开一个 BUILD_IRQ</span></div>
+    <p>把 <code>BUILD_IRQ(FIRST,1,0x02)</code> 手工展开成完整的汇编（把 <code>SAVE_ALL</code>、<code>ACK_FIRST</code> 都展开）。展开完之后数一数：这一共多少条指令？其中有多少条是在做"时间延时"？</p>
+  </div>
+
+  <h2>九、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li>为什么 <code>set_system_gate(0x80,&amp;system_call)</code> 用的是 DPL=3，而 <code>set_trap_gate(14,&amp;page_fault)</code> 用 DPL=0？如果把 0x80 改成 DPL=0 会怎样？</li>
+      <li>中断发生时，CPU 自动压栈的是哪几个寄存器？内核的 <code>SAVE_ALL</code> 又压了哪几个？两者为什么要分开？</li>
+      <li><code>ret_from_sys_call</code> 为什么要检查 <code>cmpw $(KERNEL_CS),CS(%esp)</code>？如果原来是内核态，它会跳过哪一步？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>第 5 课讲<strong>进程与调度</strong>。你会看到 <code>kernel/sched.c:211</code> 那个只有 70 行的 <code>schedule()</code>——注意，1.0 里<strong>没有 <code>goodness()</code> 函数</strong>，那个是后来 2.x 才抽出来的，很多教程会让你找错方向。</p>
+    <p>还有 <code>switch_to</code> 宏（<code>include/linux/sched.h:357</code>）——它居然只是一条 <code>ljmp</code>，靠 CPU 的硬件任务切换完成整个上下文切换。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson03.html">← 第 3 课 · 启动（下）到 main</a>
+    <a href="lesson05.html">第 5 课 · 进程与调度 →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

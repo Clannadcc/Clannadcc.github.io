@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 5 课 · 进程与调度 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:50%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 5 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a class="on" href="#"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 05 / 10</div>
+  <h1>进程与调度</h1>
+  <div class="meta">预计 <b>50 分钟</b> ｜ 难度 <b>★★★</b> ｜ <b>kernel/sched.c</b> 841 行 + <b>kernel/fork.c</b> 233 行 + <b>kernel/exit.c</b> 578 行</div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>搞清"进程"这个东西在 1.0 里到底是什么。学完你应该能解释：为什么 <code>switch_to</code> 只有一条 <code>ljmp</code> 指令，以及为什么新建的进程会从 <code>ret_from_sys_call</code> 开始执行。</p>
+  </div>
+
+  <h2>一、直觉：每个进程有两张身份证</h2>
+
+  <p>现代内核里，进程的全部信息都装在一个 <code>task_struct</code> 里，上下文切换是软件手工保存寄存器。但 1.0 不是——<strong>1.0 的进程有两套东西</strong>：</p>
+
+  <table>
+    <tr><th>东西</th><th>住在哪</th><th>谁在用</th><th>装了什么</th></tr>
+    <tr><td><code>task_struct</code></td><td>内核内存（一页）</td><td><strong>内核软件</strong></td><td>pid、状态、父子关系、打开的文件、信号…</td></tr>
+    <tr><td>TSS</td><td>GDT 里的一个描述符</td><td><strong>CPU 硬件</strong></td><td>全套寄存器：EIP、ESP、EAX…、CR3、LDT 选择子</td></tr>
+  </table>
+
+  <p>为什么要分两套？因为 386 的硬件任务切换机制。CPU 认的是 TSS（Task State Segment），一次 <code>ljmp</code> 到 TSS 描述符，<strong>硬件自动把当前所有寄存器存回旧 TSS、从新 TSS 装载所有寄存器</strong>。软件一条指令都不用写。</p>
+
+  <p>而 <code>task_struct</code> 是给人看的：内核要查"谁是 3 号进程的爹""这个进程开着哪些文件"，这些信息硬件不关心。</p>
+
+  <div class="note">
+    <b>这个双轨制是 1.0 最独特的地方。</b>到了 2.2 之后，Linus 改成软件切换（因为硬件切换在 Pentium 上只有 100 多个时钟周期，比软件记忆还慢），TSS 就退化成一个只用来存 <code>esp0</code> 的结构。所以你在现代内核里看不到 <code>switch_to</code> 用 <code>ljmp</code>。
+  </div>
+
+  <h2>二、task_struct：前 7 个字段被"焊死"了</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/sched.h:167-181</span><span>C</span></div>
+<pre>struct task_struct {
+/* these are hardcoded - don't touch */
+	volatile long <span class="n">state</span>;	/* -1 unrunnable, 0 runnable, &gt;0 stopped */
+	long <span class="n">counter</span>;
+	long <span class="n">priority</span>;
+	unsigned long <span class="n">signal</span>;
+	unsigned long <span class="n">blocked</span>;	/* bitmap of masked signals */
+	unsigned long <span class="n">flags</span>;	/* per process flags, defined below */
+	int <span class="n">errno</span>;
+	int debugreg[8];  /* Hardware debugging registers */
+/* various fields */
+	struct task_struct *next_task, *prev_task;
+	...</pre>
+  </div>
+
+  <p>注释 "these are hardcoded - don't touch" 不是在吓人。看 <code>kernel/sys_call.S:68-79</code>：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sys_call.S:68-79</span><span>asm</span></div>
+<pre>/*
+ * these are offsets into the task-struct.
+ */
+state		=  0
+counter		=  4
+priority	=  8
+signal		= 12
+blocked		= 16
+flags		= 20
+errno		= 24
+dbgreg6		= 52
+dbgreg7		= 56</pre>
+  </div>
+
+  <p><strong>汇编代码里写死了这些字段的字节偏移。</strong>如果你在结构体中间插一个 <code>int</code>，这些偏移就全错，系统立刻崩，而且崩得莫名其妙。</p>
+
+  <p>为什么汇编非要直接摸这些字段？因为 <code>ret_from_sys_call</code> 要检查"当前进程是否需要重新调度"，而它是个汇编函数，不方便调 C。<code>cmpl $0,counter(%eax)</code> 这种写法比"压参数、调函数、取返回值"快得多——它在中断返回的热路径上，每个 tick 都要跑。</p>
+
+  <h3>2.1 为什么有个双向环形链表</h3>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/sched.h:178</span><span>C</span></div>
+<pre>	struct task_struct *next_task, *prev_task;</pre>
+  </div>
+
+  <p>所有进程串成一个<strong>环</strong>，而 <code>init_task</code>（0 号进程）是环上的一个节点。<code>schedule()</code> 遍历所有进程时，就是从 <code>&amp;init_task</code> 出发，一直走到 <code>next_task == &amp;init_task</code> 为止。</p>
+
+  <p>用环而不是数组，好处是<strong>增加/删除进程不用搬数据</strong>，<code>SET_LINKS</code> 宏（<code>include/linux/sched.h</code>）只改四个指针。代价是"第 N 个进程"这种随机访问没了——但调度器本来也不需要。</p>
+
+  <p>另外还有 <code>task[NR_TASKS]</code> 数组（<code>include/linux/sched.h:302</code>），<strong>同一个进程在环上和数组里各有一份指针</strong>。数组是为了"快速按号找"（<code>task[nr]</code>），环是为了"遍历所有"。</p>
+
+  <p><code>NR_TASKS = 128</code>（<code>include/linux/tasks.h:7</code>），所以 1.0 最多 128 个<em>同时存在的</em>进程——不是 128 个用户，是 128 个 task 结构占位。用完了 <code>fork()</code> 就返回 <code>-EAGAIN</code>。</p>
+
+  <h2>三、schedule()：70 行，两个阶段</h2>
+
+  <div class="warn">
+    <b>先排除一个常见误解：1.0 里没有 <code>goodness()</code> 函数。</b>如果你看的教程里出现 <code>goodness()</code>，那是 Linux 2.0 之后才抽出来的。在 1.0 里，这个逻辑直接内联写在 <code>schedule()</code> 的循环里。找错地方会浪费你半小时。
+  </div>
+
+  <h3>3.1 第一阶段：处理定时器和可中断睡眠</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sched.c:211-256</span><span>C</span></div>
+<pre>asmlinkage void schedule(void)
+{
+	int c;
+	struct task_struct * p;
+	struct task_struct * next;
+	unsigned long ticks;
+
+	cli();
+	ticks = itimer_ticks;
+	itimer_ticks = 0;
+	itimer_next = ~0;
+	sti();
+	need_resched = 0;
+	p = &amp;init_task;
+	for (;;) {
+		if ((p = p-&gt;next_task) == &amp;init_task)
+			goto confuse_gcc1;
+		if (ticks &amp;&amp; p-&gt;it_real_value) {
+			if (p-&gt;it_real_value &lt;= ticks) {
+				send_sig(SIGALRM, p, 1);	<span class="c">/* alarm() 到点了 */</span>
+				...
+			}
+		}
+end_itimer:
+		if (p-&gt;state != TASK_INTERRUPTIBLE)
+			continue;
+		if (p-&gt;signal &amp; ~p-&gt;blocked) {
+			p-&gt;state = TASK_RUNNING;	<span class="c">/* 有信号，叫醒 */</span>
+			continue;
+		}
+		if (p-&gt;timeout &amp;&amp; p-&gt;timeout &lt;= jiffies) {
+			p-&gt;timeout = 0;
+			p-&gt;state = TASK_RUNNING;	<span class="c">/* 睡够了，叫醒 */</span>
+		}
+	}
+confuse_gcc1:</pre>
+  </div>
+
+  <p>这一圈遍历干了三件事：给到点的 <code>alarm()</code> 发 <code>SIGALRM</code>；把"可中断睡眠且收到信号"的进程唤醒；把"睡够时间了"的进程唤醒。</p>
+
+  <p>注意 <code>p-&gt;state != TASK_INTERRUPTIBLE</code> 就 <code>continue</code>——<strong><code>TASK_UNINTERRUPTIBLE</code> 的进程不管有没有信号都不唤醒</strong>。这就是 <code>kill -9</code> 杀不掉一个卡在磁盘 I/O 上的进程的原因。</p>
+
+  <h3>3.2 第二阶段：谁的时间片剩得多就选谁</h3>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sched.c:270-285</span><span>C</span></div>
+<pre>	c = -1;
+	next = p = &amp;init_task;
+	for (;;) {
+		if ((p = p-&gt;next_task) == &amp;init_task)
+			goto confuse_gcc2;
+		if (p-&gt;state == TASK_RUNNING &amp;&amp; <span class="n">p-&gt;counter &gt; c</span>)
+			c = p-&gt;counter, next = p;
+	}
+confuse_gcc2:
+	if (!c) {
+		for_each_task(p)
+			p-&gt;counter = (<span class="n">p-&gt;counter &gt;&gt; 1</span>) + p-&gt;priority;
+	}
+	if(current != next)
+		kstat.context_swtch++;
+	switch_to(next);</pre>
+  </div>
+
+  <p>就这么简单：<strong>在所有 <code>TASK_RUNNING</code> 的进程里，挑 <code>counter</code> 最大的那个。</strong>没有优先级树，没有红黑树，没有 CFS。一圈遍历，70 行搞定。</p>
+
+  <p><code>if (!c)</code> 那段是"时间片耗尽"的处理：所有进程 <code>counter</code> 都归零了，就按 <code>counter = counter/2 + priority</code> 重新发牌。<strong>除以 2 而不是清零，是为了奖励"上次没用完的进程"</strong>——这叫"调度历史"，是 O(1) 调度器的雏形。</p>
+
+  <p><code>goto confuse_gcc1</code> / <code>confuse_gcc2</code> 这两个标签名字是 Linus 的调侃。注释（<code>kernel/sched.c:208-209</code>）写着：<em>"The 'confuse_gcc' goto is used only to get better assembly code.. Djikstra probably hates me."</em>——用 <code>goto</code> 跳出循环能少一条跳转指令。</p>
+
+  <h2>四、switch_to：一条 ljmp 就是一次上下文切换</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/sched.h:357-371</span><span>C + 内联汇编</span></div>
+<pre>#define switch_to(tsk) \
+__asm__("cmpl %%ecx,_current\n\t" \
+	"je 1f\n\t" \
+	"cli\n\t" \
+	"xchgl %%ecx,_current\n\t" \
+	"<span class="n">ljmp %0</span>\n\t" \
+	"sti\n\t" \
+	"cmpl %%ecx,_last_task_used_math\n\t" \
+	"jne 1f\n\t" \
+	"clts\n" \
+	"1:" \
+	: /* no output */ \
+	:"m" (*(((char *)&amp;tsk-&gt;tss.tr)-4)), \
+	 "c" (tsk) \
+	:"cx")</pre>
+  </div>
+
+  <p>拆开看六步：</p>
+
+  <p>① <code>cmpl %%ecx,_current / je 1f</code>：如果选出来的就是自己，什么都不干。<br>
+  ② <code>cli</code>：关中断，切换过程中不能被打断。<br>
+  ③ <code>xchgl %%ecx,_current</code>：原子地把全局 <code>current</code> 换成新进程，同时把旧进程指针换到 <code>ecx</code>。<br>
+  ④ <code>ljmp %0</code>：<strong>跳到 TSS 描述符。</strong>CPU 一看到目标是个 TSS 段，就执行硬件任务切换。<br>
+  ⑤ <code>sti</code>：新进程从这一行"醒来"。<br>
+  ⑥ <code>clts</code>：如果切进来的进程上次用过 FPU，清掉 CR0 的 TS 位，避免它一执行 FPU 指令就触发异常。</p>
+
+  <p>第 ④ 步是最神奇的地方。<code>%0</code> 是 <code>*(((char *)&amp;tsk-&gt;tss.tr)-4)</code>——等一下，<strong>为什么是 <code>tss.tr</code> 减 4 再解引用？</strong></p>
+
+  <div class="note">
+    <b>这是个 trick，值得停下来想。</b><code>tss_struct</code> 的最后一个字段是 <code>unsigned long tr;</code>（<code>include/linux/sched.h:162</code>），它<b>不是</b> TSS 硬件的真实字段，而是 Linux 自己塞在结构体尾部、专门用来存"这个进程的 TSS 选择子"的地方——<code>kernel/fork.c:170</code> 里那句 <code>p-&gt;tss.tr = _TSS(nr);</code> 就是往这里写的。<br><br>
+    <code>ljmp</code> 的操作数需要的是一个<b>远指针</b>：偏移 + 选择子。而硬件任务切换<strong>只关心选择子，完全忽略偏移</strong>。所以代码故意把地址往前挪 4 个字节（<code>-4</code>），让 <code>tr</code> 里的选择子正好落在远指针的"选择子"那一半，前面那几个字节的垃圾数据充当被忽略的偏移。<br><br>
+    <strong>一句话：这个 <code>-4</code> 是把 <code>tr</code> 字段对齐到远指针的选择子位置上。</strong>看不懂也不用慌——这是整门课里最"编译器魔法"的一处，知道结论就够了。
+  </div>
+
+  <p>硬件任务切换会做什么？把当前 EAX/EBX/…/EIP/ESP/CR3/LDT 全部存回<strong>旧</strong> TSS，再从<strong>新</strong> TSS 全部装回来。整个过程 CPU 内部完成，1.0 一行代码都没写。</p>
+
+  <div class="warn">
+    <b>为什么这个设计后来被废弃：</b>硬件切换大约要 100–300 个时钟周期，而且每次都要写内存（旧 TSS）。软件切换只需要保存几个 callee-saved 寄存器，还能复用 cache。所以在 Pentium 上硬件切换反而更慢，Linus 在 2.2 里就换掉了。
+  </div>
+
+  <h2>五、时间片从哪来：时钟中断</h2>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sched.c:682-685</span><span>C</span></div>
+<pre>	if (current == task[0] || (--current-&gt;counter)&lt;=0) {
+		current-&gt;counter=0;
+		need_resched = 1;
+	}
+}</pre>
+  </div>
+
+  <p>每个时钟 tick（1.0 的 <code>HZ</code> 是 100，即 10ms），<code>do_timer</code> 就把当前进程的 <code>counter</code> 减 1。减到 0 就置 <code>need_resched = 1</code>。</p>
+
+  <p>然后等时钟中断返回时，<code>ret_from_sys_call</code>（<code>kernel/sys_call.S:212-213</code>）检查到这个标志，就跳去 <code>reschedule</code>：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/sys_call.S:158-160</span><span>asm</span></div>
+<pre>reschedule:
+	pushl $ret_from_sys_call
+	jmp _schedule</pre>
+  </div>
+
+  <p>把返回地址压成 <code>ret_from_sys_call</code>，然后 <code>jmp</code> 到 <code>schedule</code>。<code>schedule</code> 里的 <code>switch_to</code> 会把执行流换走；等这个进程以后再被选中时，<code>switch_to</code> 的 <code>sti</code> 后面会 <code>ret</code> 回 <code>ret_from_sys_call</code>，继续检查信号，最后 <code>iret</code> 回用户态。</p>
+
+  <p><strong>所以"挂起"和"恢复"都不是一段代码，而是一次跳转的两端。</strong>这是理解进程切换最重要的心理模型。</p>
+
+  <p>另外注意 <code>current == task[0]</code> 那个短路条件：<strong>0 号进程的 counter 永远不会被减</strong>。因为它是 idle 进程，只要它还在跑就意味着没人可跑，减它没有意义——而且一旦它的 counter 归零，整个系统就会陷在"不停重新发牌"的死循环里。</p>
+
+  <h2>六、fork()：复制一个自己</h2>
+
+  <div class="code">
+    <div class="cap"><span>kernel/fork.c:124-147</span><span>C</span></div>
+<pre>asmlinkage int sys_fork(struct pt_regs regs)
+{
+	struct pt_regs * childregs;
+	struct task_struct *p;
+	...
+	if(!(p = (struct task_struct*)__get_free_page(GFP_KERNEL)))
+		goto bad_fork;
+	nr = find_empty_process();
+	if (nr &lt; 0)
+		goto bad_fork_free;
+	task[nr] = p;
+	<span class="n">*p = *current;</span>		<span class="c">/* ← 整块复制，一个字段一个字段都不用管 */</span>
+	p-&gt;did_exec = 0;
+	p-&gt;kernel_stack_page = 0;
+	p-&gt;state = TASK_UNINTERRUPTIBLE;
+	...</pre>
+  </div>
+
+  <p><code>*p = *current</code> 这一行把父进程的整个 <code>task_struct</code>（包括 TSS！）拷了一份。这比手写五十个字段赋值优雅太多，代价是要逐字段修正不该继承的东西。</p>
+
+  <p>接下来最关键的三行（<code>kernel/fork.c:171-175</code>）：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/fork.c:169-175</span><span>C</span></div>
+<pre>	p-&gt;tss.esp0 = p-&gt;kernel_stack_page + PAGE_SIZE;
+	p-&gt;tss.tr = _TSS(nr);
+	childregs = ((struct pt_regs *) (p-&gt;kernel_stack_page + PAGE_SIZE)) - 1;
+	p-&gt;tss.esp = (unsigned long) childregs;
+	p-&gt;tss.eip = (unsigned long) <span class="n">ret_from_sys_call</span>;
+	*childregs = regs;
+	childregs-&gt;eax = <span class="n">0</span>;</pre>
+  </div>
+
+  <p>四步，构成了 fork 的全部魔法：</p>
+
+  <p><strong>① 给新进程一个新栈。</strong><code>__get_free_page</code> 拿一页，栈顶在 <code>+PAGE_SIZE</code>。<code>esp0</code> 是"进内核时 CPU 自动切到的栈指针"（因为用户态和内核态用不同栈）。</p>
+
+  <p><strong>② 在新的内核栈顶上伪造一个中断返回帧。</strong><code>childregs</code> 指向栈顶往下减去一个 <code>pt_regs</code> 的位置。</p>
+
+  <p><strong>③ 把父进程当时的寄存器原样抄进去。</strong><code>*childregs = regs</code>——注意 <code>regs</code> 是 <code>sys_fork</code> 的<strong>参数</strong>，它是从父进程栈上传进来的寄存器快照。</p>
+
+  <p><strong>④ 把 eax 改成 0。</strong>这就是 <code>fork()</code> 返回两次的原理：父进程正常 <code>ret</code>，返回值是子进程 pid（<code>fork.c:224</code>）；子进程被调度时，CPU 从 <code>tss.eip</code> 恢复执行，也就是从 <code>ret_from_sys_call</code> 开始，一路 <code>iret</code> 回用户态，而 <code>eax</code> 是 0。</p>
+
+  <div class="note">
+    <b>这就是为什么子进程"从 fork 返回"——它从来没调用过 fork。</b>它只是继承了父进程的寄存器现场，包括那个"正要从中断返回"的状态。用户态看到的是 <code>fork()</code> 返回了 0。
+  </div>
+
+  <p>还有一个细节值得记住：<code>kernel/fork.c:222</code></p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/fork.c:222-224</span><span>C</span></div>
+<pre>	p-&gt;counter = current-&gt;counter &gt;&gt; 1;
+	p-&gt;state = TASK_RUNNING;	<span class="c">/* do this last, just in case */</span>
+	return p-&gt;pid;</pre>
+  </div>
+
+  <p><strong>子进程只拿父进程剩余时间片的一半。</strong>否则一个进程 fork 一百次就能瞬间吃掉整个 CPU。而 <code>state = TASK_RUNNING</code> 必须放在最后——在它之前，任何中断都可能让调度器看到这个"半成品"进程。</p>
+
+  <h2>七、exit() 与 wait()：僵尸是怎么来的</h2>
+
+  <p><code>do_exit</code>（<code>kernel/exit.c</code>）的结尾三行：</p>
+
+  <div class="code">
+    <div class="cap"><span>kernel/exit.c:398-418</span><span>C</span></div>
+<pre>	current-&gt;state = <span class="n">TASK_ZOMBIE</span>;
+	current-&gt;exit_code = code;
+	current-&gt;rss = 0;
+	...
+	/* Let father know we died */
+	notify_parent(current);</pre>
+  </div>
+
+  <p>进程退出了，但 <code>task_struct</code> 故意不释放——因为要把 <code>exit_code</code> 交给父进程。这个"尸体"就是僵尸进程。</p>
+
+  <p>父进程 <code>wait()</code> 的时候，<code>sys_waitpid</code>（<code>kernel/exit.c:575</code>）扫到 <code>state == TASK_ZOMBIE</code> 的子进程，取走 <code>exit_code</code>，然后调 <code>release(p)</code>（<code>kernel/exit.c:78</code>）把那一页内存还回去。</p>
+
+  <p>如果父进程先死了呢？<code>kernel/exit.c:428-435</code> 那个 <code>while</code> 循环会把孤儿子进程的 <code>p_pptr</code> 改成 <code>task[1]</code>，也就是 <strong>init 进程收养所有孤儿</strong>。这就是为什么孤儿进程不会变成僵尸——<code>init</code> 会一直 <code>wait()</code>。</p>
+
+  <h2>八、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">跟踪一次时间片耗尽</span></div>
+    <p>假设系统里有三个 CPU 密集型进程 A、B、C，<code>priority</code> 都是 15，<code>counter</code> 初始都是 15。<br>
+    写出前 60 个 tick 里 <code>schedule()</code> 每次选了谁、<code>counter</code> 怎么变。注意 <code>if(!c)</code> 的重新发牌时机，以及 <code>counter = counter/2 + priority</code> 会让第二轮的时间片变长。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">验证 fork 的 eax=0</span></div>
+    <p>对照 <code>kernel/fork.c:171-175</code> 和 <code>kernel/sys_call.S:197-226</code>，说明为什么子进程第一次被调度时 <code>eax</code> 一定是 0，而不是父进程的返回值。如果删掉 <code>childregs-&gt;eax = 0;</code> 这一行，会发生什么？</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">算一下 128 个进程够不够</span></div>
+    <p><code>NR_TASKS = 128</code>，但 <code>MAX_TASKS_PER_USER</code> 和 <code>MIN_TASKS_LEFT_FOR_ROOT</code> 在 <code>kernel/fork.c:63-66</code> 又做了限制。找出这两个常量的值，算出普通用户最多能 fork 多少个进程，以及为什么 root 要留余量。</p>
+  </div>
+
+  <h2>九、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li><code>switch_to</code> 里的 <code>ljmp %0</code> 到底跳到了什么？为什么操作数是 <code>&amp;tsk-&gt;tss.tr - 4</code> 这么奇怪的东西？</li>
+      <li><code>schedule()</code> 里 <code>if (!c)</code> 时为什么要 <code>counter = (counter&gt;&gt;1) + priority</code>，而不是直接 <code>counter = priority</code>？</li>
+      <li>为什么 <code>do_timer</code> 里要专门判断 <code>current == task[0]</code>，不给 0 号进程减 <code>counter</code>？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>第 6 课讲<strong>内存管理</strong>。你会看到 <code>mm/memory.c:886</code> 的 <code>do_page_fault</code>——上节课 <code>trap_init</code> 装的 14 号门终于有人接了。</p>
+    <p>重点看两件事：<code>do_no_page</code> 怎么在缺页时"凭空变出一页"，以及 <code>do_wp_page</code> 怎么实现写时复制（COW）——这是 fork 能便宜的全部原因。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson04.html">← 第 4 课 · 中断与异常</a>
+    <a href="lesson06.html">第 6 课 · 内存管理 →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

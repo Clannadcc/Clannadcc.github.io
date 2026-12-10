@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 2 课 · 启动（上）· 从 BIOS 到保护模式 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:20%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  .nav span.l{color:#c9ced5}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 2 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a class="on" href="#"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 02 / 10</div>
+  <h1>启动（上）· 从 BIOS 到保护模式</h1>
+  <div class="meta">预计 <b>45 分钟</b> ｜ 难度 <b>★★☆</b> ｜ <b>boot/bootsect.S</b> 450 行 + <b>boot/setup.S</b> 869 行</div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>把"按下电源到 <code>jmpi 0x1000</code>"这段路走通。走完之后你应该能闭着眼睛说出：内存里 0x0000、0x1000、0x7C00、0x90000、0x90200、0x10000 这六个地址分别在什么时候被谁占用了。</p>
+  </div>
+
+  <h2>一、先想明白三件事</h2>
+
+  <p>上节课我们说 BIOS 只读 512 字节。但这里有个更麻烦的事：<strong>这 512 字节还得被搬到别的地方去。</strong></p>
+
+  <p>为什么？因为 BIOS 把引导扇区放在 <code>0x7C00</code>，而 <code>0x7C00</code> 往上到 <code>0x80000</code> 这段区域，正好是<em>内核要住的地方</em>。如果引导扇区赖在 0x7C00 不走，等会儿往 0x10000 装 system 的时候就会把自己踩了。</p>
+
+  <div class="note">
+    <b>补一个容易搞混的点：</b>BIOS 为什么选 0x7C00？因为这刚好让 512 字节不越过 32KB 边界（0x8000），并且给下面 0x0500–0x7BFF 留出了 DOS 的可用空间。这个数字没有技术必然性，是 IBM PC 的历史包袱。
+  </div>
+
+  <p>所以 <code>bootsect.S</code> 干的活，本质上是<strong>搬家公司的三段式</strong>：</p>
+
+  <table>
+    <tr><th>段</th><th>干什么</th><th>代码位置</th></tr>
+    <tr><td>1</td><td>先把自己从 0x7C00 挪到 0x90000（腾地方）</td><td><code>bootsect.S:59-69</code></td></tr>
+    <tr><td>2</td><td>把 setup（4 扇区）装到 0x90200，紧跟着自己</td><td><code>bootsect.S:136-154</code></td></tr>
+    <tr><td>3</td><td>把 system（压缩内核）装到 0x10000，然后跳到 setup</td><td><code>bootsect.S:255-301</code>、<code>:243</code></td></tr>
+  </table>
+
+  <h2>二、bootsect.S 逐行读</h2>
+
+  <h3>2.1 第一件事：自我搬迁</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/bootsect.S:59-69</span><span>asm</span></div>
+<pre>	mov	ax,#BOOTSEG      <span class="c">! BOOTSEG = 0x07C0</span>
+	mov	ds,ax            <span class="c">! 源段 = 0x07C0 → 物理 0x7C00</span>
+	mov	ax,#INITSEG      <span class="c">! INITSEG = 0x9000</span>
+	mov	es,ax            <span class="c">! 目标段 = 0x9000 → 物理 0x90000</span>
+	mov	cx,#256          <span class="c">! 256 个字 = 512 字节</span>
+	sub	si,si
+	sub	di,di
+	cld
+	rep
+	movsw
+	jmpi	go,INITSEG</pre>
+  </div>
+
+  <p>这段没有任何玄机，就是 <code>ds:si → es:di</code> 搬 256 个字。但有两个细节值得停一下：</p>
+
+  <p><strong>第一个：<code>jmpi go,INITSEG</code> 是必须的。</strong><code>jmpi</code> 是"远跳转"，会同时改 CS 和 IP。因为后面 <code>go:</code> 标签处的代码是按"当前段 = 0x9000"来算偏移的，如果只跳 IP 不改 CS，程序还会从 0x7C00 那段取指令——而那段已经要被覆盖了。</p>
+
+  <p><strong>第二个：<code>mov ax,#BOOTSEG</code> 里的 <code>#</code> 是立即数前缀。</strong>这是 <code>as86</code> 的语法，和 GNU as 的 <code>$</code> 不一样。你在 1.0 的 <code>boot/</code> 里看到 <code>#0x7C0</code> 表示常量，看到裸的 <code>0x7C0</code> 表示内存地址。</p>
+
+  <h3>2.2 搬过去之后干嘛：设栈 + 修补软驱参数表</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/bootsect.S:71-85</span><span>asm</span></div>
+<pre>go:	mov	ax,cs		
+	mov	dx,#0x4000-12	<span class="c">! 栈顶 = 0x9000:0x3FF4</span>
+	mov	ds,ax
+	mov	es,ax
+	mov	ss,ax		<span class="c">! put stack at INITSEG:0x4000-12.</span>
+	mov	sp,dx</pre>
+  </div>
+
+  <p>四个段寄存器 <code>ds/es/ss/cs</code> 全部指向 0x9000，栈顶放在 <code>0x9000:0x3FF4</code>（物理 0x93FF4）。<strong>为什么是 0x4000-12？</strong>注释里写得很清楚：0x4000 是"足够装下 bootsect + setup + 栈"的一个随便选的大数，减 12 是因为紧接着要拷 12 字节的软驱参数表到栈顶正下方，不能重叠。</p>
+
+  <p>接下来 <code>bootsect.S:103-123</code> 干了件很脏的事：把 BIOS 的软驱参数表复制到 RAM 里，然后把"每磁道扇区数"从默认值改成 18。</p>
+
+  <div class="warn">
+    <b>为什么必须改：</b>很多 BIOS 的参数表只允许一次读 7 个扇区，而读内核时想整磁道读（快得多）。注释原话：<em>"High doesn't hurt. Low does."</em> —— 把数字改大不会出事，改小才会。
+  </div>
+
+  <h3>2.3 装 setup：4 个扇区，失败了就死循环重试</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/bootsect.S:136-154</span><span>asm</span></div>
+<pre>load_setup:
+	xor	dx, dx		<span class="c">! drive 0, head 0</span>
+	mov	cx,#0x0002	<span class="c">! sector 2, track 0</span>
+	mov	bx,#0x0200	<span class="c">! 目标偏移 512（紧跟自己后面）</span>
+	mov	ax,#0x0200+SETUPSECS	<span class="c">! AH=02 读, AL=4 个扇区</span>
+	int	0x13
+	jnc	ok_load_setup
+	push	ax		<span class="c">! 失败：打印错误码</span>
+	call	print_nl
+	mov	bp, sp
+	call	print_hex
+	pop	ax	
+	xor	dl, dl		<span class="c">! 复位软驱控制器</span>
+	xor	ah, ah
+	int	0x13
+	jmp	load_setup	<span class="c">! 无脑重试</span></pre>
+  </div>
+
+  <p>注意 <code>mov ax,#0x0200+SETUPSECS</code>：<code>0x0200</code> 的高字节是 <code>AH=0x02</code>（读扇区），低字节是 <code>AL=4</code>（读 4 个扇区）。一个 <code>mov</code> 同时设了两个参数，这种"打包"写法在 16 位汇编里到处都是。</p>
+
+  <p><code>SETUPSECS = 4</code> 定义在 <code>bootsect.S:34</code>，所以 setup 固定占 4×512 = 2048 字节。这就是上节课表格里"2048 字节"的来源。</p>
+
+  <div class="note">
+    <b>读失败的处理很有意思：</b>没有重试次数上限，<code>jmp load_setup</code> 就是死循环。作者原话（<code>bootsect.S:28-30</code>）："continuos read errors will result in a unbreakable loop. Reboot by hand." 那个年代的程序员就是这么直接。
+  </div>
+
+  <h3>2.4 装 system：最难的一段，不能跨 64KB 边界</h3>
+
+  <p>读 system 的代码在 <code>read_it</code>（<code>bootsect.S:255-301</code>）。核心难点一句话：<strong>实模式的段寄存器 + 偏移只能寻址 64KB，所以每读完 64KB 就必须换一个段。</strong></p>
+
+  <div class="code">
+    <div class="cap"><span>boot/bootsect.S:255-265</span><span>asm</span></div>
+<pre>read_it:
+	mov ax,es
+	test ax,#0x0fff
+die:	jne die			<span class="c">! es 必须对齐到 64KB 边界，否则卡死</span>
+	xor bx,bx		<span class="c">! bx = 段内偏移，从 0 开始</span>
+rp_read:
+	mov ax,es
+	sub ax,#SYSSEG
+	cmp ax,syssize		<span class="c">! 读够了吗？</span>
+	jbe ok1_read
+	ret</pre>
+  </div>
+
+  <p><code>test ax,#0x0fff</code> 是在检查 ES 的低 12 位是否为 0，也就是<strong>段地址是否正好落在 64KB 边界上</strong>。如果不是，<code>die</code> 标号处 <code>jne die</code> 会永远跳回自己——挂死。这行代码就是一道断言，只是用死循环实现的。</p>
+
+  <p>后面 <code>ok3_read</code> 到 <code>rp_read</code> 那段（<code>:292-301</code>）就是换段逻辑：</p>
+
+  <div class="code">
+    <div class="cap"><span>boot/bootsect.S:294-301</span><span>asm</span></div>
+<pre>	shl cx,#9		<span class="c">! 扇区数 × 512 = 字节数</span>
+	add bx,cx
+	jnc rp_read		<span class="c">! 没溢出，继续在同一段里读</span>
+	mov ax,es
+	add ah,#0x10		<span class="c">! 段地址 + 0x1000 = 物理地址 + 64KB</span>
+	mov es,ax
+	xor bx,bx		<span class="c">! 偏移归零</span>
+	jmp rp_read</pre>
+  </div>
+
+  <p><code>add ah,#0x10</code> 这一句是整段最精妙的地方。段寄存器左移 4 位才是物理地址，所以<strong>段地址加 0x1000 等于物理地址加 0x10000（64KB）</strong>。加在 <code>AH</code> 上而不是 <code>AX</code> 上，是因为 <code>AH</code> 正好是段值的高 8 位，<code>AH += 0x10</code> 等价于段值 <code>+= 0x1000</code>。</p>
+
+  <h3>2.5 最后 512 字节的秘密</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/bootsect.S:436-450</span><span>asm</span></div>
+<pre>.org 498
+root_flags:
+	.word CONFIG_ROOT_RDONLY
+syssize:
+	.word SYSSIZE
+swap_dev:
+	.word SWAP_DEV
+ram_size:
+	.word RAMDISK
+vid_mode:
+	.word SVGA_MODE
+root_dev:
+	.word ROOT_DEV
+boot_flag:
+	.word 0xAA55</pre>
+  </div>
+
+  <p><code>.org 498</code> 的意思是"把下面这些数据强制放到文件偏移 498 处"。498 + 6×2 = 510，再加最后的 2 字节 <code>0xAA55</code>，正好 512。</p>
+
+  <p>这 12 个字节是<strong>bootsect 和 setup 之间的通信信箱</strong>。上节课讲过，<code>tools/build.c:141-149</code> 会在拼装时把 <code>root_dev</code> 写进去（<code>buf[508]</code>、<code>buf[509]</code>）。而 setup 和内核会从 <code>0x90000+498</code> 把这些值读回来。</p>
+
+  <div class="note">
+    <b>串起来的证据：</b><code>setup.S:55</code> 的 <code>mov [2],ax</code> 写的就是 <code>INITSEG:0x0002</code>，而 <code>init/main.c:109</code> 的 <code>#define EXT_MEM_K (*(unsigned short *) (PARAM+2))</code> 读的正是同一处。三个文件靠这个偏移量咬合在一起。
+  </div>
+
+  <h2>三、setup.S：真正切模式的地方</h2>
+
+  <h3>3.1 先从 BIOS 嘴里掏出所有参数</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/setup.S:48-55</span><span>asm</span></div>
+<pre>	mov	ax,#INITSEG	<span class="c">! this is done in bootsect already, but...</span>
+	mov	ds,ax
+	mov	ah,#0x88        <span class="c">! BIOS: 取扩展内存大小（KB）</span>
+	int	0x15
+	mov	[2],ax          <span class="c">! 存到 0x90000+2</span></pre>
+  </div>
+
+  <p>趁还在实模式、BIOS 中断还能用，setup 把能问的全问了一遍，答案按固定偏移堆在 <code>0x90000</code> 开始的那 2KB 里。<code>boot/setup.S</code> 开头注释（<code>:8-12</code>）说得很明白：</p>
+
+  <blockquote style="border-left:3px solid #ddd;padding-left:14px;color:#8b929c;font-size:13.5px;margin:14px 0">
+    "This code asks the bios for memory/disk/other parameters, and puts them in a 'safe' place: 0x90000-0x901FF, ie where the boot-block used to be."
+  </blockquote>
+
+  <table>
+    <tr><th>偏移</th><th>内容</th><th>写入处</th><th>后来谁读</th></tr>
+    <tr><td>0x00</td><td>光标位置</td><td><code>setup.S:85</code></td><td>console 初始化</td></tr>
+    <tr><td>0x02</td><td>扩展内存 KB 数</td><td><code>setup.S:55</code></td><td><code>main.c:109</code> <code>EXT_MEM_K</code></td></tr>
+    <tr><td>0x04–0x06</td><td>显卡页 / 显示模式</td><td><code>setup.S:91-92</code></td><td><code>main.c:111</code> <code>SCREEN_INFO</code></td></tr>
+    <tr><td>0x80 / 0x90</td><td>hd0 / hd1 硬盘参数</td><td><code>setup.S:98-118</code></td><td><code>main.c:110</code> <code>DRIVE_INFO</code></td></tr>
+    <tr><td>0x1F2</td><td>根分区只读标志</td><td>build 写入</td><td><code>main.c:112</code></td></tr>
+    <tr><td>0x1FC</td><td>根设备号</td><td>build 写入</td><td><code>main.c:114</code></td></tr>
+    <tr><td>0x1FF</td><td>有无 PS/2 鼠标</td><td><code>setup.S:143-147</code></td><td><code>main.c:115</code></td></tr>
+  </table>
+
+  <h3>3.2 最反直觉的一步：把内核往回搬</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/setup.S:155-172</span><span>asm</span></div>
+<pre>	mov	ax,#0x100	<span class="c">! 目标段 0x1000 → 物理 0x10000</span>
+	mov	bx,#0x1000	<span class="c">! 源段   0x1000 → 物理 0x10000</span>
+	cld
+do_move:
+	mov	es,ax		<span class="c">! destination</span>
+	add	ax,#0x100
+	cmp	ax,#0x9000	<span class="c">! 搬完了吗</span>
+	jz	end_move
+	mov	ds,bx		<span class="c">! source</span>
+	add	bx,#0x100
+	sub	di,di
+	sub	si,si
+	mov 	cx,#0x800	<span class="c">! 每次搬 0x800 字 = 4KB</span>
+	rep
+	movsw
+	jmp	do_move</pre>
+  </div>
+
+  <p>等一下。<code>ax</code> 和 <code>bx</code> 初始都是 <code>0x100</code> 和 <code>0x1000</code>——<strong>这不是原地不动吗？</strong></p>
+
+  <p>关键在于第一次循环就把 <code>ax</code> 加成了 <code>0x200</code>。<code>rep movsw</code> 复制的那 4KB 确实是从 0x10000 搬到 0x10000（等于没搬），但它同时把 <code>ax</code> 推进到了 <code>0x200</code>。第二次循环开始，目标就是 <code>0x2000:0000</code> = 0x20000，源是 <code>0x1100:0000</code> = 0x11000。</p>
+
+  <p>所以这段代码的净效果是：<strong>把 0x10000 开始的整块内容，整体下移到 0x00000 开始的同样大小区域</strong>，每次 4KB，直到目标段到达 0x9000。</p>
+
+  <div class="warn">
+    <b>为什么要往下搬？</b>因为接下来要跳的地址是 <code>0x1000</code>（<code>setup.S:253</code>），而解压器就链接在 0x1000。如果不搬，解压器在 0x11000，跳过去就跳错了。搬完之后，<code>0x1000</code> 处正好是 <code>zBoot/head.S</code> 的 <code>startup_32</code>。
+  </div>
+
+  <h3>3.3 A20 门：一条古老的总线设计遗留</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/setup.S:182-190</span><span>asm</span></div>
+<pre>	call	empty_8042
+	mov	al,#0xD1	<span class="c">! 命令：写输出端口</span>
+	out	#0x64,al
+	call	empty_8042
+	mov	al,#0xDF	<span class="c">! 打开 A20</span>
+	out	#0x60,al
+	call	empty_8042</pre>
+  </div>
+
+  <p>1981 年 IBM 设计 PC/AT 时，为了让老程序在 1MB 地址处"回绕"到 0，把第 21 根地址线（A20）用一个小逻辑门锁住了。结果到了 386 时代，想访问 1MB 以上必须先把这个门打开。</p>
+
+  <p>打开的方式是"给键盘控制器发命令"——因为当年 A20 门就挂在 8042 键盘控制器的空闲引脚上。<strong>这个操作在 1994 年是标准做法，在现代主板上早就换成了 <code>0x92</code> 端口的 fast A20</strong>，但 Linux 一直保留这套老代码直到很晚。</p>
+
+  <p>注意三次 <code>call empty_8042</code>：每次往 8042 写命令前都要等它的输入缓冲区空出来。8042 是个极慢的芯片，不等就会丢命令。</p>
+
+  <h3>3.4 把中断号重排到 0x20</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/setup.S:208-234</span><span>asm</span></div>
+<pre>	mov	al,#0x11	<span class="c">! 8259 初始化序列</span>
+	out	#0x20,al
+	call	delay
+	out	#0xA0,al
+	call	delay
+	mov	al,#0x20	<span class="c">! 主片中断从 0x20 开始</span>
+	out	#0x21,al
+	call	delay
+	mov	al,#0x28	<span class="c">! 从片中断从 0x28 开始</span>
+	out	#0xA1,al
+	...
+	mov	al,#0xFF	<span class="c">! 先全部屏蔽</span>
+	out	#0xA1,al
+	call	delay
+	mov	al,#0xFB	<span class="c">! 只留 irq2（级联线）</span>
+	out	#0x21,al</pre>
+  </div>
+
+  <p>BIOS 把硬件中断放在 <code>0x08–0x0F</code>，但这几个号被 CPU 自己的异常占用了（比如 0x0D 是通用保护错，0x0E 是缺页）。不改就是冲突。</p>
+
+  <p>所以 setup 把 8259A 可编程中断控制器重新初始化，把硬件中断整体推到 <code>0x20–0x2F</code>。<strong>这就是为什么 1.0 里 <code>kernel/irq.c:238</code> 写的是 <code>set_intr_gate(0x20+irq, ...)</code></strong>——那个 0x20 的偏移，根源在这里。</p>
+
+  <p>最后把中断全屏蔽、只留 irq2（从片的级联线）。真正开中断要等到内核里 <code>sti()</code>。</p>
+
+  <h3>3.5 GDT：三个描述符撑起 8MB 平坦内存</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/setup.S:778-799</span><span>asm</span></div>
+<pre>gdt:
+	.word	0,0,0,0		<span class="c">! 0x00 dummy（CPU 规定第 0 项必须为空）</span>
+	.word	0,0,0,0		<span class="c">! 0x08 unused</span>
+	.word	0x07FF		<span class="c">! 0x10 代码段：limit=2047</span>
+	.word	0x0000		<span class="c">!      base=0</span>
+	.word	0x9A00		<span class="c">!      可读可执行</span>
+	.word	0x00C0		<span class="c">!      粒度 4096 → 2048*4096 = 8MB</span>
+	.word	0x07FF		<span class="c">! 0x18 数据段：limit=2047</span>
+	.word	0x0000
+	.word	0x9200		<span class="c">!      可读可写</span>
+	.word	0x00C0
+
+gdt_48:
+	.word	0x800		<span class="c">! GDT 界限 = 2048</span>
+	.word	512+gdt,0x9	<span class="c">! GDT 基址 = 0x9xxxx</span></pre>
+  </div>
+
+  <p>这就是"保护模式"名字的由来：有了 GDT，段寄存器里放的不再是物理段地址，而是<strong>指向 GDT 表的索引</strong>。<code>0x10</code> 已经不是一个地址，而是"第 2 项，特权级 0"这个含义。</p>
+
+  <p><code>0x07FF</code> 是 limit 的低 16 位。<code>0x00C0</code> 的高 4 位是标志位，其中 <code>G=1</code> 表示粒度为 4KB。所以真实 limit = 0x7FF × 4096 + 4095 ≈ 8MB。</p>
+
+  <p><code>gdt_48</code> 的第二行 <code>.word 512+gdt,0x9</code> 很妙：<code>gdt</code> 是链接时的偏移量，<code>512</code> 是 setup 在段内的起始偏移（0x200），<code>0x9</code> 是段基址 0x9000 的低字节。<strong>拼起来就是物理地址 <code>0x9000*16 + 512 + gdt</code></strong>。</p>
+
+  <h3>3.6 最后两条指令</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/setup.S:249-253</span><span>asm</span></div>
+<pre>	mov	ax,#0x0001	<span class="c">! protected mode (PE) bit</span>
+	lmsw	ax		<span class="c">! This is it!</span>
+	jmp	flush_instr
+flush_instr:
+	jmpi	0x1000,KERNEL_CS	<span class="c">! 段 0x10，偏移 0x1000</span></pre>
+  </div>
+
+  <p><code>lmsw</code> 是"load machine status word"，只改 CR0 的低 4 位。把第 0 位设为 1，就从实模式进了保护模式。</p>
+
+  <div class="warn">
+    <b>这条指令之后，你只有一条指令的机会。</b>CPU 已经按保护模式解释了，但 CS 里还残留着实模式的值，所以下一条必须是远跳转（<code>jmpi</code>）。这就是为什么中间插了个 <code>jmp flush_instr</code>——先跳到下一条，清掉预取队列。
+  </div>
+
+  <p><code>KERNEL_CS = 0x10</code> 定义在 <code>include/linux/segment.h:5</code>，正好对上 GDT 的第 2 项。段基址是 0，所以偏移 <code>0x1000</code> 就是物理地址 0x1000。</p>
+
+  <h2>四、内存地图</h2>
+
+  <figure>
+    <svg viewBox="0 0 660 380" width="100%" style="max-width:640px" xmlns="http://www.w3.org/2000/svg">
+      <text x="12" y="16" font-family="monospace" font-size="11" fill="#b45309">bootsect / setup 阶段的内存占用</text>
+
+      <rect x="10" y="28" width="640" height="40" rx="4" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="20" y="46" font-family="monospace" font-size="11" fill="#6b7178">0x00000</text>
+      <text x="90" y="53" font-family="monospace" font-size="11.5" fill="#2f6f4f">← setup 把 zBoot/zSystem 搬到这里（0x1000 = 解压器入口）</text>
+
+      <rect x="10" y="72" width="640" height="40" rx="4" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="20" y="90" font-family="monospace" font-size="11" fill="#6b7178">0x10000</text>
+      <text x="90" y="97" font-family="monospace" font-size="11.5" fill="#2f6f4f">← bootsect 把 system 装在这里（640KB 以内都能直接用）</text>
+
+      <rect x="10" y="116" width="640" height="40" rx="4" fill="#fdf3e7" stroke="#e9cfab"/>
+      <text x="20" y="134" font-family="monospace" font-size="11" fill="#6b7178">0x7C00</text>
+      <text x="90" y="141" font-family="monospace" font-size="11.5" fill="#b45309">← BIOS 把引导扇区丢在这里，bootsect 第一件事就是搬走</text>
+
+      <rect x="10" y="160" width="640" height="44" rx="4" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="20" y="178" font-family="monospace" font-size="11" fill="#6b7178">0x90000</text>
+      <text x="90" y="185" font-family="monospace" font-size="11.5" fill="#1f2328">← bootsect 的新家 + BIOS 参数区（2KB）</text>
+      <text x="90" y="199" font-family="monospace" font-size="10.5" fill="#8b929c">0x90000 光标　0x90002 内存大小　0x90080 硬盘参数</text>
+
+      <rect x="10" y="208" width="640" height="36" rx="4" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="20" y="230" font-family="monospace" font-size="11" fill="#6b7178">0x90200</text>
+      <text x="90" y="231" font-family="monospace" font-size="11.5" fill="#1f2328">← setup（4 扇区 = 2048 字节）</text>
+
+      <rect x="10" y="248" width="640" height="36" rx="4" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="20" y="270" font-family="monospace" font-size="11" fill="#6b7178">0x93FF4</text>
+      <text x="90" y="271" font-family="monospace" font-size="11.5" fill="#1f2328">← 栈顶（0x9000:0x3FF4），栈往低地址长</text>
+
+      <rect x="10" y="288" width="640" height="34" rx="4" fill="#f7f4ef" stroke="#e3ddd2" stroke-dasharray="4 3"/>
+      <text x="20" y="310" font-family="monospace" font-size="11" fill="#6b7178">0xA0000</text>
+      <text x="90" y="310" font-family="monospace" font-size="11.5" fill="#8b929c">← 显卡显存，碰不得（0xB8000 是文本模式缓冲区）</text>
+
+      <rect x="10" y="326" width="640" height="34" rx="4" fill="#f7f4ef" stroke="#e3ddd2" stroke-dasharray="4 3"/>
+      <text x="20" y="348" font-family="monospace" font-size="11" fill="#6b7178">0x100000</text>
+      <text x="90" y="348" font-family="monospace" font-size="11.5" fill="#8b929c">← 1MB，真正的内核稍后解压到这里（下节课）</text>
+    </svg>
+    <figcaption>实模式只能看到 1MB，所以每一步搬迁都在这个框子里腾挪</figcaption>
+  </figure>
+
+  <h2>五、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">数一遍 0xAA55 的位置</span></div>
+    <p>打开 <code>boot/bootsect.S</code>，从 <code>.org 498</code> 开始往下数，算出 <code>boot_flag</code> 那个 <code>.word 0xAA55</code> 落在第几个字节。然后去看 <code>tools/build.c:141</code> 怎么检查它。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">手算 GDT 的 8MB</span></div>
+    <p><code>boot/setup.S:783</code> 的 limit 写成 <code>0x07FF</code>，<code>:786</code> 的标志位是 <code>0x00C0</code>。用 <code>(limit+1) × 粒度</code> 算出实际段大小，验证注释里"8Mb"对不对。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">找一处 over-lapping bug</span></div>
+    <p><code>boot/setup.S:157-172</code> 的搬家循环用 <code>rep movsw</code> 从低地址往高地址方向覆盖写。如果目标地址高于源地址，这种"正向复制"会踩坏还没读的数据。想一想：这里为什么没出事？（提示：看 <code>ax</code> 和 <code>bx</code> 的初始值。）</p>
+  </div>
+
+  <h2>六、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li>bootsect 为什么非要先把自己从 0x7C00 搬到 0x90000，而不是原地不动继续干活？</li>
+      <li><code>bootsect.S:298</code> 的 <code>add ah,#0x10</code> 为什么加在 <code>AH</code> 上而不是 <code>AX</code> 上？加 0x10 相当于物理地址加了多少？</li>
+      <li>setup 切到保护模式后，为什么下一条指令必须是 <code>jmpi</code> 远跳转？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>第 3 课接着 <code>jmpi 0x1000</code> 往下走：解压器怎么把那团 gzip 数据摊开成 1MB 处的内核，<code>boot/head.S</code> 怎么建页表开启分页，最后 <code>init/main.c</code> 的 <code>start_kernel()</code> 按什么顺序把 20 多个子系统一个个叫醒。</p>
+    <p>那节课你会看到一个非常关键的地址：<code>0xC0000000</code>——Linux 的 3GB/1GB 分割从这里开始。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson01.html">← 第 1 课 · 仓库全景与构建</a>
+    <a href="lesson03.html">第 3 课 · 启动（下）到 main →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

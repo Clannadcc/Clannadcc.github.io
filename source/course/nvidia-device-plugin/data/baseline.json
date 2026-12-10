@@ -1,0 +1,10 @@
+{
+ "repo": "https://github.com/NVIDIA/k8s-device-plugin",
+ "commit": "df9a2c9002ab4342e0a192f01ba58843df973d90",
+ "commit_short": "df9a2c9",
+ "commit_date": "2026-12-03",
+ "describe": "v0.20.0-134-gdf9a2c9",
+ "go_files": 93,
+ "go_lines": 12952,
+ "test_files": 32
+}

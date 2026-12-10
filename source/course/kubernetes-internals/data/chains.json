@@ -1,0 +1,53 @@
+{
+  "_note": "由人工逐文件核对生成的调用链结构，行号均经 grep/sed 实测。供站点主流程动画与自检清单引用。",
+  "writePath": [
+    {"id": "kubectl", "title": "kubectl 构造请求", "loc": "cmd/kubectl/kubectl.go:31 main → :39 NewDefaultKubectlCommand", "in": "用户敲 apply -f pod.yaml", "out": "HTTP POST /api/v1/namespaces/demo/pods，Content-Type: application/json", "why": "kubectl 是无状态客户端，不做任何本地校验决策，只把 YAML 变成一次 REST 调用"},
+    {"id": "chain", "title": "14 层过滤器链", "loc": "staging/src/k8s.io/apiserver/pkg/server/config.go:1078 DefaultBuildHandlerChain", "in": "TCP 连接 + HTTP 请求", "out": "带 user.Info 与 RequestInfo 的 context", "why": "把认证/鉴权/限流/审计切成可组合的 http.Handler，每层只关心一件事"},
+    {"id": "authn", "title": "认证 + 鉴权", "loc": "config.go:1140 WithAuthentication / :1092 WithAuthorization", "in": "Authorization: Bearer <token>", "out": "user.Info；失败走 401 分支 failedHandler", "why": "认证在前、鉴权在后：先知道你是谁，再判断你能不能"},
+    {"id": "apf", "title": "APF 排队", "loc": "config.go:1101 WithPriorityAndFairness；max-inflight 是它的互斥兜底分支", "in": "已鉴权请求", "out": "拿到一个 seat 后继续，或 429", "why": "按 FlowSchema 分优先级排队，避免一个坏客户端打爆整个 API"},
+    {"id": "handler", "title": "createHandler", "loc": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go:53", "in": "HTTP body 解码成 runtime.Object", "out": "调用 rest.Creater", "why": "handler 只管 HTTP 语义（解码、dry-run 重放、响应编码），业务规则在 registry"},
+    {"id": "admission", "title": "变更型准入", "loc": "create.go:203 mutatingAdmission.Admit", "in": "未填默认值的对象", "out": "补好 default/ownerReferences 的对象", "why": "准入是唯一能改对象的地方，且必须幂等"},
+    {"id": "registry", "title": "registry.Store.create", "loc": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go:564 Create → :591 create", "in": "准入后的对象", "out": "带 resourceVersion 的已持久化对象", "why": "这一层负责『通用 CRUD 语义』：命名、TTL、校验、错误翻译"},
+    {"id": "before", "title": "策略校验", "loc": "store.go:619 rest.BeforeCreate → :623 createValidation", "in": "对象", "out": "校验通过或 422", "why": "BeforeCreate 管元数据与策略，createValidation 管字段合法性（validation.go）"},
+    {"id": "storage", "title": "DryRunnableStorage", "loc": "registry/dryrun.go:39", "in": "dryRun 标志", "out": "dry-run 走 Get，真写走 etcd3", "why": "--dry-run=server 也要跑完整准入，只把最后一步写入换成读"},
+    {"id": "etcd", "title": "写入 etcd", "loc": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go:293 Create", "in": "序列化后的 protobuf 字节", "out": "etcd revision", "why": "resourceVersion 就是 etcd 的 ModRevision，K8s 不自己造版本号"},
+    {"id": "cas", "title": "CAS 事务", "loc": "vendor/go.etcd.io/etcd/client/v3/kubernetes/client.go:83", "in": "expectedRevision=0", "out": "ModRevision(key)==0 ? Put : 失败", "why": "「键必须不存在」用比较-交换表达，天然防并发覆盖"},
+    {"id": "cache", "title": "watch 缓存广播", "loc": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go:1246 processEvent → :1254 dispatchEvents", "in": "etcd watch 事件", "out": "推给所有订阅该资源的 watcher", "why": "LIST 读内存、WATCH 读增量，etcd 只承担写与单条 watch"},
+    {"id": "sched-queue", "title": "调度入队", "loc": "pkg/scheduler/eventhandlers.go addPodToSchedulingQueue → backend/queue/scheduling_queue.go", "in": "informer 的 Add 事件", "out": "PriorityQueue 里的一个 podInfo", "why": "调度器不为每个 pod 建 goroutine，靠一个队列 + 一个循环"},
+    {"id": "sched", "title": "调度决策", "loc": "pkg/scheduler/schedule_one.go:68 ScheduleOne → :170 schedulingCycle → pkg/scheduler/algorithm.go:162 SchedulePod", "in": "队列里优先级最高的 pod", "out": "SuggestedHost + 假设已绑定的副本", "why": "过滤是 O(节点数)，所以要抽样；绑定是 IO，所以异步"},
+    {"id": "bind", "title": "异步绑定", "loc": "schedule_one.go:142 go sched.runBindingCycle → :780 bind → :815 finishBinding", "in": "选中节点", "out": "POST /binding 子资源，pod.spec.nodeName 落库", "why": "假设（assume）让下一个 pod 立刻看到资源被占用，不必等绑定写完"},
+    {"id": "kubelet", "title": "kubelet 收到分配", "loc": "pkg/kubelet/kubelet.go:2913 syncLoop → :2988 syncLoopIteration → :2205 SyncPod", "in": "podManager 里出现 nodeName=自己 的 pod", "out": "一次 SyncPod 事务", "why": "单线程 syncLoop + 每 pod 工作队列，保证同一 pod 不被并发 sync"},
+    {"id": "runtime", "title": "落到容器运行时", "loc": "pkg/kubelet/kuberuntime/kuberuntime_manager.go:2365 SyncPod（步骤注释在 :2354）", "in": "期望状态 vs 实际 PodStatus", "out": "sandbox + 容器 running", "why": "每步都可重入：失败就整轮重来，靠幂等而不是回滚"},
+    {"id": "cri", "title": "CRI gRPC", "loc": "staging/src/k8s.io/cri-api/pkg/apis/services.go:72 RunPodSandbox", "in": "PodSandboxConfig", "out": "sandbox ID", "why": "kubelet 不认识 Docker/containerd，只认 CRI 接口"}
+  ],
+  "readPath": [
+    {"id": "list", "title": "LIST", "loc": "cacher.go:1098 GetList", "note": "从 watch cache 内存快照返回，带 resourceVersion"},
+    {"id": "watch", "title": "WATCH", "loc": "cacher.go:798 Watch", "note": "先补历史事件（cache 里有的），再挂到 dispatcher；timeoutSeconds 默认 1800（config.go:479 MinRequestTimeout）"},
+    {"id": "informer", "title": "informer 本地缓存", "loc": "staging/src/k8s.io/client-go/tools/cache/reflector.go ListAndWatch", "note": "Reflector 负责重连与 resourceVersion 续传，DeltaFIFO 负责去重排序"}
+  ],
+  "params": [
+    {"name": "--max-requests-inflight", "default": "400", "loc": "staging/src/k8s.io/apiserver/pkg/server/config.go:476", "note": "仅在关闭 APF 时生效；APF 打开时改用 seat 模型"},
+    {"name": "--max-mutating-requests-inflight", "default": "200", "loc": "config.go:477", "note": "同上"},
+    {"name": "--request-timeout", "default": "60s", "loc": "config.go:478", "note": "非长请求的写超时"},
+    {"name": "--min-request-timeout", "default": "1800", "loc": "config.go:479", "note": "watch 的 timeoutSeconds 下限，客户端不传就按这个"},
+    {"name": "--max-request-body-bytes", "default": "3MiB", "loc": "config.go:499", "note": "注释说明：etcd 建议 1.5MB，json→proto 转码可能翻倍"},
+    {"name": "--watch-cache", "default": "true", "loc": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go:157", "note": "关掉会让每次 LIST 都打到 etcd"},
+    {"name": "SyncFrequency", "default": "1m", "loc": "pkg/kubelet/apis/config/v1beta1/defaults.go:77", "note": "kubelet 定期全量对账"},
+    {"name": "NodeStatusUpdateFrequency", "default": "10s", "loc": "defaults.go:147", "note": "与 nodeMonitorGracePeriod 联动，改小会放大 apiserver 压力"},
+    {"name": "RuntimeRequestTimeout", "default": "2m", "loc": "defaults.go:188", "note": "单次 CRI 调用超时"},
+    {"name": "MaxPods", "default": "110", "loc": "defaults.go:194", "note": "节点可调度 pod 上限，影响调度器 NodeInfo 容量与 CIDR 规划"},
+    {"name": "ContainerRuntimeEndpoint", "default": "unix:///run/containerd/containerd.sock", "loc": "defaults.go:304", "note": "1.38 默认值已是 containerd（dockershim 已删除）"},
+    {"name": "CgroupDriver", "default": "cgroupfs", "loc": "defaults.go:169", "note": "但 kubeadm 装出来的集群会写成 systemd，二者混用是经典故障"},
+    {"name": "PercentageOfNodesToScore", "default": "0（自适应）", "loc": "pkg/scheduler/apis/config/types.go:265", "note": "0 时按 max(50-N/125,5) 算百分比"},
+    {"name": "minFeasibleNodesToFind", "default": "100", "loc": "pkg/scheduler/schedule_one.go:54", "note": "无论百分比多小，至少找这么多可行节点"},
+    {"name": "DefaultEvictionHard.memory.available", "default": "100Mi", "loc": "pkg/kubelet/eviction/defaults_linux.go:23", "note": "硬驱逐第一道闸"},
+    {"name": "system 优先级额度", "default": "30 shares / 64 队列 / handSize 6", "loc": "staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go:170", "note": "APF 默认 FlowSchema 的分层依据"}
+  ],
+  "pitfalls": [
+    {"claim": "Update 冲突是因为 apiserver 加锁", "truth": "没有锁。冲突来自 etcd 事务里 ModRevision 比较失败（etcd3/store.go:545 OptimisticPut 传 origState.Rev）"},
+    {"claim": "watch 是 apiserver 主动轮询 etcd", "truth": "每个资源只有一条 etcd watch，由 Cacher 扇出给 N 个客户端（cacher.go:1246/1254）"},
+    {"claim": "调度器会遍历所有节点打分", "truth": "默认按比例抽样，小集群(<100 节点)才全量（algorithm.go:668 numFeasibleNodesToFind）"},
+    {"claim": "feature gate 关掉后代码被编译掉", "truth": "Go 没有条件编译；关闭只是运行时 Enabled() 返回 false，二进制里代码仍在（pkg/features/kube_features.go:1949）"},
+    {"claim": "pod 一旦调度成功就立刻在节点上跑", "truth": "中间还有 assume → 异步 bind → kubelet watch 到 → CRI 拉起，任一步失败都会重排"}
+  ]
+}

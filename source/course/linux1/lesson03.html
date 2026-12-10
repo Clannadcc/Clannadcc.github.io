@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 3 课 · 启动（下）· 走到 main | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:30%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 3 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a class="on" href="#"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 03 / 10</div>
+  <h1>启动（下）· 走到 main</h1>
+  <div class="meta">预计 <b>50 分钟</b> ｜ 难度 <b>★★★</b> ｜ <b>zBoot/head.S</b> 59 行 + <b>boot/head.S</b> 354 行 + <b>init/main.c</b> 525 行</div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>接上节课的 <code>jmpi 0x1000</code>，一路走到 <code>start_kernel()</code> 的最后一行。这中间有两个 <code>startup_32</code>、两次地址跳跃、一次分页开启——它们是初学内核最容易迷路的地方。</p>
+  </div>
+
+  <h2>一、先看清：有<b>两</b>个 startup_32</h2>
+
+  <p>这是本节最重要的一个认知。1.0 的启动路径上有两个同名的入口：</p>
+
+  <table>
+    <tr><th>文件</th><th>链接地址</th><th>语言</th><th>职责</th></tr>
+    <tr><td><code>zBoot/head.S</code></td><td><code>0x1000</code></td><td>32 位汇编</td><td>解开压缩包，把内核摊到 1MB</td></tr>
+    <tr><td><code>boot/head.S</code></td><td><code>0x100000</code></td><td>32 位汇编</td><td>建页表、开分页、调 <code>start_kernel</code></td></tr>
+  </table>
+
+  <p>上节课 <code>setup.S:253</code> 那条 <code>jmpi 0x1000</code> 跳的是<strong>第一个</strong>。<code>zBoot/Makefile:23</code> 里 <code>-Ttext 1000</code> 把这个链接地址钉死了。</p>
+
+  <figure>
+    <svg viewBox="0 0 660 200" width="100%" style="max-width:640px" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#b45309"/></marker></defs>
+      <rect x="10" y="40" width="120" height="46" rx="7" fill="#f7f4ef" stroke="#e3ddd2"/>
+      <text x="70" y="60" text-anchor="middle" font-family="monospace" font-size="11" fill="#6b7178">setup.S</text>
+      <text x="70" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#b45309">jmpi 0x1000</text>
+
+      <rect x="170" y="40" width="130" height="46" rx="7" fill="#fdf3e7" stroke="#e9cfab"/>
+      <text x="235" y="60" text-anchor="middle" font-family="monospace" font-size="11" fill="#8a6a3f">zBoot/head.S</text>
+      <text x="235" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#8a6a3f">0x1000 解压器</text>
+
+      <rect x="340" y="40" width="140" height="46" rx="7" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="410" y="60" text-anchor="middle" font-family="monospace" font-size="11" fill="#2f6f4f">boot/head.S</text>
+      <text x="410" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#2f6f4f">0x100000 建页表</text>
+
+      <rect x="520" y="40" width="128" height="46" rx="7" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="584" y="60" text-anchor="middle" font-family="monospace" font-size="11" fill="#1f2328">main.c</text>
+      <text x="584" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#4a5058">start_kernel()</text>
+
+      <line x1="130" y1="63" x2="166" y2="63" stroke="#b45309" stroke-width="1.4" marker-end="url(#a)"/>
+      <line x1="300" y1="63" x2="336" y2="63" stroke="#b45309" stroke-width="1.4" marker-end="url(#a)"/>
+      <line x1="480" y1="63" x2="516" y2="63" stroke="#b45309" stroke-width="1.4" marker-end="url(#a)"/>
+
+      <text x="235" y="112" text-anchor="middle" font-family="monospace" font-size="10" fill="#b45309">decompress_kernel()</text>
+      <text x="235" y="127" text-anchor="middle" font-family="monospace" font-size="10" fill="#b45309">ljmp $0x100000</text>
+      <text x="410" y="112" text-anchor="middle" font-family="monospace" font-size="10" fill="#2f6f4f">setup_paging()</text>
+      <text x="410" y="127" text-anchor="middle" font-family="monospace" font-size="10" fill="#2f6f4f">call _start_kernel</text>
+
+      <text x="10" y="170" font-family="monospace" font-size="10.5" fill="#8b929c">两个同名 startup_32，靠链接地址区分身份</text>
+    </svg>
+    <figcaption>启动链路：每个箭头都是一次"跳过去就不回来"</figcaption>
+  </figure>
+
+  <h2>二、第一个 startup_32：解压器（0x1000）</h2>
+
+  <div class="code">
+    <div class="cap"><span>zBoot/head.S:23-36</span><span>asm</span></div>
+<pre><span class="k">startup_32:</span>
+	cld
+	cli			<span class="c">! 关中断</span>
+	movl $(KERNEL_DS),%eax	<span class="c">! 0x18</span>
+	mov %ax,%ds
+	mov %ax,%es
+	mov %ax,%fs
+	mov %ax,%gs
+	lss _stack_start,%esp	<span class="c">! 一次装 SS:ESP</span>
+	xorl %eax,%eax
+1:	incl %eax		<span class="c"># check that A20 really IS enabled</span>
+	movl %eax,0x000000	<span class="c"># loop forever if it isn't</span>
+	cmpl %eax,0x100000
+	je 1b</pre>
+  </div>
+
+  <p>注意这里用的是 <code>KERNEL_DS = 0x18</code>，而上节课 setup 里的 GDT <strong>已经有 0x18 这一项了</strong>（<code>setup.S:788-791</code>）。所以切模式时虽然只用了 0x10，但数据段描述符早就备好了，这里直接拿来用。</p>
+
+  <p><code>lss _stack_start,%esp</code> 是"load stack segment"，一条指令同时装 <code>SS</code> 和 <code>ESP</code>。<code>_stack_start</code> 定义在 <code>zBoot/misc.c:298</code>，指向 <code>user_stack[STACK_SIZE]</code> 的顶部。</p>
+
+  <h3>2.1 那个 A20 自检循环</h3>
+
+  <p>这段 <code>1: incl %eax / movl %eax,0x000000 / cmpl %eax,0x100000</code> 是个非常聪明的技巧：</p>
+
+  <p>往地址 0 写一个值，然后去地址 0x100000（1MB）读回来比较。<strong>如果 A20 没开，1MB 处的访问会回绕到 0，读回来的就是刚写进去的值</strong>，循环就永远出不去——变成死循环。只有 A20 真的打开了，0x100000 处的值才不等于 0 处的值，循环才结束。</p>
+
+  <div class="note">
+    <b>用死循环做断言</b>，这在启动代码里反复出现（还记得上节课 <code>bootsect.S:258</code> 的 <code>die: jne die</code> 吗）。原因是这时候既没有 printf 也没法重启——唯一能做的就是"卡在这里让你知道出事了"。
+  </div>
+
+  <h3>2.2 清 BSS，然后解压</h3>
+
+  <div class="code">
+    <div class="cap"><span>zBoot/head.S:44-58</span><span>asm</span></div>
+<pre>	xorl %eax,%eax
+	movl $__edata,%edi	<span class="c">! BSS 起点</span>
+	movl $__end,%ecx
+	subl %edi,%ecx		<span class="c">! 长度 = __end - __edata</span>
+	cld
+	rep
+	stosb
+	call _decompress_kernel
+	ljmp $(KERNEL_CS), $0x100000</pre>
+  </div>
+
+  <p>C 语言规定未初始化的全局变量是 0，但可执行文件里不会真的存这一大堆 0——它只记录一个范围（<code>__edata</code> 到 <code>__end</code>），由启动代码负责清零。<strong>这就是 BSS 段的存在意义</strong>，每次开机都要重新清一遍。</p>
+
+  <p><code>_decompress_kernel</code> 在 <code>zBoot/misc.c:300</code>。里面最关键的一行：</p>
+
+  <div class="code">
+    <div class="cap"><span>zBoot/misc.c:311-312</span><span>C</span></div>
+<pre>	if (EXT_MEM_K &lt; 1024) error("&lt;2M of mem\n");
+
+	output_data = (char *)<span class="n">1048576</span>;	<span class="c">/* Points to 1M */</span></pre>
+  </div>
+
+  <p><code>1048576 = 0x100000</code>。内核被解压到 1MB，这个地址和上节课 <code>Makefile:198</code> 的 <code>-Ttext 100000</code> 严格对应——<strong>编译时链接到 1MB，运行时也解压到 1MB</strong>，所以内核里所有绝对地址都是对的，不需要重定位。</p>
+
+  <p><code>EXT_MEM_K &lt; 1024</code> 的意思是"扩展内存不足 1MB"，加上低端 1MB 就是总共不到 2MB，直接报错退出。<code>EXT_MEM_K</code> 正是上节课 setup 存在 <code>0x90002</code> 的那个值（<code>zBoot/misc.c</code> 里通过宏读到）。</p>
+
+  <h2>三、第二个 startup_32：真正建内核（0x100000）</h2>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:31-38</span><span>asm</span></div>
+<pre><span class="k">startup_32:</span>
+	cld
+	movl $(KERNEL_DS),%eax
+	mov %ax,%ds
+	mov %ax,%es
+	mov %ax,%fs
+	mov %ax,%gs
+	lss _stack_start,%esp</pre>
+  </div>
+
+  <p>和 zBoot 的版本几乎一样，但<strong>这个 <code>KERNEL_DS</code> 已经不是 setup 建的那个 GDT 了</strong>。等会儿 <code>boot/head.S:148</code> 会 <code>lgdt gdt_descr</code> 换成新表。现在还没换，所以这里用的还是 setup 的旧表——这没问题，因为新旧表的 0x10/0x18 恰好语义相同（都是基址 0 的平坦段）。</p>
+
+  <h3>3.1 先把 256 个中断门全指向"未知中断"</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:197-211</span><span>asm</span></div>
+<pre>setup_idt:
+	lea ignore_int,%edx
+	movl $(KERNEL_CS &lt;&lt; 16),%eax
+	movw %dx,%ax		<span class="c">/* selector = 0x0010 = cs */</span>
+	movw $0x8E00,%dx	<span class="c">/* interrupt gate - dpl=0, present */</span>
+	lea _idt,%edi
+	mov $256,%ecx
+rp_sidt:
+	movl %eax,(%edi)
+	movl %edx,4(%edi)
+	addl $8,%edi
+	dec %ecx
+	jne rp_sidt
+	ret</pre>
+  </div>
+
+  <p>一个中断门 8 字节，256 个就是 2KB。这里构造了一个"模板门"（低 4 字节是偏移+选择子，高 4 字节是属性 <code>0x8E00</code>），然后 <code>rep</code> 式地填 256 遍。</p>
+
+  <p><strong>为什么要先全填一遍？</strong>因为这时候任何意外中断都会让 CPU 去 IDT 里找门。如果 IDT 是垃圾数据，CPU 会立刻三重故障重启，你连个报错都看不到。填满 <code>ignore_int</code> 之后，<code>boot/head.S:298-319</code> 那个处理函数至少能打印一行 "Unknown interrupt" 再 <code>iret</code> 回去。</p>
+
+  <div class="note">
+    <b>注意 <code>setup_idt</code> 的注释（<code>boot/head.S:191-195</code>）：</b>"It doesn't actually load idt - that can be done only after paging has been enabled." 建表和装表是两回事，装表要等 <code>lidt</code>，而在 0x100000 这个地址上必须先开分页才能加载（因为描述符里写的是 <code>0xc0000000+_idt</code>）。
+  </div>
+
+  <h3>3.2 把 setup 收集的参数搬到安全区</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:71-88</span><span>asm</span></div>
+<pre>	movl $0x90000,%esi	<span class="c">! 源：setup 存参数的地方</span>
+	movl $_empty_zero_page,%edi
+	movl $512,%ecx		<span class="c">! 拷 512 个 long = 2KB</span>
+	cld
+	rep
+	movsl
+	xorl %eax,%eax
+	movl $512,%ecx
+	rep
+	stosl			<span class="c">! 后面 2KB 清零，留给命令行</span>
+	cmpw $(CL_MAGIC),CL_MAGIC_ADDR
+	jne 1f
+	movl $_empty_zero_page+2048,%edi
+	movzwl CL_OFFSET,%esi
+	addl $(CL_BASE_ADDR),%esi
+	movl $2048,%ecx
+	rep
+	movsb</pre>
+  </div>
+
+  <p>这是上节课那张参数表的<strong>归宿</strong>。setup 把 BIOS 参数堆在 0x90000 那 2KB，现在 <code>head.S</code> 把它整块搬到 <code>_empty_zero_page</code>（定义在 <code>boot/head.S:275</code>，物理地址 0x5000）。</p>
+
+  <p>为什么急着搬？因为 0x90000 这块地在缓冲区初始化之后会被拿去做 buffer cache。<code>setup.S</code> 开头的注释就预言了这件事：<em>"It is then up to the protected mode system to read them from there before the area is overwritten for buffer-blocks."</em></p>
+
+  <p>后面那段 <code>CL_MAGIC</code> 判断是检查有没有 <code>loadlin</code> 之类的外部加载器传进来的命令行（<code>boot/head.S:22-25</code> 定义了 magic 值 <code>0xA33F</code> 和偏移地址，这是 Linux 和 loadlin 之间的私下约定）。</p>
+
+  <h3>3.3 判断你是 386 还是 486</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:96-119</span><span>asm</span></div>
+<pre>	movl %esp,%edi		<span class="c"># save stack pointer</span>
+	andl $0xfffffffc,%esp	<span class="c"># align stack to avoid AC fault</span>
+	movl $3,_x86
+	pushfl
+	popl %eax
+	movl %eax,%ecx
+	xorl $0x40000,%eax	<span class="c"># flip AC bit in EFLAGS</span>
+	pushl %eax
+	popfl
+	pushfl
+	popl %eax
+	xorl %ecx,%eax
+	andl $0x40000,%eax	<span class="c"># check if AC bit changed</span>
+	je is386
+	movl $4,_x86
+	...（再翻 ID 位，区分 486 和新 CPU）</pre>
+  </div>
+
+  <p>思路：<strong>386 的 EFLAGS 里某些位是"写不进去"的</strong>。试着翻转 AC 位（bit 18，对齐检查），再读回来——如果没变，说明是 386；如果变了，至少是 486。再翻 ID 位（bit 21）区分 486 和 Pentium。</p>
+
+  <p><code>andl $0xfffffffc,%esp</code> 那句注释说的 "avoid AC fault" 是个真坑：如果 AC 位已经开着且 ESP 没 4 字节对齐，翻转 AC 的瞬间 CPU 就会抛对齐异常。所以先把栈指针对齐。</p>
+
+  <h3>3.4 建页表：整节课最烧脑的 20 行</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:226-247</span><span>asm</span></div>
+<pre>setup_paging:
+	movl $1024*2,%ecx	<span class="c">/* 2 页：页目录 + 1 个页表 */</span>
+	xorl %eax,%eax
+	movl $_swapper_pg_dir,%edi	<span class="c">/* swapper_pg_dir 在 0x1000 */</span>
+	cld;rep;stosl		<span class="c">/* 先全清零 */</span>
+
+<span class="c">/* Identity-map the kernel in low 4MB memory for ease of transition */</span>
+	movl $_pg0+7,_swapper_pg_dir	<span class="c">/* 第 0 项 → 映射 0~4MB */</span>
+
+<span class="c">/* But the real place is at 0xC0000000 */</span>
+	movl $_pg0+7,_swapper_pg_dir+3072	<span class="c">/* 第 768 项 → 同样映射 0~4MB */</span>
+
+	movl $_pg0+4092,%edi
+	movl $0x03ff007,%eax	<span class="c">/* 4Mb - 4096 + 7 (r/w user,p) */</span>
+	std
+1:	stosl			<span class="c">/* 倒着填页表 - more efficient :-) */</span>
+	subl $0x1000,%eax
+	jge 1b
+	cld
+	movl $_swapper_pg_dir,%eax
+	movl %eax,%cr3		<span class="c">/* cr3 - page directory start */</span>
+	movl %cr0,%eax
+	orl $0x80000000,%eax
+	movl %eax,%cr0		<span class="c">/* set paging (PG) bit */</span>
+	ret</pre>
+  </div>
+
+  <p>拆开看四件事：</p>
+
+  <p><strong>① 页目录放哪。</strong><code>_swapper_pg_dir</code> 在 <code>boot/head.S:259-260</code>，由 <code>.org 0x1000</code> 钉在偏移 0x1000 处。文件里注释（<code>:253-257</code>）解释了为什么不是 0x0000：<strong>页 0 故意留成"不存在"，这样内核空指针解引用会立刻触发缺页</strong>，而不是悄悄读到垃圾。</p>
+
+  <p><strong>② 同一份页表挂两个地方。</strong><code>_swapper_pg_dir</code> 是页目录的索引，每项 4 字节，管 4MB。<code>_swapper_pg_dir+3072</code> = 偏移 0xC00 = 第 768 项，第 768 项 × 4MB = <code>0xC0000000</code>。所以内核在低地址（恒等映射）和 3GB 处<strong>看到的是同一块物理内存</strong>。</p>
+
+  <div class="warn">
+    <b>为什么非要搞两份映射？</b>因为刚开分页那一刻，EIP 还在 0x100000 附近（低地址），这条指令后面还有几条要执行。如果不做恒等映射，开分页的瞬间 CPU 就找不到下一条指令了。等代码跳到 3GB 那边之后，恒等映射其实可以拆——但 1.0 一直留着没拆。
+  </div>
+
+  <p><strong>③ 倒着填页表。</strong><code>std</code> 把方向标志置 1，<code>stosl</code> 就变成"每次减 4"。从 <code>_pg0+4092</code>（页表最后一格）开始往前填，值从 <code>0x3ff007</code> 开始每步减 <code>0x1000</code>（4KB）。<code>0x3ff007</code> = 物理地址 0x3FF000 + 标志位 0x7（存在+可写+用户）。这样填出来正好是"虚拟 0 页 → 物理 0 页，虚拟 4KB → 物理 4KB …"。</p>
+
+  <p><strong>④ <code>orl $0x80000000</code> 是那道门。</strong>CR0 的 bit 31 是 PG 位，置 1 就开分页。注释那句 "this also flushes the prefetch-queue" 很关键——这条 <code>movl %eax,%cr0</code> 之后，CPU 的预取队列被清空，下一条指令地址要重新按页表翻译。</p>
+
+  <h3>3.5 换成新 GDT，然后进入 3GB 世界</h3>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:148-163</span><span>asm</span></div>
+<pre>	lgdt gdt_descr
+	lidt idt_descr
+	ljmp $(KERNEL_CS),$1f	<span class="c">! 关键：跳到 3GB 空间那一份</span>
+1:	movl $(KERNEL_DS),%eax	<span class="c"># reload all the segment registers</span>
+	mov %ax,%ds		<span class="c"># after changing gdt.</span>
+	mov %ax,%es
+	mov %ax,%fs
+	mov %ax,%gs
+	lss _stack_start,%esp
+	xorl %eax,%eax
+	lldt %ax
+	pushl %eax		<span class="c"># These are the parameters to main :-)</span>
+	pushl %eax
+	pushl %eax
+	cld			<span class="c"># gcc2 wants the direction flag cleared</span>
+	call _start_kernel</pre>
+  </div>
+
+  <p><code>ljmp $(KERNEL_CS),$1f</code> 里的 <code>$1f</code> 已经不是 0x100000 附近了。因为新 GDT 的 0x10 项<strong>基址是 0xC0000000</strong>（下面马上讲），所以同一条 <code>ljmp</code> 会把 EIP 送到 <code>0xC0000000 + 偏移</code>。这一步是"从恒等映射切到高地址映射"的动作。</p>
+
+  <p>接着三个 <code>pushl %eax</code>（都是 0）就是传给 <code>start_kernel</code> 的三个参数。虽然函数签名是 <code>void start_kernel(void)</code>，但 0.99 时代确实传过 argv 之类的东西，代码就这么留下来了。</p>
+
+  <h2>四、新 GDT 到底写了什么</h2>
+
+  <div class="code">
+    <div class="cap"><span>boot/head.S:345-354</span><span>asm</span></div>
+<pre>_gdt:
+	.quad 0x0000000000000000	<span class="c">/* NULL descriptor */</span>
+	.quad 0x0000000000000000	<span class="c">/* not used */</span>
+	.quad 0xc0c39a000000ffff	<span class="c">/* 0x10 kernel 1GB code at 0xC0000000 */</span>
+	.quad 0xc0c392000000ffff	<span class="c">/* 0x18 kernel 1GB data at 0xC0000000 */</span>
+	.quad 0x00cbfa000000ffff	<span class="c">/* 0x23 user   3GB code at 0x00000000 */</span>
+	.quad 0x00cbf2000000ffff	<span class="c">/* 0x2b user   3GB data at 0x00000000 */</span>
+	.quad 0x0000000000000000	<span class="c">/* not used */</span>
+	.quad 0x0000000000000000	<span class="c">/* not used */</span>
+	.fill 2*NR_TASKS,8,0		<span class="c">/* space for LDT's and TSS's etc */</span></pre>
+  </div>
+
+  <p>有人看到这堆 64 位十六进制数就放弃了。其实只要记住 x86 描述符的 8 字节布局，拆开就一目了然。以 <code>0xc0c39a000000ffff</code> 为例（x86 是小端，所以要按字节从右往左读）：</p>
+
+  <table>
+    <tr><th>字节位置</th><th>值</th><th>含义</th></tr>
+    <tr><td>0-1</td><td><code>ffff</code></td><td>limit 低 16 位</td></tr>
+    <tr><td>2-3</td><td><code>0000</code></td><td>base 低 16 位</td></tr>
+    <tr><td>4</td><td><code>00</code></td><td>base 中 8 位</td></tr>
+    <tr><td>5</td><td><code>9a</code></td><td>属性：P=1 DPL=0 代码段可读可执行</td></tr>
+    <tr><td>6</td><td><code>c3</code></td><td>高 4 位 <code>c</code>=G=1/D=1，低 4 位 <code>3</code>=limit 高位</td></tr>
+    <tr><td>7</td><td><code>c0</code></td><td>base 高 8 位 = 0xC0</td></tr>
+  </table>
+
+  <p>拼起来：base = <code>0xC0</code> 高位 + <code>0x0000</code> 低位 = <strong>0xC0000000</strong>；limit = <code>0x3ffff</code>，粒度 4KB → (0x3FFFF+1) × 4096 = <strong>1GB</strong>。</p>
+
+  <p>用户段 <code>0x00cbfa000000ffff</code> 同理：base = 0，limit 高位是 <code>b</code> → limit = <code>0xbffff</code> → (0xBFFFF+1) × 4096 = <strong>3GB</strong>。属性 <code>0xfa</code> 的 DPL=3，所以选择子要带 RPL=3：<code>0x20|3 = 0x23</code>、<code>0x28|3 = 0x2b</code>。</p>
+
+  <div class="note">
+    <b>3GB/1GB 分割的出处就是这里。</b>现代 Linux（x86_64 之前的 32 位）用户空间 3GB、内核空间 1GB，这个比例在 1994 年就已经定死在 <code>boot/head.S:348-351</code> 了。当时 Linus 的注释写的是 "space enough for expansion, I hope"。
+  </div>
+
+  <p>最后那行 <code>.fill 2*NR_TASKS,8,0</code> 预留了 256 个 8 字节空位（<code>NR_TASKS=128</code>，定义在 <code>include/linux/tasks.h:7</code>），给 128 个任务的 TSS 和 LDT 用。<code>include/linux/sched.h:339-340</code> 里 <code>FIRST_TSS_ENTRY = 8</code>，指的就是从第 8 项开始。</p>
+
+  <div class="warn">
+    <b>这里有个坑，注释是错的。</b><code>include/linux/sched.h:326-338</code> 的注释说 GDT 布局是 "1 - kernel code, 2 - kernel data, 3 - user code, 4 - user data"。但实际 <code>boot/head.S</code> 里空了<strong>两项</strong>（第 0 和第 1），所以 kernel code 是第 <strong>2</strong> 项（0x10），不是第 1 项。注释比代码旧了一版。<strong>读内核的第一课：注释可以错，代码不会。</strong>
+  </div>
+
+  <h2>五、start_kernel()：按什么顺序叫醒 20 个子系统</h2>
+
+  <p><code>boot/head.S:163</code> 的 <code>call _start_kernel</code> 进来就是 <code>init/main.c:351</code>。这个函数的顺序不是随便排的，<strong>每一条都依赖前面几条</strong>。</p>
+
+  <table>
+    <tr><th>行号</th><th>调用</th><th>为什么必须在这一步</th></tr>
+    <tr><td>357</td><td><code>set_call_gate(&default_ldt, lcall7)</code></td><td>给 iBCS（跑 SCO Unix 程序）准备 7 号调用门</td></tr>
+    <tr><td>358-365</td><td>读 <code>ORIG_ROOT_DEV</code> / <code>EXT_MEM_K</code> / <code>COMMAND_LINE</code></td><td>从 <code>empty_zero_page</code> 取回 setup 攒的参数</td></tr>
+    <tr><td>362</td><td><code>memory_end = (1&lt;&lt;20) + (EXT_MEM_K&lt;&lt;10)</code></td><td>算总内存：低端 1MB + 扩展内存</td></tr>
+    <tr><td>380</td><td><code>paging_init()</code></td><td>把恒等映射扩成完整物理内存映射</td></tr>
+    <tr><td>383</td><td><code>trap_init()</code></td><td>装 0-47 号异常门（第 4 课）</td></tr>
+    <tr><td>384</td><td><code>init_IRQ()</code></td><td>装 0x20-0x2F 硬件中断门（第 4 课）</td></tr>
+    <tr><td>385</td><td><code>sched_init()</code></td><td>装 TSS/LDT 描述符、<code>set_system_gate(0x80)</code>、启动定时器（第 5 课）</td></tr>
+    <tr><td>386</td><td><code>parse_options()</code></td><td>解析 <code>root=</code> <code>ro</code> <code>mem=</code> 等命令行</td></tr>
+    <tr><td>393</td><td><code>kmalloc_init()</code></td><td>内核堆</td></tr>
+    <tr><td>394-395</td><td><code>chr_dev_init()</code> / <code>blk_dev_init()</code></td><td>字符/块设备表</td></tr>
+    <tr><td>396</td><td><code>sti()</code> ← <b>第一次开中断</b></td><td>到这里才敢打开中断</td></tr>
+    <tr><td>397</td><td><code>calibrate_delay()</code></td><td>算 BogoMips，靠 <code>jiffies</code> 计时，所以必须在 <code>sti()</code> 之后</td></tr>
+    <tr><td>404-405</td><td><code>inode_init()</code> / <code>file_table_init()</code></td><td>inode 缓存与文件表（第 7 课）</td></tr>
+    <tr><td>406</td><td><code>mem_init()</code></td><td>建空闲页链表，<b>注意它排在所有子系统之后</b></td></tr>
+    <tr><td>408</td><td><code>time_init()</code></td><td>读 CMOS 时钟</td></tr>
+    <tr><td>453</td><td><code>move_to_user_mode()</code></td><td>降特权级到 3，从此以用户身份跑 <code>init</code></td></tr>
+    <tr><td>454</td><td><code>if (!fork()) init();</code></td><td>创建 1 号进程</td></tr>
+    <tr><td>465</td><td><code>for(;;) idle();</code></td><td>0 号进程永远空转</td></tr>
+  </table>
+
+  <div class="warn">
+    <b>一个反直觉的顺序：</b><code>mem_init()</code>（<code>main.c:406</code>）排在 <code>inode_init()</code> 之后。<br>
+    为什么？因为前面的 <code>kmalloc_init/chr_dev_init/blk_dev_init/inode_init</code> 每个都返回一个新的 <code>memory_start</code>，<strong>它们是"从内存顶部往下划线分配"的</strong>，划到哪儿了要一层层传回来。等所有子系统都拿到自己的静态内存，<code>mem_init()</code> 才把剩下的部分做成空闲页链表。
+  </div>
+
+  <h3>5.1 最后一步：变成用户进程</h3>
+
+  <div class="code">
+    <div class="cap"><span>init/main.c:453-466</span><span>C</span></div>
+<pre>	move_to_user_mode();
+	if (!fork())		<span class="c">/* we count on this going ok */</span>
+		init();
+	for(;;)
+		idle();</pre>
+  </div>
+
+  <p><code>move_to_user_mode()</code> 是个宏（<code>include/linux/sched.h:348-350</code>），核心是 <code>iret</code>：手工在栈上摆好 <code>SS/ESP/EFLAGS/CS/EIP</code> 这五样，然后 <code>iret</code>。CPU 一看 CS 的 RPL 是 3，就自动降级到用户态。</p>
+
+  <p>降级之后立刻 <code>fork()</code>，子进程进 <code>init()</code>，父进程（0 号任务）掉进 <code>for(;;) idle()</code>。<strong>从此 0 号进程只干一件事：没别人能跑的时候消耗 CPU 空转。</strong></p>
+
+  <p><code>init()</code>（<code>init/main.c:480-525</code>）会依次尝试 <code>execve("/etc/init")</code>、<code>"/bin/init"</code>、<code>"/sbin/init"</code>，全都失败就起一个 <code>/bin/sh</code>。这就是 1.0 没有 init 程序的系统还能进 shell 的原因。</p>
+
+  <h2>六、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">手拆一个 GDT 描述符</span></div>
+    <p>拿 <code>boot/head.S:349</code> 的 <code>0xc0c392000000ffff</code>，按上面那张 6 行的字节表拆一遍，算出 base 和 limit。然后回答：为什么内核数据段的 access 是 <code>0x92</code> 而代码段是 <code>0x9a</code>？</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">找 768 这个数字的来历</span></div>
+    <p><code>boot/head.S:234</code> 写的是 <code>_swapper_pg_dir+3072</code>。3072 / 4 = 768，而 768 × 4MB = 0xC0000000。请验证这条算式，并解释如果改成 <code>+2048</code> 会映射到哪个虚拟地址。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">对比两个 startup_32</span></div>
+    <p>把 <code>zBoot/head.S`</code> 和 <code>boot/head.S</code> 的 <code>startup_32</code> 逐行对照，列出所有差异。特别留意：为什么 zBoot 那个要 <code>cli</code>，而 boot 那个不需要？</p>
+  </div>
+
+  <h2>七、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li>为什么 <code>setup_paging</code> 要把同一份页表挂到页目录的第 0 项和第 768 项两处？只挂一处会怎样？</li>
+      <li><code>boot/head.S:259</code> 的 <code>.org 0x1000</code> 为什么不让页目录从 0x000 开始？</li>
+      <li><code>start_kernel()</code> 里 <code>sti()</code>（<code>main.c:396</code>）为什么只能放在 <code>trap_init/init_IRQ/sched_init</code> 之后？放前面会出什么事？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>到这里内核已经能跑，但还只是"一条线"——只有一个 CPU 在顺序执行。第 4 课讲<strong>中断与异常</strong>：<code>trap_init()</code> 装的 48 个门、<code>init_IRQ()</code> 装的 16 个硬件中断、以及 <code>kernel/sys_call.S</code> 那个把寄存器一股脑压栈的 <code>SAVE_ALL</code> 宏。</p>
+    <p>那节课你会第一次看到"内核怎么从用户态被打断，又怎么原样退回去"。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson02.html">← 第 2 课 · 启动（上）保护模式</a>
+    <a href="lesson04.html">第 4 课 · 中断与异常 →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

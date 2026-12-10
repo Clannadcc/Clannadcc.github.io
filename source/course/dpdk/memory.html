@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 02 mbuf 与 mempool</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .mbuf-map { display: grid; grid-template-columns: 150px 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 16px 0; background: var(--surface); }
+  .mbuf-map .seg-l { padding: 12px 14px; font-family: var(--mono); font-size: 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--accent); }
+  .mbuf-map .seg-r { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
+  .mbuf-map .seg-l:last-of-type, .mbuf-map .seg-r:last-of-type { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / memory</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>02 · mbuf 与 mempool：包的"身份证+行李箱"与对象仓库</h1>
+  <p class="lead">生活化类比：<b>mbuf（message buffer，报文缓冲区）</b>像行李箱托运单+行李箱本身——托运单（128 字节描述符）记着重量、目的地、条码；箱子（data room，默认 2048+128 字节）装真正的货（包数据）。<b>mempool（内存池）</b>是提前备好的箱子仓库：开工前一次性造好 N 个箱子，之后只做借出/归还，不再现造（malloc）。</p>
+
+  <h2>作用是什么</h2>
+  <p>数据面每秒要"分配/释放"上千万个包缓冲区。通用 malloc 有锁、有碎片、慢。DPDK 的答案：<b>定长对象池 + per-lcore 缓存 + 无锁 ring 底座</b>。mbuf 是池里对象的固定格式；mempool 负责借还；两者的每一次操作都不进内核、不加互斥锁。</p>
+
+  <h2>rte_mbuf：128 字节的两段式布局</h2>
+  <p>定义在 <code>lib/mbuf/rte_mbuf_core.h:467</code>（<code>struct __rte_cache_aligned rte_mbuf</code> <span class="badge src">源码实现</span>）。设计核心：<b>按访问频率切两条 cacheline</b>——收包路径只碰第一条，发包/慢路径才碰第二条（源码注释原话："second cache line - fields only used in slow path or on TX"，rte_mbuf_core.h:598）。</p>
+  <div class="mbuf-map">
+    <div class="seg-l">cacheline0<br>(热，收包即写)</div>
+    <div class="seg-r"><code>buf_addr</code> 数据区虚拟地址 · <code>buf_iova</code> DMA 地址（<code>#if RTE_IOVA_IN_MBUF</code>，VA 模式下此槽位让给 <code>next</code>）· <code>data_off</code> 数据起始偏移（headroom）· <code>refcnt</code> 引用计数 · <code>nb_segs/port</code> · <code>ol_flags</code> offload 标志 · <code>packet_type</code> · <code>pkt_len/data_len</code> · <code>hash.rss</code> · <code>pool</code> 回哪个池</div>
+    <div class="seg-l">cacheline1<br>(冷，TX/慢路径)</div>
+    <div class="seg-r"><code>next</code> 链下一段（多段包）· <code>tx_offload</code> 联合体（l2_len/l3_len/l4_len/tso_segsz 位域）· <code>shinfo</code> 外部 buffer 共享信息 · <code>priv_size</code> · <code>dynfield1/2</code> 动态字段</div>
+    <div class="seg-l">headroom<br>128 B</div>
+    <div class="seg-r">数据区前预留 <code>RTE_PKTMBUF_HEADROOM</code>（默认 128，meson_options.txt:53），给 <code>rte_pktmbuf_prepend</code> 封装外层头用——<b>加头不用挪数据</b></div>
+    <div class="seg-l">data room<br>2048 B</div>
+    <div class="seg-r"><code>RTE_MBUF_DEFAULT_DATAROOM 2048</code>（rte_mbuf_core.h:405）；<code>RTE_MBUF_DEFAULT_BUF_SIZE = 2048+128 = 2176</code>（:406-407）。装不下的巨帧用 <code>next</code> 链多段（scatter）</div>
+  </div>
+  <p>逐字段表格（27 项，含行号、条件编译分支、原文注释）见<a href="structs.html">结构体浏览器</a>——由 <code>gen_facts.py</code> 从源码解析，非手抄。</p>
+  <div class="note"><b>宏展开说明：</b><code>__rte_cache_aligned</code> 展开为 <code>__attribute__((aligned(RTE_CACHE_LINE_SIZE)))</code>（rte_common.h:553）；x86 上 <code>RTE_CACHE_LINE_SIZE=64</code>（config/x86/meson.build:84），部分 ARM 平台是 128（config/arm/meson.build:24）。<code>RTE_IOVA_IN_MBUF</code> 由 meson 选项 <code>enable_iova_as_pa</code> 决定（config/meson.build:371）——关掉后 mbuf 里没有物理地址字段，只能配 IOVA=VA 的 VFIO 用。<span class="badge src">源码实现</span></div>
+
+  <h2>mempool：三层借还结构</h2>
+  <div class="stack">
+    <div class="layer"><span class="n">第 1 层<br>per-lcore cache</span><div class="d">每个 lcore 一份 <code>struct rte_mempool_cache</code>（rte_mempool.h:90），本质是<b>本核私有的指针栈</b>：<code>objs[]</code> 数组 + <code>len</code>。借还只动本核内存，<b>零原子操作、零共享</b>。数组按 <code>RTE_MEMPOOL_CACHE_MAX_SIZE*2 = 1024</code> 分配（:113），留一倍余量允许受控溢出（注释："allow it to overflow in certain cases to avoid needless emptying"）。</div></div>
+    <div class="layer"><span class="n">第 2 层<br>共享 ring</span><div class="d">cache 不够/溢出时批量进出公共池。默认 ops 是 <code>"ring_mp_mc"</code>（多生产者多消费者无锁 ring，lib/mempool/rte_mempool.c:931 <span class="badge src">源码实现</span>）——<b>mempool 的底座就是一个 <a href="ring.html">rte_ring</a></b>。</div></div>
+    <div class="layer"><span class="n">第 3 层<br>大页内存</span><div class="d">池创建时 <code>rte_mempool_populate_default</code> 一次性把 N 个对象铺进 memzone（大页），每个对象 = <code>sizeof(rte_mbuf) + priv_size + data_room_size</code>（rte_mbuf.c:239-240 <span class="badge src">源码实现</span>）。</div></div>
+  </div>
+
+  <h3>借（get）：先掏自己口袋</h3>
+  <div class="src"><div class="src-h"><span class="path">lib/mempool/rte_mempool.h:1507 rte_mempool_do_generic_get（节选）</span></div><pre><span class="cm">/* The cache is a stack, so copy will be in reverse order. */</span>
+cache_objs = &amp;cache-&gt;objs[cache-&gt;len];
+<span class="kw">if</span> (n &lt;= cache-&gt;len) {          <span class="cm">/* 口袋够：纯本地弹栈 */</span>
+    cache-&gt;len -= n;
+    <span class="kw">for</span> (index = 0; index &lt; n; index++)
+        *obj_table++ = *--cache_objs;
+    <span class="kw">return</span> 0;
+}
+<span class="cm">/* 不够：先掏光口袋，再从共享 ring 批量补，多补的留在口袋 */</span></pre></div>
+  <h3>还（put）：口袋满才上交</h3>
+  <div class="src"><div class="src-h"><span class="path">lib/mempool/rte_mempool.h:1378 rte_mempool_do_generic_put（节选）</span></div><pre><span class="kw">if</span> (cache-&gt;len + n &lt;= cache-&gt;flushthresh) {
+    cache_objs = &amp;cache-&gt;objs[cache-&gt;len];   <span class="cm">/* 直接放口袋 */</span>
+    cache-&gt;len += n;
+} <span class="kw">else</span> {
+    cache_objs = &amp;cache-&gt;objs[0];
+    rte_mempool_ops_enqueue_bulk(mp, cache_objs, cache-&gt;len); <span class="cm">/* 整袋上交 ring */</span>
+    cache-&gt;len = n;
+}
+rte_memcpy(cache_objs, obj_table, sizeof(void *) * n);</pre></div>
+  <p><span class="badge src">源码实现</span> 注意注释里的算法规约（rte_mempool.h:1395-1400 原话）："If the objects cannot be added to the cache without crossing the flush threshold, flush the cache to the backend. Add the objects to the cache." <b>还回去的对象是"最热"的</b>——下次 get 优先拿到刚 free 的 mbuf，cache 命中率天然高。</p>
+
+  <h2>l2fwd 的池子怎么建的</h2>
+  <div class="src"><div class="src-h"><span class="path">examples/l2fwd/main.c:767-773</span></div><pre>nb_mbufs = RTE_MAX(nb_ports * (nb_rxd + nb_txd + MAX_PKT_BURST +
+    nb_lcores * MEMPOOL_CACHE_SIZE), 8192U);
+l2fwd_pktmbuf_pool = rte_pktmbuf_pool_create("mbuf_pool", nb_mbufs,
+    MEMPOOL_CACHE_SIZE, 0, RTE_MBUF_DEFAULT_BUF_SIZE, rte_socket_id());</pre></div>
+  <p><span class="badge src">源码实现</span> 容量公式的每一项都有出处：<code>nb_rxd/nb_txd</code>（各 1024）是躺在网卡环里的；<code>MAX_PKT_BURST</code>（32）是应用手里正在处理的；<code>nb_lcores * MEMPOOL_CACHE_SIZE</code>（256/核）是各核口袋里的；下限 8192。<b>算少了的症状：收包时 <code>rte_mbuf_raw_alloc</code> 返回 NULL，rx_nombuf 统计上涨</b>（ixgbe_rxtx.c:1870-1877）。</p>
+  <p><code>rte_pktmbuf_pool_create</code> → <code>rte_pktmbuf_pool_create_by_ops</code>（lib/mbuf/rte_mbuf.c:275/223）：创建空池 → 选 ops（默认 <code>rte_mbuf_best_mempool_ops()</code>）→ <code>rte_pktmbuf_pool_init</code> → populate → 对每个对象跑 <code>rte_pktmbuf_init</code> 初始化。<code>cache_size</code> 上限 <code>RTE_MEMPOOL_CACHE_MAX_SIZE=512</code>（config/rte_config.h:59），且建议 ≤ n/1.5（rte_mempool.h:1033 注释）。</p>
+
+  <h2>free 的旅程：不是 free()，是回家</h2>
+  <div class="seq">
+    <div>rte_pktmbuf_free(m)                       <span class="c">rte_mbuf.h（inline 包装）</span></div>
+    <div>  └─ 逐段: rte_pktmbuf_free_seg(m)        <span class="c">rte_mbuf.h:1393</span></div>
+    <div>       └─ rte_pktmbuf_prefree_seg(m)      <span class="c">rte_mbuf.h:1341</span></div>
+    <div>            ├─ refcnt==1? 摘链、复位 → 返回 m</div>
+    <div>            ├─ refcnt&gt;1? 原子减 1，非零则不回收（零拷贝广播靠它）</div>
+    <div>            └─ 间接 mbuf? detach 外部 buffer</div>
+    <div>       └─ rte_mbuf_raw_free(m)            <span class="c">rte_mbuf.h:621</span></div>
+    <div>            └─ rte_mempool_put(m-&gt;pool, m) <span class="c">→ per-lcore cache 压栈</span></div>
+  </div>
+  <p><span class="badge src">源码实现</span>（各函数行号由脚本核验）。<code>refcnt</code> 注释原话（rte_mbuf_core.h:495-500）："Its size should at least equal to the size of port field (16 bits), to support zero-copy broadcast."——同一个包发多个端口时只加引用计数，不复制数据。</p>
+
+  <h2>关键参数与默认值</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>参数/宏</th><th>默认</th><th>源码</th><th>易错点</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">RTE_MBUF_DEFAULT_DATAROOM</td><td>2048</td><td class="mono">rte_mbuf_core.h:405</td><td>巨帧需加大或开 scatter</td></tr>
+      <tr><td class="mono">RTE_PKTMBUF_HEADROOM</td><td>128</td><td class="mono">meson_options.txt:53</td><td>封装多层隧道时可能不够</td></tr>
+      <tr><td class="mono">cache_size（l2fwd）</td><td>256</td><td class="mono">main.c:53</td><td>上限 512；太大浪费内存且对象"沉底"</td></tr>
+      <tr><td class="mono">RTE_MEMPOOL_CACHE_MAX_SIZE</td><td>512</td><td class="mono">config/rte_config.h:59</td><td>objs 数组按 2 倍分配</td></tr>
+      <tr><td class="mono">池容量下限（l2fwd）</td><td>8192</td><td class="mono">main.c:767-768</td><td>公式见上文，改环大小要同步加池</td></tr>
+      <tr><td class="mono">默认 mempool ops</td><td>ring_mp_mc</td><td class="mono">rte_mempool.c:931</td><td>单产单消场景可换 sp_sc 省 CAS</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>"mbuf 里存着包数据"。</b>不。mbuf 是 128B 描述符，数据在 <code>buf_addr + data_off</code> 指向的 data room；两者同属一个池对象但概念分离。访问数据永远用 <code>rte_pktmbuf_mtod(m, type)</code> 宏（rte_mbuf.h:253 附近），别直接解引用 buf_addr——那会跳过 headroom。</div>
+  <div class="note danger"><b>"cache_size 越大越好"。</b>口袋越大，滞留在各核口袋里的对象越多，共享池越"瘦"，别的核可能借不到。注释建议 ≤ n/1.5（rte_mempool.h:1033）。<span class="badge">注释说明</span></div>
+  <div class="note danger"><b>"free 后 mbuf 内容还在，可以再看一眼"。</b>use-after-free：归还后本核下一次 alloc 大概率立刻拿到同一个对象并覆写。PWN 视角这是典型的 UAF 模式，DPDK 靠纪律（free 后指针置 NULL）而非机制防护。<span class="badge inf">推断</span>（机制层面无防护是源码事实，利用性为推断）</div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · 下一篇 <a href="ring.html">03 无锁 ring →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

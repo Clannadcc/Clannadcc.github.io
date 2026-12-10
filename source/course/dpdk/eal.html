@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 01 EAL 与进程/线程模型</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / eal</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>01 · EAL：开工前的"包工头"</h1>
+  <p class="lead">生活化类比：EAL（Environment Abstraction Layer，环境抽象层）像装修队的包工头——正式干活（收发包）前，他把工地水电（大页内存）、工人排班（lcore 绑核）、施工许可（VFIO 设备接管）全办好。技术定义：EAL 负责加载 DPDK 应用所需的底层资源，屏蔽 OS/硬件差异。<code>lib/eal/</code> 按 <code>linux/ freebsd/ windows/ unix/ common/</code> 分目录，Linux 实现在 <code>lib/eal/linux/eal.c</code>。</p>
+
+  <h2>作用是什么</h2>
+  <p>任何 DPDK 应用第一行有效代码都是 <code>rte_eal_init(argc, argv)</code>（l2fwd 在 <code>examples/l2fwd/main.c:663</code> <span class="badge src">源码实现</span>）。它解析 EAL 参数（<code>--</code> 之前的部分）、探测 CPU、映射大页、扫描并接管 PCI 网卡、创建绑核工作线程。返回值是消耗的参数个数，所以 l2fwd 接着 <code>argc -= ret; argv += ret;</code> 再解析自己的参数（main.c:666-667）——这就是 DPDK 命令行 <code>EAL 参数 -- 应用参数</code> 两段式的来源。</p>
+
+  <h2>rte_eal_init 初始化流水（Linux）</h2>
+  <p>入口 <code>lib/eal/linux/eal.c:967</code> <span class="badge src">源码实现</span>，关键步骤按源码顺序：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>步骤</th><th>源码位置</th><th>干什么</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>CPU 支持检查 + 防重入</td><td class="mono">eal.c:980-991</td><td><code>run_once</code> 原子 CAS 保证 init 只跑一次，重复调用返回 EALREADY</td></tr>
+      <tr><td class="mono">2</td><td>lcore 探测</td><td class="mono">eal.c:1001</td><td><code>rte_eal_cpu_init()</code> 枚举可用逻辑核</td></tr>
+      <tr><td class="mono">3</td><td>参数解析</td><td class="mono">eal.c:1007 → 627</td><td><code>eal_parse_args()</code>，长选项表见<a href="params.html">参数手册</a></td></tr>
+      <tr><td class="mono">4</td><td>共享配置</td><td class="mono">eal.c:1034 → 376</td><td><code>rte_config_init()</code> 建立多进程共享的 rte_config（主进程创建 / 从进程 attach）</td></tr>
+      <tr><td class="mono">5</td><td>中断/闹钟线程</td><td class="mono">eal.c:1039-1045</td><td>控制面用（链路事件等），<b>数据面不用中断</b></td></tr>
+      <tr><td class="mono">6</td><td>总线扫描</td><td class="mono">eal.c:1061</td><td><code>rte_bus_scan()</code> 枚举 PCI/VDEV 设备</td></tr>
+      <tr><td class="mono">7</td><td>大页信息</td><td class="mono">eal.c:1119-1126 → eal_hugepage_info.c:610</td><td>扫 <code>/sys/kernel/mm/hugepages/hugepages-*</code>（eal_hugepage_info.c:483）</td></tr>
+      <tr><td class="mono">8</td><td>VFIO 初始化</td><td class="mono">eal.c:1159</td><td>打开 VFIO 容器，准备 IOMMU DMA 映射</td></tr>
+      <tr><td class="mono">9</td><td>memzone + 内存</td><td class="mono">eal.c:1169-1189</td><td><code>rte_eal_memory_init()</code> mmap 大页；<code>malloc_heap_init</code> 建 rte_malloc 堆</td></tr>
+      <tr><td class="mono">10</td><td>工作线程创建</td><td class="mono">eal.c:916 → eal_common_thread.c:169</td><td>每个 worker lcore 一个 pthread，入口 <code>eal_thread_loop</code></td></tr>
+      <tr><td class="mono">11</td><td>设备 probe</td><td class="mono">eal.c:1281</td><td><code>rte_bus_probe()</code> 匹配驱动 → 网卡在此变成 ethdev port</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>顺序里藏着依赖：</b>bus_scan（发现设备）在内存初始化<b>前</b>，bus_probe（驱动绑定设备）在<b>后</b>——因为 probe 时驱动要分配 DMA 内存，必须等大页就绪。这是读 init 代码最值得记住的一条因果线。<span class="badge inf">推断</span>（顺序为源码实现，动机为推断）</div>
+
+  <h2>线程模型：lcore = 绑死物理核的 pthread</h2>
+  <p><b>lcore（logical core，逻辑核）</b>是 DPDK 的调度单位。EAL 为每个 worker lcore 创建一个 pthread 并设置 CPU 亲和性，线程主循环是 <code>eal_thread_loop</code>（<code>lib/eal/common/eal_common_thread.c:169</code> <span class="badge src">源码实现</span>）：</p>
+  <div class="src"><div class="src-h"><span class="path">lib/eal/common/eal_common_thread.c:185-215（节选）</span></div><pre>while (1) {
+    eal_thread_wait_command();              <span class="cm">/* 在管道上等主核派活 */</span>
+    state = RUNNING (release store);
+    eal_thread_ack_command();
+    while ((f = load_acquire(lcore_config[lcore_id].f)) == NULL)
+        rte_pause();
+    ret = f(fct_arg);                       <span class="cm">/* 执行 rte_eal_remote_launch 派来的函数 */</span>
+    lcore_config[lcore_id].ret = ret;
+}</pre></div>
+  <p>派活 API 三件套（<code>lib/eal/common/eal_common_launch.c</code> <span class="badge src">源码实现</span>）：<code>rte_eal_remote_launch(f, arg, worker_id)</code>:34 给单个核派活；<code>rte_eal_mp_remote_launch(f, arg, CALL_MAIN)</code>:65 给所有 worker 派活且主核自己也跑（l2fwd 用法，main.c:907）；<code>rte_eal_wait_lcore(id)</code>:19 等某核干完。<b>主核默认是 lcore 列表第一个核</b>（eal_common_options.c:2032-2037，"default main lcore is the first one" 注释原话）。</p>
+  <div class="grid c2">
+    <div class="card"><div class="card-h">run-to-completion 模型</div><p>l2fwd 每个 lcore 从收包到发包一条龙做完（main.c:201-299），不跨核传递包——省掉核间队列与缓存颠簸。这是 DPDK 推荐模型。<span class="badge inf">推断</span>（模型归类；代码行为是源码实现）</p></div>
+    <div class="card"><div class="card-h">pipeline 模型</div><p>也可以 RX 核 → ring → worker 核 → ring → TX 核，此时 <a href="ring.html">rte_ring</a> 是核间传送带。l2fwd 不用，但 testpmd 的多流配置和很多生产网关用。代价：一次核间交接 ≈ 一次 cache line 迁移。<span class="badge inf">推断</span></p></div>
+  </div>
+
+  <h2>大页内存：为什么必须、怎么拿到</h2>
+  <p>技术定义：<b>大页（HugePage）</b>是 2MB/1GB 的内存页（普通页 4KB）。三个动机：① TLB 条目覆盖范围大，减少地址翻译 miss；② 页表层级少；③ 物理连续且不可换出——DMA 需要稳定的物理地址。EAL 启动时扫描 <code>/sys/kernel/mm/hugepages/hugepages-*</code>（eal_hugepage_info.c:483 <span class="badge src">源码实现</span>），把可用大页信息写进共享文件供从进程读取（eal_hugepage_info.c:610-648）。真正的映射在 <code>eal_memalloc.c:609</code> 的 <code>mmap(addr, alloc_sz, PROT_READ|PROT_WRITE, mmap_flags, fd, …)</code> <span class="badge src">源码实现</span>。</p>
+  <div class="note warn"><b><code>--no-huge</code> 的真相：</b>用普通匿名页代替大页，默认只给 64MB（<code>MEMSIZE_IF_NO_HUGE_PAGE = 64ULL*1024*1024</code>，eal.c:58，在 eal.c:1133-1136 生效 <span class="badge src">源码实现</span>）。物理地址不连续且可能换出，<b>物理网卡 DMA 基本不可用</b>，只适合 vdev 功能测试。</div>
+
+  <h2>VFIO：用户态驱动的安全带</h2>
+  <p>问题：用户态程序直接指挥网卡 DMA，写错地址就能改任意物理内存。两种方案：</p>
+  <div class="stack">
+    <div class="layer"><span class="n">UIO（老）</span><div class="d"><b>igb_uio / uio_pci_generic</b>：只帮用户态映射 BAR 寄存器和收中断，<b>不管 DMA 地址安全</b>——需要物理地址（IOVA=PA），无 IOMMU 保护。内核源码树里只有 uio_pci_generic，igb_uio 在独立的 dpdk-kmods 仓库。<span class="badge inf">推断</span>（igb_uio 位置未在本仓库确认）</div></div>
+    <div class="layer"><span class="n">VFIO（推荐）</span><div class="d"><b>vfio-pci</b>：借助 IOMMU 把"设备可见地址"限制在已映射范围内。EAL 把每段大页内存通过 <code>ioctl(vfio_container_fd, VFIO_IOMMU_MAP_DMA, &dma_map)</code> 注册给 IOMMU（<code>lib/eal/linux/eal_vfio.c:1433</code> <span class="badge src">源码实现</span>）。设备 BAR 映射入口 <code>pci_vfio_map_resource</code>（drivers/bus/pci/linux/pci_vfio.c:1061）。此时可用 <b>IOVA=VA</b> 模式：设备直接用进程虚拟地址做 DMA 地址，连物理地址都不需要知道。</div></div>
+  </div>
+  <p>IOVA 模式选择由 <code>--iova-mode=pa|va</code> 强制或自动探测（eal.c:1106-1112 有 PA 不可用时的报错 <span class="badge src">源码实现</span>）。mbuf 里的 <code>buf_iova</code> 字段存的就是这个设备视角地址（rte_mbuf_core.h:480）。</p>
+
+  <h2>多进程：primary / secondary</h2>
+  <p><code>--proc-type=primary|secondary|auto</code>（默认 auto，按运行时目录探测，eal_common_options.c:2028-2029 <span class="badge src">源码实现</span>）。主进程创建大页共享文件与 <code>rte_config</code>，从进程 attach 同一批大页（eal.c:376 <code>rte_config_init</code>），因此 mempool/ring 可跨进程共享——<code>app/pdump</code>、<code>app/proc-info</code> 就是靠这个在旁路观察主进程。不同应用共存要加 <code>--file-prefix</code> 隔离运行时文件。</p>
+
+  <h2>关键参数与默认值</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>参数</th><th>默认</th><th>说明与源码</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">-l / --lcores</td><td>auto 探测</td><td>使用的核列表；<code>--lcores='(0-2)@(4-6)'</code> 可把 lcore 映射到指定物理核（eal_common_options.c:1699）</td></tr>
+      <tr><td class="mono">--main-lcore</td><td>列表第一个</td><td>eal_common_options.c:2032-2037 注释原话 "default main lcore is the first one"</td></tr>
+      <tr><td class="mono">-n</td><td>—</td><td>内存通道数，影响 mempool 对象在通道间的分布（eal_common_options.c:1753）</td></tr>
+      <tr><td class="mono">--socket-mem</td><td>0（动态）</td><td>按 NUMA 节点预留 MB；不指定则动态按需分配（eal.c:697 解析，eal.c:1133 判断）</td></tr>
+      <tr><td class="mono">--no-huge</td><td>off</td><td>普通页 64MB，见上文警告（eal.c:58）</td></tr>
+      <tr><td class="mono">--file-prefix</td><td>rte</td><td>运行时文件前缀，多应用共存必改（eal_options.h:28）</td></tr>
+      <tr><td class="mono">-a / -b</td><td>—</td><td>allow/block PCI 设备白/黑名单（eal_common_options.c:1651-1665）</td></tr>
+    </tbody>
+  </table></div>
+  <p>完整 37 个长选项（脚本从 <code>eal_common_options.c:70-107</code> 解析）见<a href="params.html">参数手册</a>。</p>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>"-c 核掩码和 -l 核列表随便混用"。</b>两者互斥，且 <code>-c 0xf</code> 用的是十六进制位图，容易和 <code>-l 0-3</code> 混淆；新代码建议统一 <code>-l</code>。（选项解析 eal_common_options.c:1667/1699 <span class="badge src">源码实现</span>）</div>
+  <div class="note danger"><b>"lcore 数 = 物理核数"。</b>lcore 是逻辑核（含超线程），且 EAL 只把 <code>-l</code> 指定的核绑为 RTE 角色，其余核归控制线程池。给数据面用超线程兄弟核会互相抢执行单元，吞吐不升反降。<span class="badge inf">推断</span>（后半句为经验性结论）</div>
+  <div class="note danger"><b>"大页配了就万事大吉"。</b>还要看 NUMA：网卡挂在 socket 0，内存却预留在 socket 1，跨 QPI/UPI 访问延迟直接吃掉收益。所以 <code>rte_pktmbuf_pool_create(..., rte_socket_id())</code> 和 <code>rte_eth_dev_socket_id(portid)</code>（l2fwd main.c:773/832）都在对齐 NUMA。<span class="badge src">源码实现</span>（调用存在；性能影响为通用体系结构结论）</div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · 下一篇 <a href="memory.html">02 mbuf / mempool →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

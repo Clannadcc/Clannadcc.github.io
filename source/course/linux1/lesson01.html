@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 1 课 · 仓库全景与构建 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:10%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav span.l{color:#c9ced5}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 1 / 10</div>
+  <ul class="toc">
+    <li><a class="on" href="#"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 01 / 10</div>
+  <h1>仓库全景与构建</h1>
+  <div class="meta">预计 <b>35 分钟</b> ｜ 难度 <b>★☆☆</b> ｜ 代码 <b>Linux 1.0.0</b> ｜ 170,581 行 / 506 文件</div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>搞清楚"这 17 万行代码，怎么变成一张能启动电脑的软盘"，以及每个目录在这条流水线上扮演什么角色。</p>
+  </div>
+
+  <h2>一、直觉：俄罗斯套娃</h2>
+
+  <p>先想一个问题：<strong>BIOS 为什么不能直接把内核装进内存？</strong></p>
+
+  <p>因为 1994 年的 BIOS 加电后只干一件事——把磁盘<em>第一个扇区（512 字节）</em>搬到内存 <code>0x7C00</code>，然后跳过去执行，就不管了。</p>
+
+  <p>512 字节什么概念？连一个简单的打印函数都写不下。而 Linux 1.0 编译出的内核有好几百 KB。所以必须"套娃"：<strong>最外层的一小段代码，负责把里面更大的东西搬进来。</strong></p>
+
+  <figure>
+    <svg viewBox="0 0 640 320" width="100%" style="max-width:620px" xmlns="http://www.w3.org/2000/svg">
+      <rect x="18" y="16" width="604" height="286" rx="12" fill="#fdf3e7" stroke="#e9cfab" stroke-width="1.5"/>
+      <text x="32" y="40" font-family="monospace" font-size="11.5" fill="#b45309">① bootsect · 512 字节 · BIOS 唯一认识的东西</text>
+
+      <rect x="42" y="54" width="556" height="232" rx="10" fill="#fbf7f0" stroke="#e6d9c4" stroke-width="1.5"/>
+      <text x="56" y="77" font-family="monospace" font-size="11.5" fill="#8a6a3f">② setup · 2048 字节 · 量内存、切保护模式</text>
+
+      <rect x="66" y="91" width="508" height="180" rx="9" fill="#ffffff" stroke="#e3ddd2" stroke-width="1.5"/>
+      <text x="80" y="114" font-family="monospace" font-size="11.5" fill="#6b7178">③ 解压器 + gzip 压缩包（zBoot/zSystem）</text>
+
+      <rect x="90" y="128" width="460" height="126" rx="8" fill="#eef6f1" stroke="#cfe3d7" stroke-width="1.5"/>
+      <text x="104" y="152" font-family="monospace" font-size="11.5" fill="#2f6f4f">④ 真正的内核 tools/zSystem</text>
+      <text x="104" y="174" font-family="monospace" font-size="11.5" fill="#4a8065">链接地址 0x100000 = 1 MB</text>
+      <text x="104" y="198" font-family="monospace" font-size="11" fill="#7a9686">head.o + main.o + kernel.a + mm.a</text>
+      <text x="104" y="218" font-family="monospace" font-size="11" fill="#7a9686">+ fs.a + drivers.a + net.a + lib.a</text>
+      <text x="104" y="243" font-family="monospace" font-size="10.5" fill="#9aab9f">↑ 唯一真正"跑起来"的一层</text>
+
+      <text x="470" y="40" font-family="monospace" font-size="10.5" fill="#b8a58c">BIOS 从这进 →</text>
+    </svg>
+    <figcaption>zImage = 这四层按顺序粘在一起</figcaption>
+  </figure>
+
+  <table>
+    <tr><th>层</th><th>产物</th><th>大小</th><th>类比</th></tr>
+    <tr><td>1</td><td><code>boot/bootsect</code></td><td>正好 512 字节</td><td>快递单，BIOS 只认这个</td></tr>
+    <tr><td>2</td><td><code>boot/setup</code></td><td>4 扇区 = 2048 字节</td><td>搬家前量房间、换工作模式</td></tr>
+    <tr><td>3</td><td><code>zBoot/zSystem</code></td><td>几十 KB</td><td>压缩包外面的自解压壳</td></tr>
+    <tr><td>4</td><td><code>tools/zSystem</code></td><td>几百 KB</td><td>被真空压缩的内核本体</td></tr>
+  </table>
+
+  <h2>二、关键"数据结构"：两种可执行文件头</h2>
+
+  <p>第 1 课还没进内核，但有个必须先认识的东西——<strong>可执行文件头</strong>。因为拼装时要把它们"掐掉"。</p>
+
+  <div class="code">
+    <div class="cap"><span>tools/build.c:36-37</span><span>C</span></div>
+<pre>#define MINIX_HEADER 32      <span class="c">/* as86/ld86 产物：bootsect、setup 用 */</span>
+#define GCC_HEADER 1024      <span class="c">/* gcc/ld 产物：内核 zSystem 用 */</span></pre>
+  </div>
+
+  <p>为什么有两种？因为用了<strong>两套工具链</strong>：</p>
+
+  <table>
+    <tr><th>代码</th><th>工具链</th><th>格式</th><th>头大小</th></tr>
+    <tr><td>bootsect / setup</td><td><code>as86</code> / <code>ld86</code>（<code>Makefile:78-79</code>）</td><td>Minix</td><td>32 字节</td></tr>
+    <tr><td>内核本体</td><td><code>gcc</code> / <code>ld</code></td><td>a.out（<code>ZMAGIC</code>）</td><td>1024 字节</td></tr>
+  </table>
+
+  <p>这些头是给"通用加载器"看的说明书。但我们有自己专用的 <code>build</code> 程序，用不上，所以要扔掉——<em>尤其 a.out 那 1024 字节，不去掉的话内核开头 1KB 就是垃圾数据，一执行立刻崩。</em></p>
+
+  <h2>三、核心代码逐段读</h2>
+
+  <h3>3.1 make 一敲下去发生了什么</h3>
+  <div class="code">
+    <div class="cap"><span>Makefile:1-5</span><span>Makefile</span></div>
+<pre><span class="k">VERSION</span> = 1
+<span class="k">PATCHLEVEL</span> = 0
+
+all:	Version zImage</pre>
+  </div>
+  <p><code>make</code> 不带参数时执行第一个目标 <code>all</code>，它只要两样：<code>Version</code>（生成版本字符串）和 <code>zImage</code>（最终镜像）。</p>
+  <p>但有个开关（<code>Makefile:18-30</code>）：第一次编译没有 <code>.config</code> 时，make 会先自动跑 <code>config</code> 目标，执行 <code>./Configure</code> 交互式问你一堆问题（要不要 SCSI、要不要网卡），答案写成 <code>.config</code>。</p>
+  <div class="note"><b>现代对照：</b>现在是 <code>make menuconfig</code> 出图形界面；1.0 只能一行行问答，而且必须要 <code>bash</code>（<code>Makefile:10-13</code> 专门找 bash）。</div>
+
+  <h3>3.2 上千个 .o 怎么组织</h3>
+  <div class="code">
+    <div class="cap"><span>Makefile:92-99</span><span>Makefile</span></div>
+<pre><span class="k">ARCHIVES</span>    = kernel/kernel.o mm/mm.o fs/fs.o net/net.o ipc/ipc.o
+<span class="k">FILESYSTEMS</span> = fs/filesystems.a
+<span class="k">DRIVERS</span>     = drivers/block/block.a drivers/char/char.a \
+              drivers/net/net.a ibcs/ibcs.o
+<span class="k">LIBS</span>        = lib/lib.a
+<span class="k">SUBDIRS</span>     = kernel drivers mm fs net ipc ibcs lib</pre>
+  </div>
+  <p>每个子目录把自己的 <code>.o</code> 用 <code>ar</code> 打成一个 <code>.a</code> 大包，顶层再一起链接。</p>
+  <p>分成 <code>ARCHIVES</code> / <code>FILESYSTEMS</code> / <code>DRIVERS</code> 三组不是随便分的——<strong>顺序有讲究</strong>：前面的模块可以引用后面的符号，反过来不行。文件系统和驱动必须排在核心之后，因为它们要调用 <code>kernel/</code> 里的函数。</p>
+
+  <h3>3.3 内核被链接到哪个地址</h3>
+  <div class="code">
+    <div class="cap"><span>Makefile:196-199</span><span>Makefile</span></div>
+<pre>tools/zSystem:	boot/head.o init/main.o tools/version.o linuxsubdirs
+	$(LD) $(LDFLAGS) <span class="n">-Ttext 100000</span> boot/head.o init/main.o tools/version.o \
+		$(ARCHIVES) $(FILESYSTEMS) $(DRIVERS) $(LIBS) \
+		-o tools/zSystem</pre>
+  </div>
+  <p><code>-Ttext 100000</code> 这里的 <strong><code>100000</code> 是十六进制</strong>，等于 <code>0x100000</code> = <strong>1 MB</strong>。</p>
+  <p>这是 Linux 历史上极重要的一条约定：<strong>内核从 1MB 地址开始运行</strong>。为什么不是 0？因为 0–640KB 是 DOS 和 BIOS 的地盘，640KB–1MB 之间是显卡缓存和 BIOS ROM 的映射区，只有 1MB 以上才是干净可用的内存。</p>
+  <div class="warn"><b>小心踩坑：</b><code>100000</code> 看着像"十万"，实际是"1MB"。ld 的 <code>-Ttext</code> 按十六进制解析，这个坑很多人踩过。</div>
+
+  <h3>3.4 压缩与自解压壳</h3>
+  <div class="code">
+    <div class="cap"><span>zBoot/Makefile:22-23</span><span>Makefile</span></div>
+<pre>piggy.o: $(SYSTEM) xtract piggyback
+	./xtract $(SYSTEM) | gzip -9 | ./piggyback &gt; piggy.o</pre>
+  </div>
+  <p>读法：<code>xtract</code> 剥掉可执行头 → <code>gzip -9</code> 最大比例压缩 → <code>piggyback</code> 在前面加一小段头（记录原始大小）。</p>
+  <p><strong>piggyback</strong>（背在背上）这个命名很形象——<em>解压器背着压缩好的内核跑</em>。解压器本身链接在 <code>0x1000</code>（4KB，见 <code>zBoot/Makefile:30-31</code>）。</p>
+
+  <h3>3.5 最后一步：把三段粘起来</h3>
+  <div class="code">
+    <div class="cap"><span>Makefile:182-184</span><span>Makefile</span></div>
+<pre>zImage: $(CONFIGURE) boot/bootsect boot/setup zBoot/zSystem tools/build
+	tools/build boot/bootsect boot/setup zBoot/zSystem $(ROOT_DEV) &gt; zImage</pre>
+  </div>
+
+  <div class="code">
+    <div class="cap"><span>tools/build.c:141-149</span><span>C</span></div>
+<pre>	if ((*(unsigned short *)(buf+510)) != (unsigned short)intel_short(<span class="n">0xAA55</span>))
+		die("Boot block hasn't got boot flag (0xAA55)");
+	buf[508] = (char) minor_root;
+	buf[509] = (char) major_root;	
+	i=write(1,buf,512);</pre>
+  </div>
+
+  <table>
+    <tr><th>行</th><th>在干什么</th></tr>
+    <tr><td><code>buf+510</code></td><td>第 510 字节处必须是 <code>0xAA55</code>，这是 <strong>BIOS 认不认这个扇区是引导扇区的唯一凭据</strong>（值写死在 <code>boot/bootsect.S:450</code> 的 <code>.word 0xAA55</code>）</td></tr>
+    <tr><td><code>buf[508] / [509]</code></td><td>把"根文件系统在哪个盘分区"<strong>塞进引导扇区最后 4 字节的缝隙里</strong>。不额外传参，直接改二进制</td></tr>
+    <tr><td><code>write(1, buf, 512)</code></td><td>写到标准输出，就是重定向出来的 <code>&gt; zImage</code></td></tr>
+  </table>
+
+  <p>接着处理 setup（<code>tools/build.c:172-182</code>）：超过 4 扇区报错，不够就用 <code>\0</code> 补齐到 2048 字节。</p>
+
+  <p>最后处理内核（<code>tools/build.c:187-198</code>）：</p>
+  <div class="code">
+    <div class="cap"><span>tools/build.c:191-198</span><span>C</span></div>
+<pre>	if (N_MAGIC(*ex) != <span class="n">ZMAGIC</span>)
+		die("Non-GCC header of 'system'");
+	...
+	sz = N_SYMOFF(*ex) - GCC_HEADER + 4;</pre>
+  </div>
+  <p><code>N_MAGIC != ZMAGIC</code> 就是确认"这确实是 gcc 链接出来的 a.out"。<code>sz</code> 算的是<strong>头之后到符号表之前的长度</strong>——真正的代码+数据，符号表（函数名那些）全部丢弃。</p>
+
+  <h3>3.6 一个反直觉的发现：Image 已经不能用了</h3>
+  <div class="code">
+    <div class="cap"><span>Makefile:286-291</span><span>Makefile</span></div>
+<pre>Image:
+	@echo
+	@echo Uncompressed kernel images no longer supported. Use
+	@echo \"make zImage\" instead.
+	@exit 1</pre>
+  </div>
+  <p><strong>在 1.0 里 <code>make Image</code> 会直接报错退出。</strong>未压缩镜像在 1.0 之前就被废弃了，只剩 <code>zImage</code> / <code>zdisk</code> / <code>zlilo</code> 三个目标（<code>Makefile:182-195</code>）。</p>
+  <div class="warn"><b>一处存疑（未在源码中确认）：</b><code>Makefile:151-159</code> 有个 <code>tools/system</code>（小写 s）目标，链接在 <code>0x1000</code>，但规则最后跑的却是 <code>nm tools/zSystem</code>——产出和检查的对象不一致。这看着像历史遗留没清理干净，<code>zImage</code> 实际用的是 <code>tools/zSystem</code>。</div>
+
+  <h2>四、执行流程图</h2>
+  <div class="code">
+    <div class="cap"><span>依赖关系（从 make 到 zImage）</span><span>tree</span></div>
+<pre>make
+ └─ all
+     ├─ Version ──→ tools/version.h（版本串、编译时间、谁编译的）
+     └─ zImage
+         ├─ boot/bootsect
+         │    ├─ boot/bootsect.s  ← CPP -traditional boot/bootsect.S
+         │    ├─ boot/bootsect.o  ← as86
+         │    └─ boot/bootsect    ← ld86        <span class="c">【512 字节】</span>
+         ├─ boot/setup
+         │    ├─ boot/setup.s     ← CPP
+         │    ├─ boot/setup.o     ← as86
+         │    └─ boot/setup       ← ld86        <span class="c">【2048 字节】</span>
+         ├─ zBoot/zSystem
+         │    ├─ tools/zSystem
+         │    │    ├─ boot/head.o
+         │    │    ├─ init/main.o
+         │    │    ├─ linuxsubdirs（kernel drivers mm fs net ipc ibcs lib）
+         │    │    └─ ld -Ttext 0x100000        <span class="c">【内核真正的地址：1MB】</span>
+         │    └─ piggy.o = xtract(zSystem) | gzip -9 | piggyback
+         └─ tools/build bootsect setup zSystem ROOT_DEV &gt; zImage</pre>
+  </div>
+
+  <h2>五、与现代内核的差异</h2>
+  <table>
+    <tr><th>方面</th><th>Linux 1.0</th><th>现代内核</th></tr>
+    <tr><td>x86 代码位置</td><td>直接放在顶层 <code>boot/</code>，没有 <code>arch/</code></td><td><code>arch/x86/boot/</code>，多架构并存</td></tr>
+    <tr><td>配置</td><td><code>make config</code> 交互问答 + <code>Configure</code> 脚本</td><td>Kconfig + <code>make menuconfig</code></td></tr>
+    <tr><td>镜像格式</td><td>只有 <code>zImage</code>（<code>Image</code> 已废弃报错）</td><td><code>vmlinux</code>(ELF) + <code>bzImage</code> + EFI stub</td></tr>
+    <tr><td>压缩</td><td>写死 gzip，自带 <code>zBoot/inflate.c</code></td><td>可选 gzip / bzip2 / lzma / xz / zstd</td></tr>
+    <tr><td>引导</td><td>自带 512 字节引导扇区</td><td>GRUB / EFI 直接加载，内核不再自带</td></tr>
+    <tr><td>汇编工具</td><td><code>as86</code> / <code>ld86</code>（16 位专用）</td><td>GNU <code>as</code> + <code>objcopy</code></td></tr>
+    <tr><td>内核地址</td><td>固定从 1MB 起</td><td>64 位映射到高地址 <code>0xffffffff80000000</code></td></tr>
+  </table>
+
+  <h2>六、动手任务</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><strong>任务 1</strong></div>
+    <p>把第四节依赖树重画一遍，<strong>标出每一步的产物大小</strong>（512 字节 / 2048 字节 / 若干 KB）。画不出来说明还没懂，回去看 3.5。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><strong>任务 2</strong></div>
+    <p>打开 <code>Makefile</code>，找到第 196 行和第 151 行，回答：<br>
+    ① <code>-Ttext 100000</code> 与 <code>-Ttext 1000</code> 分别是多少（换算成十进制和 KB）；<br>
+    ② 为什么解压器放低地址、内核放 1MB？</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><strong>任务 3</strong></div>
+    <p><code>grep -n "0xAA55" boot/bootsect.S tools/build.c</code>，看这个神奇数字出现在哪两处，分别是什么作用。（提示：一处"写"，一处"查"）</p>
+  </div>
+
+  <h2>七、自测三问</h2>
+  <div class="check">
+    <p>下节课开始前，试着不看笔记回答：</p>
+    <ol>
+      <li>为什么 <code>zImage</code> 要"套四层"？最内层为什么不能被 BIOS 直接加载？</li>
+      <li><code>-Ttext 100000</code> 里的 <code>100000</code> 是多少？（答"十万"就错了）</li>
+      <li><code>build</code> 程序为什么要检查 <code>0xAA55</code>？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下节课预告</h2>
+    <p><strong>第 2 课：启动（上）——从加电到保护模式</strong></p>
+    <p>读 <code>boot/bootsect.S</code>（450 行）与 <code>boot/setup.S</code>（869 行）。16 位汇编逐行讲，包括 <code>int 0x13</code>（读磁盘）、<code>int 0x15</code>（取内存大小）、<code>lgdt</code> / <code>cr0</code>（进保护模式）。</p>
+    <p>这是三道坎里的第一道，卡住随时打断。</p>
+  </div>
+
+  <div class="nav">
+    <a href="index.html">← 课程首页</a>
+    <a href="lesson02.html">第 2 课 · 启动（上）保护模式 →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

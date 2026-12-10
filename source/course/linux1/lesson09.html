@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 9 课 · 驱动与系统调用 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:90%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 9 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a class="on" href="#"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 09 / 10</div>
+  <h1>驱动与系统调用</h1>
+  <div class="meta">预计 <b>55 分钟</b> ｜ 难度 <b>★★★★</b> ｜ <b>fs/read_write.c</b> + <b>fs/minix/file.c</b> + <b>drivers/block/ll_rw_blk.c</b> + <b>drivers/block/hd.c</b> 797 行</div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>把前八课全部串起来。我们会跟着一次 <code>write(fd, buf, 100)</code> 从头走到尾：从 <code>int 0x80</code> 到硬盘的磁头开始转。走完之后你对"用户态的一句代码，在硬件上到底发生了什么"会有具体的画面。</p>
+  </div>
+
+  <h2>一、先记住这张图</h2>
+
+  <figure>
+    <svg viewBox="0 0 660 330" width="100%" style="max-width:640px" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="c" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#b45309"/></marker></defs>
+
+      <rect x="160" y="6" width="340" height="30" rx="6" fill="#eef3f8" stroke="#d3e0ec"/>
+      <text x="330" y="26" text-anchor="middle" font-family="monospace" font-size="11" fill="#2b5f8a">用户态：write(fd, buf, 100)</text>
+
+      <rect x="160" y="48" width="340" height="30" rx="6" fill="#fdf3e7" stroke="#e9cfab"/>
+      <text x="330" y="68" text-anchor="middle" font-family="monospace" font-size="11" fill="#b45309">int 0x80 → system_call → sys_write</text>
+
+      <rect x="160" y="90" width="340" height="30" rx="6" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="330" y="110" text-anchor="middle" font-family="monospace" font-size="11" fill="#1f2328">f_op-&gt;write = minix_file_write</text>
+
+      <rect x="160" y="132" width="340" height="42" rx="6" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="330" y="150" text-anchor="middle" font-family="monospace" font-size="11" fill="#2f6f4f">getblk → 拷进 buffer cache → 标脏</text>
+      <text x="330" y="165" text-anchor="middle" font-family="monospace" font-size="10" fill="#4a8065">到这里 write 就返回了！磁盘还没动</text>
+
+      <rect x="160" y="186" width="340" height="42" rx="6" fill="#f7f4ef" stroke="#e3ddd2" stroke-dasharray="4 3"/>
+      <text x="330" y="204" text-anchor="middle" font-family="monospace" font-size="11" fill="#8b929c">…… 缓存压力 / sync() 触发 ……</text>
+      <text x="330" y="219" text-anchor="middle" font-family="monospace" font-size="10" fill="#a8adb5">没有后台刷写线程，纯按需</text>
+
+      <rect x="160" y="240" width="340" height="30" rx="6" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="330" y="260" text-anchor="middle" font-family="monospace" font-size="11" fill="#1f2328">ll_rw_block → make_request → add_request</text>
+
+      <rect x="160" y="282" width="340" height="30" rx="6" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="330" y="302" text-anchor="middle" font-family="monospace" font-size="11" fill="#2f6f4f">do_hd_request → hd_out → 8 个 outb_p</text>
+
+      <line x1="330" y1="36" x2="330" y2="44" stroke="#b45309" stroke-width="1.4" marker-end="url(#c)"/>
+      <line x1="330" y1="78" x2="330" y2="86" stroke="#b45309" stroke-width="1.4" marker-end="url(#c)"/>
+      <line x1="330" y1="120" x2="330" y2="128" stroke="#b45309" stroke-width="1.4" marker-end="url(#c)"/>
+      <line x1="330" y1="174" x2="330" y2="182" stroke="#b45309" stroke-width="1.4" marker-end="url(#c)"/>
+      <line x1="330" y1="228" x2="330" y2="236" stroke="#b45309" stroke-width="1.4" marker-end="url(#c)"/>
+      <line x1="330" y1="270" x2="330" y2="278" stroke="#b45309" stroke-width="1.4" marker-end="url(#c)"/>
+
+      <text x="10" y="68" font-family="monospace" font-size="10" fill="#b45309">← 第 4 课</text>
+      <text x="10" y="110" font-family="monospace" font-size="10" fill="#8b929c">← 第 7 课</text>
+      <text x="10" y="150" font-family="monospace" font-size="10" fill="#2f6f4f">← 第 8 课</text>
+      <text x="10" y="260" font-family="monospace" font-size="10" fill="#8b929c">← 本节</text>
+      <text x="10" y="302" font-family="monospace" font-size="10" fill="#2f6f4f">← 本节</text>
+    </svg>
+    <figcaption>关键认知：write 和"磁盘转动"之间有一段很长的延迟，不在一根时间线上</figcaption>
+  </figure>
+
+  <h2>二、第一段：从用户态进来</h2>
+
+  <div class="code">
+    <div class="cap"><span>fs/read_write.c:90-108</span><span>C</span></div>
+<pre>asmlinkage int sys_write(unsigned int fd,char * buf,unsigned int count)
+{
+	int error;
+	struct file * file;
+	struct inode * inode;
+	
+	if (fd&gt;=NR_OPEN || !(file=current-&gt;filp[fd]) || !(inode=file-&gt;f_inode))
+		return -EBADF;
+	if (!(file-&gt;f_mode &amp; 2))
+		return -EBADF;		<span class="c">/* 不是以写模式打开的 */</span>
+	if (!file-&gt;f_op || !file-&gt;f_op-&gt;write)
+		return -EINVAL;
+	if (!count)
+		return 0;
+	error = <span class="n">verify_area(VERIFY_READ,buf,count)</span>;	<span class="c">/* 检查 buf 是不是真能读 */</span>
+	if (error)
+		return error;
+	return file-&gt;f_op-&gt;write(inode,file,buf,count);	<span class="c">/* ← 交棒给文件系统 */</span>
+}</pre>
+  </div>
+
+  <p><code>f_mode &amp; 2</code> 就是第 7 课讲的那个编码：<code>O_RDONLY=0→f_mode=1, O_WRONLY=1→2, O_RDWR=2→3</code>。所以 <code>&amp; 2</code> 为 1 表示"可写"。</p>
+
+  <p><code>verify_area</code> 是个非常重要的安全检查。<code>buf</code> 是用户态给的地址，内核不能直接 <code>memcpy</code>——因为那个地址可能根本没映射，或者指向内核空间。<code>verify_area</code> 会去查页表确认这段区间是"用户态可读"的，然后才允许访问。</p>
+
+  <div class="warn">
+    <b>为什么需要这个检查：</b>如果没有它，用户程序只要传 <code>buf = 0xC0000000</code>（内核空间起始地址），就能让内核替它读内核数据——这是一个致命的安全漏洞。所以内核访问用户指针前<strong>必须</strong>先验证。这也是为什么 <code>memcpy_fromfs</code> 这类函数存在：它们会在访问时做额外的保护。
+  </div>
+
+  <h2>三、第二段：minix_file_write</h2>
+
+  <div class="code">
+    <div class="cap"><span>fs/minix/file.c:207-243</span><span>C</span></div>
+<pre>	if (filp-&gt;f_flags &amp; O_APPEND)
+		pos = inode-&gt;i_size;
+	else
+		pos = filp-&gt;f_pos;
+	written = 0;
+	while (written&lt;count) {
+		bh = minix_getblk(inode,pos/BLOCK_SIZE,1);	<span class="c">/* 拿到这一块的缓冲 */</span>
+		if (!bh) {
+			if (!written)
+				written = -ENOSPC;
+			break;
+		}
+		c = BLOCK_SIZE - (pos % BLOCK_SIZE);		<span class="c">/* 这块还能写多少 */</span>
+		if (c &gt; count-written)
+			c = count-written;
+		if (c != BLOCK_SIZE &amp;&amp; !bh-&gt;b_uptodate) {
+			ll_rw_block(READ, 1, &amp;bh);		<span class="c">/* ← 部分写必须先读出来！ */</span>
+			wait_on_buffer(bh);
+			if (!bh-&gt;b_uptodate) {
+				brelse(bh);
+				if (!written)
+					written = -EIO;
+				break;
+			}
+		}
+		p = (pos % BLOCK_SIZE) + bh-&gt;b_data;
+		pos += c;
+		if (pos &gt; inode-&gt;i_size) {
+			inode-&gt;i_size = pos;
+			inode-&gt;i_dirt = 1;
+		}
+		written += c;
+		<span class="n">memcpy_fromfs</span>(p,buf,c);		<span class="c">/* 用户数据 → 内核缓冲区 */</span>
+		buf += c;
+		bh-&gt;b_uptodate = 1;
+		bh-&gt;b_dirt = 1;			<span class="c">/* ← 只是标脏，没写盘 */</span>
+		brelse(bh);
+	}
+	inode-&gt;i_mtime = inode-&gt;i_ctime = CURRENT_TIME;
+	filp-&gt;f_pos = pos;
+	inode-&gt;i_dirt = 1;
+	return written;</pre>
+  </div>
+
+  <p>核心是 <code>while (written&lt;count)</code> 这个循环，一次处理一块（1024 字节）。里面有一个非常容易被忽略但极其重要的优化：</p>
+
+  <p><strong>如果这次只写半块，而且这一块还没被读进内存，必须先 <code>ll_rw_block(READ)</code> 把它读出来。</strong></p>
+
+  <p>为什么？因为磁盘的最小写入单位是扇区（512 字节），但文件系统的最小单位是块（1024 字节）。如果你要写偏移 100 处 50 个字节，剩下 974 个字节<strong>必须保持原值</strong>——而内核手里没有它们。所以只能先读上来，改其中 50 字节，再整块写回去。</p>
+
+  <div class="note">
+    <b>这就是 <code>pwrite(fd, buf, 50, 100)</code> 比 <code>write(fd, buf, 1024)</code> 慢得多的原因。</b>对齐写可以直接走"分配新块 → 整块覆盖"，不需要读；非对齐写每次都要多一次磁盘读。<br>
+    所以数据库、编译器这些性能敏感的程序，都会尽量按 4KB 或 1KB 边界对齐做 I/O。
+  </div>
+
+  <p>注意最后 <code>bh-&gt;b_dirt = 1</code> 和 <code>inode-&gt;i_dirt = 1</code>。这两行<strong>只是打标记</strong>，一个字节都还没到磁盘。</p>
+
+  <h2>四、脏数据什么时候真的落盘</h2>
+
+  <p>这是很多教程讲错的地方。在 1.0 里，<code>write()</code> 返回的时候<strong>数据还在内存里</strong>。</p>
+
+  <p>那谁来刷？查一下 <code>sys_bdflush</code>：</p>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/sys.h:147,171</span><span>C</span></div>
+<pre>extern int sys_bdflush();
+...
+#define sys_bdflush	sys_ni_syscall</pre>
+  </div>
+
+  <p><strong><code>sys_bdflush</code> 直接指向 <code>sys_ni_syscall</code>——也就是"未实现"，调用会返回 <code>-ENOSYS</code>。</strong>换句话说这个内核里<strong>没有 bdflush 守护进程</strong>。</p>
+
+  <p>那脏块怎么刷出去？答案在 <code>getblk</code> 里：</p>
+
+  <div class="code">
+    <div class="cap"><span>fs/buffer.c:496-502</span><span>C</span></div>
+<pre>	wait_on_buffer(bh);
+	if (bh-&gt;b_count || bh-&gt;b_size != size)
+		goto repeat;
+	if (bh-&gt;b_dirt) {
+		<span class="n">sync_buffers(0,0);</span>		<span class="c">/* 把脏缓冲全刷出去 */</span>
+		goto repeat;
+	}</pre>
+  </div>
+
+  <p>逻辑是：<code>getblk</code> 想征用一块空闲缓冲区，但发现它是脏的 → <strong>把所有脏缓冲同步刷到磁盘</strong> → 重新挑。</p>
+
+  <p>所以 1.0 的写回策略是<strong>被缓存压力驱动的</strong>：不写就永远不刷，直到缓存不够用了才一次性刷一批。<code>sync()</code> 系统调用（<code>fs/buffer.c</code> 的 <code>sync_buffers</code>）可以强制立刻刷。</p>
+
+  <div class="warn">
+    <b>这意味着什么：</b>断电时最近写的数据会丢。而且丢多少不确定——取决于缓存里积了多少。这就是为什么那个年代的文件系统要跑 <code>fsck</code>，为什么 <code>mount</code> 有 <code>sync</code> 选项（每次写都同步落盘，慢十倍但安全）。<strong>日志文件系统（ext3）是十年后才有的事。</strong>
+  </div>
+
+  <h2>五、第三段：进入块设备层</h2>
+
+  <div class="code">
+    <div class="cap"><span>drivers/block/ll_rw_blk.c:182-214（节选）</span><span>C</span></div>
+<pre>static void make_request(int major,int rw, struct buffer_head * bh)
+{
+	unsigned int sector, count;
+	struct request * req;
+	int rw_ahead, max_req;
+
+	rw_ahead = (rw == READA || rw == WRITEA);
+	...
+	count = bh-&gt;b_size &gt;&gt; 9;		<span class="c">/* 1024 字节 → 2 个扇区 */</span>
+	sector = bh-&gt;b_blocknr * count;		<span class="c">/* 块号 → 扇区号 */</span>
+	if (blk_size[major])
+		if (blk_size[major][MINOR(bh-&gt;b_dev)] &lt; (sector + count)&gt;&gt;1) {
+			bh-&gt;b_dirt = bh-&gt;b_uptodate = 0;
+			return;			<span class="c">/* 超出设备容量，拒绝 */</span>
+		}
+	lock_buffer(bh);
+	if ((rw == WRITE &amp;&amp; !bh-&gt;b_dirt) || (rw == READ &amp;&amp; bh-&gt;b_uptodate)) {
+		unlock_buffer(bh);
+		return;				<span class="c">/* 不用真做，省一次 I/O */</span>
+	}
+
+<span class="c">/* we don't allow the write-requests to fill up the queue completely:
+ * we want some room for reads: they take precedence. The last third
+ * of the requests are only for reads.
+ */</span>
+	max_req = (rw == READ) ? NR_REQUEST : ((NR_REQUEST*2)/3);</pre>
+  </div>
+
+  <p>注意注释里那句话：<strong>"读优先"</strong>。写请求最多只能占队列的 2/3，剩下的 1/3 永远留给读。因为读是阻塞的（进程在等），写通常是异步的（进程已经走了）。这个设计思路一直延续到今天（现代内核的 <code>wbt</code> 写限流）。</p>
+
+  <h3>5.1 请求合并：把相邻的写拼成一个大请求</h3>
+
+  <div class="code">
+    <div class="cap"><span>drivers/block/ll_rw_blk.c:231-251</span><span>C</span></div>
+<pre>	if ((major == HD_MAJOR
+	     || major == SCSI_DISK_MAJOR
+	     || major == SCSI_CDROM_MAJOR)
+	    &amp;&amp; (req = blk_dev[major].current_request))
+	{
+	        if (major == HD_MAJOR)
+			req = req-&gt;next;
+		while (req) {
+			if (req-&gt;dev == bh-&gt;b_dev &amp;&amp;
+			    !req-&gt;waiting &amp;&amp;
+			    req-&gt;cmd == rw &amp;&amp;
+			    <span class="n">req-&gt;sector + req-&gt;nr_sectors == sector</span> &amp;&amp;
+			    req-&gt;nr_sectors &lt; 254)
+			{
+				req-&gt;bhtail-&gt;b_reqnext = bh;
+				req-&gt;bhtail = bh;
+				req-&gt;nr_sectors += count;
+				bh-&gt;b_dirt = 0;
+				sti();
+				return;
+			}</pre>
+  </div>
+
+  <p>这是磁盘性能的关键优化：<strong>如果新请求的起始扇区正好接着某个已有请求的末尾，就把它挂上去，拼成一个更大的请求。</strong></p>
+
+  <p>为什么重要？因为磁头寻道是最贵的操作（几毫秒），而连续传输一个扇区只需要几十微秒。<strong>把 100 个连续扇区合成一个请求，比发 100 个独立请求快一个数量级。</strong>这就是"顺序读写比随机读写快"在代码层面的体现。</p>
+
+  <p>条件里的 <code>req-&gt;nr_sectors &lt; 254</code> 是个硬件限制：ATA 命令里"扇区数"只有 8 位，最大 255，而 0 有特殊含义，所以实际上限是 255-1=254。</p>
+
+  <p>合并失败就新建请求，最后一行 <code>add_request(major+blk_dev,req)</code>（<code>ll_rw_blk.c:303</code>）。这个宏做两件事：把请求挂到队列尾；<strong>如果设备空闲，就调 <code>dev-&gt;request_fn()</code> 启动它。</strong></p>
+
+  <h2>六、第四段：do_hd_request，把扇区号翻译成 CHS</h2>
+
+  <div class="code">
+    <div class="cap"><span>drivers/block/hd.c:443-473（节选）</span><span>C</span></div>
+<pre>static void do_hd_request(void)
+{
+	unsigned int block,dev;
+	unsigned int sec,head,cyl,track;
+	unsigned int nsect;
+
+	if (CURRENT &amp;&amp; CURRENT-&gt;dev &lt; 0) return;
+	if (DEVICE_INTR)
+		return;
+repeat:
+	timer_active &amp;= ~(1&lt;&lt;HD_TIMER);
+	sti();
+	INIT_REQUEST;
+	dev = MINOR(CURRENT-&gt;dev);
+	block = CURRENT-&gt;sector;
+	nsect = CURRENT-&gt;nr_sectors;
+	if (dev &gt;= (NR_HD&lt;&lt;6) || block &gt;= hd[dev].nr_sects) { ... }
+	block += hd[dev].start_sect;
+	dev &gt;&gt;= 6;
+	<span class="n">sec = block % hd_info[dev].sect + 1;</span>
+	<span class="n">track = block / hd_info[dev].sect;</span>
+	<span class="n">head = track % hd_info[dev].head;</span>
+	<span class="n">cyl = track / hd_info[dev].head;</span></pre>
+  </div>
+
+  <p>高亮那四行是本课最有"复古感"的一段。<strong>现代硬盘（LBA 模式）只需要一个线性扇区号就能寻址；但 1994 年的 IDE 硬盘用的是 CHS 寻址</strong>——你要告诉控制器"第几柱面、第几磁头、第几扇区"。</p>
+
+  <p>换算公式：<br>
+  扇区号 = <code>block % 每磁道扇区数 + 1</code>（注意 <strong>+1</strong>，因为扇区从 1 开始编号）<br>
+  磁道号 = <code>block / 每磁道扇区数</code><br>
+  磁头号 = <code>track % 磁头数</code><br>
+  柱面号 = <code>track / 磁头数</code></p>
+
+  <p><code>hd_info[]</code> 里的这些数是从哪来的？<strong>BIOS。</strong><code>hd.c:646-652</code> 直接从 <code>drive_info</code> 里读——而 <code>drive_info</code> 是第 2 课讲的 <code>setup.S:98-118</code> 从 BIOS 中断 0x41 处拷来的。<strong>一条从 BIOS 到块设备驱动的数据链，跨了三课。</strong></p>
+
+  <h3>6.1 读和写的分叉</h3>
+
+  <div class="code">
+    <div class="cap"><span>drivers/block/hd.c:496-515</span><span>C</span></div>
+<pre>	if (CURRENT-&gt;cmd == WRITE) {
+		hd_out(dev,nsect,sec,head,cyl,WIN_WRITE,&amp;write_intr);
+		if (reset)
+			goto repeat;
+		if (wait_DRQ()) {			<span class="c">/* 等控制器要数据 */</span>
+			printk("HD: do_hd_request: no DRQ\n");
+			bad_rw_intr();
+			goto repeat;
+		}
+		<span class="n">outsw(HD_DATA,CURRENT-&gt;buffer,256);</span>	<span class="c">/* 直接把数据灌进端口 */</span>
+		sti();
+		return;
+	}
+	if (CURRENT-&gt;cmd == READ) {
+		hd_out(dev,nsect,sec,head,cyl,WIN_READ,&amp;read_intr);
+		if (reset)
+			goto repeat;
+		sti();
+		return;					<span class="c">/* 读：等中断自己来 */</span>
+	}</pre>
+  </div>
+
+  <p>这两段的不对称很值得注意：</p>
+
+  <p><strong>写：</strong>发命令 → 等 DRQ（控制器说"我要数据"）→ <code>outsw</code> 连续 256 次写端口（一次搬 2 字节 = 512 字节一个扇区）→ 返回。<strong>数据是内核主动推过去的。</strong></p>
+
+  <p><strong>读：</strong>发命令 → 直接返回。<strong>数据是硬盘主动推过来的</strong>，内核在 <code>read_intr</code> 里被动接收。</p>
+
+  <p><code>outsw</code> 是 <code>rep outsw</code> 的封装，一条指令搬 256 个 16 位字。这是 1994 年最快的搬运方式——比循环 <code>outb</code> 快得多。<strong>现代硬盘用 DMA（总线自己搬），CPU 完全不参与。</strong>那个年代只有高端 SCSI 卡才有 DMA，IDE 靠 CPU 硬搬。</p>
+
+  <h2>七、第五段：hd_out，8 次 outb 让硬盘转起来</h2>
+
+  <div class="code">
+    <div class="cap"><span>drivers/block/hd.c:199-209</span><span>C</span></div>
+<pre>	SET_INTR(intr_addr);
+	outb_p(hd_info[drive].ctl,<span class="n">HD_CMD</span>);
+	port=HD_DATA;
+	outb_p(hd_info[drive].wpcom&gt;&gt;2,++port);
+	outb_p(nsect,++port);
+	outb_p(sect,++port);
+	outb_p(cyl,++port);
+	outb_p(<span class="n">cyl&gt;&gt;8</span>,++port);
+	outb_p(0xA0|(drive&lt;&lt;4)|head,++port);
+	<span class="n">outb_p(cmd,++port)</span>;</pre>
+  </div>
+
+  <p>八条指令，往八个连续端口各写一个字节。这是 ATA 接口的"任务文件"（task file）——<strong>先把所有参数摆好，最后一条写命令的瞬间硬盘才真的开始动。</strong></p>
+
+  <table>
+    <tr><th>端口</th><th>名字</th><th>写的值</th></tr>
+    <tr><td><code>0x3F6</code></td><td><code>HD_CMD</code>（设备控制）</td><td>控制位，开了中断</td></tr>
+    <tr><td><code>0x1F1</code></td><td><code>HD_ERROR</code> / 预补偿</td><td>写时是 write precompensation，通常 0</td></tr>
+    <tr><td><code>0x1F2</code></td><td><code>HD_NSECTOR</code></td><td>要读写几个扇区</td></tr>
+    <tr><td><code>0x1F3</code></td><td><code>HD_SECTOR</code></td><td>起始扇区号（1–63）</td></tr>
+    <tr><td><code>0x1F4</code></td><td><code>HD_LCYL</code></td><td>柱面号低 8 位</td></tr>
+    <tr><td><code>0x1F5</code></td><td><code>HD_HCYL</code></td><td>柱面号高 8 位</td></tr>
+    <tr><td><code>0x1F6</code></td><td><code>HD_CURRENT</code></td><td><code>0xA0</code> 固定位 + 驱动器号 + 磁头号</td></tr>
+    <tr><td><code>0x1F7</code></td><td><code>HD_COMMAND</code></td><td><b>命令</b>：<code>0x20</code> 读 / <code>0x30</code> 写</td></tr>
+  </table>
+
+  <p><code>0xA0 | (drive&lt;&lt;4) | head</code> 这个字节值得拆开看：<code>0xA0</code> = <code>1010 0000</code>，最高的两位 <code>10</code> 是 ATA 规范要求的固定值（防止和老 ST-506 控制器混淆），bit 4 是驱动器号（0=主盘，1=从盘），低 4 位是磁头号（0–15）。</p>
+
+  <p><code>outb_p</code> 结尾的 <code>_p</code> 是 "pause"——它在 <code>outb</code> 之后插一个 <code>jmp $+2</code> 制造几个时钟周期的延时。因为老 ISA 总线太慢，连续两次 <code>outb</code> 太快会导致后一个被丢掉。<strong>这和第 4 课 <code>ACK_FIRST</code> 里那一堆 <code>jmp 1f</code> 是同一个问题。</strong></p>
+
+  <div class="note">
+    <b>为什么最后一条才动：</b>把命令写在最后，意味着前 7 个字节写完之后，硬盘看到的是一套<strong>完整的、一致的</strong>参数。如果反过来先写命令再写参数，硬盘可能在你写参数的中途就开始了——用一半新一半旧的参数去寻道，数据就毁了。
+  </div>
+
+  <h2>八、第六段：中断回来</h2>
+
+  <div class="code">
+    <div class="cap"><span>drivers/block/hd.c:609-619</span><span>C</span></div>
+<pre>static void hd_interrupt(int unused)
+{
+	void (*handler)(void) = DEVICE_INTR;
+
+	DEVICE_INTR = NULL;
+	timer_active &amp;= ~(1&lt;&lt;HD_TIMER);
+	if (!handler)
+		handler = unexpected_hd_interrupt;
+	handler();		<span class="c">/* 调用 read_intr 或 write_intr */</span>
+	sti();
+}</pre>
+  </div>
+
+  <p>硬盘读完（或写完）一个扇区，会拉 IRQ14。<code>hd_interrupt</code> 本身几乎不做事——<strong>它只是把上次 <code>hd_out</code> 时 <code>SET_INTR(intr_addr)</code> 存下的那个函数指针叫起来。</strong></p>
+
+  <p>这就是为什么 <code>hd_out</code> 要接收一个 <code>intr_addr</code> 参数（<code>hd.c:183</code>）：<strong>同一个中断，读的时候要调 <code>read_intr</code>，写的时候要调 <code>write_intr</code>，重校磁道时要调 <code>recal_intr</code>。</strong>用函数指针记住"这次是在干什么"，比写一堆状态判断清晰得多。</p>
+
+  <p><code>read_intr</code>（<code>hd.c:311</code>）大概长这样：检查状态位 → <code>insw</code> 把 256 个字搬进缓冲区 → 还有扇区没读完就接着读，读完了就 <code>end_request</code>。</p>
+
+  <h2>九、等待与唤醒：进程是怎么停下来的</h2>
+
+  <p>回到 <code>minix_file_write</code> 那句 <code>wait_on_buffer(bh)</code>。它做的事（<code>fs/buffer.c</code> 里的 <code>wait_on_buffer</code>）本质上是：</p>
+
+  <div class="code">
+    <div class="cap"><span>概念示意（对应 fs/buffer.c 的 wait_on_buffer 与 ll_rw_page）</span><span>C</span></div>
+<pre>	current-&gt;state = TASK_UNINTERRUPTIBLE;	<span class="c">/* 我睡了，别用信号叫醒我 */</span>
+	schedule();				<span class="c">/* 换别人跑，第 5 课 */</span>
+	<span class="c">/* …… 等 end_request 把它叫醒，从这一行继续 …… */</span></pre>
+  </div>
+
+  <p>而 <code>end_request</code> 在 I/O 完成后调 <code>wake_up(&amp;bh-&gt;b_wait)</code>，把睡在这个缓冲区上的进程全部唤醒，<code>state</code> 改回 <code>TASK_RUNNING</code>。下次调度器看到它，就会把它选上。</p>
+
+  <p><strong>这条链把第 5 课和第 9 课接上了：</strong>进程 <code>sleep_on</code> → <code>schedule</code> 切走 → 硬件中断 → <code>end_request</code> → <code>wake_up</code> → 进程重新变回 <code>TASK_RUNNING</code> → 下次 <code>schedule</code> 选中它 → 从 <code>schedule()</code> 返回。</p>
+
+  <div class="warn">
+    <b>为什么用 <code>TASK_UNINTERRUPTIBLE</code> 而不是 <code>TASK_INTERRUPTIBLE</code>：</b>因为等磁盘的进程如果被信号打断，它手里可能正拿着一把锁，而锁资源还没准备好——这会留下不一致状态。所以磁盘 I/O 的等待是<strong>不可打断</strong>的。<br>
+    这就是你 <code>kill -9</code> 杀不掉一个卡在坏盘上的进程的原因（第 5 课讲过 <code>schedule</code> 只唤醒 <code>TASK_INTERRUPTIBLE</code>）。
+  </div>
+
+  <h2>十、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">数一次 write 要读几次盘</span></div>
+    <p>假设文件已存在、内容是 8KB（8 块），现在执行 <code>write(fd, buf, 100)</code>，文件位置在偏移 2000 处。<br>
+    ① <code>minix_file_write</code> 的循环跑几次？<br>
+    ② 每次 <code>c</code> 是多少？<br>
+    ③ 哪几次会进 <code>if (c != BLOCK_SIZE &amp;&amp; !bh-&gt;b_uptodate)</code> 那条路径，触发读盘？<br>
+    ④ 整个过程读了几块、最终脏了几块？</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">手算 CHS 换算</span></div>
+    <p>假设 <code>hd_info[0]</code> 是 <code>cyl=1024, head=16, sect=63</code>。<br>
+    ① 线性扇区号 1000000 对应哪个柱面、磁头、扇区？<br>
+    ② 反过来，柱面 500、磁头 7、扇区 20 对应哪个线性扇区号？<br>
+    ③ 这块盘总容量多少 MB？（用 柱面×磁头×扇区×512 算）</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">验证"读优先"是否真有效</span></div>
+    <p><code>make_request</code> 里 <code>max_req = (rw == READ) ? NR_REQUEST : ((NR_REQUEST*2)/3)</code>。<br>
+    假设 <code>NR_REQUEST = 32</code>。构造一个场景：16 个写请求和 16 个读请求同时到达，说明这个限制怎么保证读请求不被饿死。再想一想：如果所有请求都是写（比如 <code>dd</code> 写大文件），这个限制会不会反而拖慢？</p>
+  </div>
+
+  <h2>十一、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li><code>write()</code> 返回成功的时候，数据在磁盘上吗？如果不在，在哪里？谁负责把它弄到磁盘上？</li>
+      <li>为什么 <code>minix_file_write</code> 里"只写半块"的时候必须先读一次？如果跳过这一步会损坏什么？</li>
+      <li><code>hd_out</code> 为什么把命令字节放在<strong>最后</strong>一个 <code>outb_p</code> 里？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>第 10 课是<strong>综合复盘</strong>。我们会把十节课的全部内容压成三张图：一张完整的启动流程时间轴（从 BIOS 到 <code>init</code>）、一张进程生命周期图（fork → exec → 运行 → 调度 → exit → wait）、以及一份可以贴在墙上的术语表。</p>
+    <p>那节课不再有新代码，只有"把所有碎片拼成一个整体"。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson08.html">← 第 8 课 · 文件系统（下）Minix</a>
+    <a href="lesson10.html">第 10 课 · 综合复盘 →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

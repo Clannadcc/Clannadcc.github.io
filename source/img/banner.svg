@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 420" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="45%" stop-color="#12253a"/>
+      <stop offset="100%" stop-color="#0d1b2a"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#24c6dc" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#24c6dc" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#5433ff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#7fb3d5" stroke-opacity="0.10" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="420" fill="url(#g)"/>
+  <rect width="1920" height="420" fill="url(#grid)"/>
+  <g fill="none" stroke="url(#line)" stroke-width="2">
+    <path d="M-40 340 C 320 340, 380 120, 760 120 S 1180 300, 1620 300 1960 160 1960 160"/>
+    <path d="M-40 300 C 300 300, 420 200, 820 200 S 1240 260, 1700 260 1960 240 1960 240" opacity="0.7"/>
+  </g>
+  <g fill="#24c6dc" opacity="0.85">
+    <circle cx="760" cy="120" r="5"/>
+    <circle cx="1620" cy="300" r="5"/>
+    <circle cx="1220" cy="205" r="4"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#9ad7e8" opacity="0.55" font-size="15">
+    <text x="72" y="96">kubevirt-launcher / source-code-walkthrough</text>
+  </g>
+</svg>

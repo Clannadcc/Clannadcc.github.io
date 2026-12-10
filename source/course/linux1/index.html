@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>读懂 Linux 1.0 · 十节课源码漫游</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:960px;margin:0 auto;padding:0 32px 100px}
+
+  header.hero{padding:78px 0 46px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2.5px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:46px;line-height:1.25;margin:14px 0 10px;letter-spacing:-.5px}
+  .sub{font-size:16.5px;color:var(--ink2);max-width:640px;margin-bottom:26px}
+  .stats{display:flex;gap:34px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .stats b{display:block;font-size:20px;color:var(--ink);font-weight:600;letter-spacing:-.3px;margin-bottom:2px}
+
+  .cta{display:inline-flex;align-items:center;gap:10px;margin-top:30px;padding:12px 26px;background:var(--amber);color:#fff;text-decoration:none;border-radius:7px;font-size:14.5px;font-weight:600;transition:.18s}
+  .cta:hover{background:#93420a;transform:translateY(-1px)}
+  .cta span{font-family:var(--mono);font-size:11px;opacity:.75}
+
+  h2{font-family:var(--serif);font-size:23px;margin:62px 0 6px;padding-left:13px;border-left:3px solid var(--amber);line-height:1.5}
+  .h2note{color:var(--ink3);font-size:13.5px;margin:0 0 22px 16px}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .card{display:block;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:17px 20px;text-decoration:none;color:inherit;transition:.18s;position:relative}
+  .card.live:hover{border-color:var(--amberline);box-shadow:0 4px 16px rgba(180,83,9,.09);transform:translateY(-2px)}
+  .card.lock{background:#f7f4ef;color:#9aa0a8}
+  .card .top{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+  .card .no{font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:1px}
+  .card.live .no{color:var(--amber)}
+  .card h3{font-size:15.5px;font-weight:700;line-height:1.4;flex:1;color:var(--ink)}
+  .card.lock h3{color:#8b929c;font-weight:600}
+  .card .files{font-family:var(--mono);font-size:11.5px;color:var(--ink3);line-height:1.7;word-break:break-all}
+  .card.lock .files{color:#b0b5bc}
+  .tag{font-family:var(--mono);font-size:9.5px;padding:1.5px 7px;border-radius:20px;white-space:nowrap}
+  .tag.on{background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .tag.off{background:#eeeae2;color:#a8adb5;border:1px solid #e2ddd3}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500;font-family:var(--mono);font-size:12.5px}
+  td.n{font-family:var(--mono);font-size:12px;color:var(--ink3);text-align:right}
+  tr:last-child td{border-bottom:none}
+
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+  .rule{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .rule .rn{font-family:var(--mono);font-size:10.5px;color:var(--amber);letter-spacing:1px;margin-bottom:6px}
+  .rule h4{font-size:14px;margin-bottom:5px}
+  .rule p{font-size:13px;color:var(--ink2);line-height:1.75;margin:0}
+
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:14px 18px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+
+  footer{margin-top:70px;padding-top:22px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--ink3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  @media (max-width:760px){
+    .wrap{padding:0 20px 70px}
+    header.hero{padding:48px 0 34px}
+    h1{font-size:32px}
+    .grid,.rules{grid-template-columns:1fr}
+    .stats{gap:22px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">LINUX 1.0.0 &middot; RELEASED 1994-03-14</div>
+  <h1>读懂 Linux 1.0</h1>
+  <p class="sub">十节课，把 1994 年那 17 万行内核源码从头到尾走一遍。不套现代内核的概念，不跳过一行汇编，每节课配一份可离线阅读的图文报告。</p>
+  <div class="stats">
+    <div><b>506</b>源文件</div>
+    <div><b>170,581</b>行代码</div>
+    <div><b>10</b>节课</div>
+    <div><b>~8.3h</b>总时长</div>
+  </div>
+  <a class="cta" href="lesson01.html">从第 1 课开始 <span>→</span></a>
+</header>
+
+<h2>学习地图</h2>
+<p class="h2note">课程按内核真正的启动与运行顺序排列：先能开机，才有中断；先有中断，才有进程；先有进程，才有内存与文件系统。</p>
+
+<div class="grid">
+  <a class="card live" href="lesson01.html">
+    <div class="top"><span class="no">01</span><h3>仓库全景与构建</h3><span class="tag on">已发布</span></div>
+    <div class="files">Makefile · tools/build.c · zBoot/</div>
+  </a>
+  <a class="card live" href="lesson02.html">
+    <div class="top"><span class="no">02</span><h3>启动（上）· 切保护模式</h3><span class="tag on">已发布</span></div>
+    <div class="files">boot/bootsect.S · boot/setup.S</div>
+  </a>
+  <a class="card live" href="lesson03.html">
+    <div class="top"><span class="no">03</span><h3>启动（下）· 走到 main</h3><span class="tag on">已发布</span></div>
+    <div class="files">boot/head.S · zBoot/head.S · init/main.c</div>
+  </a>
+  <a class="card live" href="lesson04.html">
+    <div class="top"><span class="no">04</span><h3>中断与异常</h3><span class="tag on">已发布</span></div>
+    <div class="files">kernel/traps.c · irq.c · sys_call.S</div>
+  </a>
+  <a class="card live" href="lesson05.html">
+    <div class="top"><span class="no">05</span><h3>进程与调度</h3><span class="tag on">已发布</span></div>
+    <div class="files">kernel/sched.c · fork.c · exit.c</div>
+  </a>
+  <a class="card live" href="lesson06.html">
+    <div class="top"><span class="no">06</span><h3>内存管理</h3><span class="tag on">已发布</span></div>
+    <div class="files">mm/memory.c · mm/swap.c · include/linux/mm.h</div>
+  </a>
+  <a class="card live" href="lesson07.html">
+    <div class="top"><span class="no">07</span><h3>文件系统（上）· VFS</h3><span class="tag on">已发布</span></div>
+    <div class="files">fs/open.c · fs/namei.c · fs/inode.c</div>
+  </a>
+  <a class="card live" href="lesson08.html">
+    <div class="top"><span class="no">08</span><h3>文件系统（下）· Minix</h3><span class="tag on">已发布</span></div>
+    <div class="files">fs/minix/* · fs/super.c</div>
+  </a>
+  <a class="card live" href="lesson09.html">
+    <div class="top"><span class="no">09</span><h3>驱动与系统调用</h3><span class="tag on">已发布</span></div>
+    <div class="files">fs/read_write.c · fs/minix/file.c · drivers/block/hd.c</div>
+  </a>
+  <a class="card live" href="lesson10.html">
+    <div class="top"><span class="no">10</span><h3>综合复盘</h3><span class="tag on">已发布</span></div>
+    <div class="files">启动时间轴 · 进程生命周期 · 术语表</div>
+  </a>
+</div>
+
+<h2>目录地图</h2>
+<p class="h2note">先建立"哪块代码住在哪个房间"的印象，后面每节课都不会迷路。行数为实测统计。</p>
+
+<table>
+  <tr><th>目录</th><th>文件</th><th style="text-align:right">行数</th><th>它负责什么</th></tr>
+  <tr><td>boot/</td><td class="n">3</td><td class="n">1,673</td><td>开机第一段代码：引导扇区、保护模式切换、进入内核入口</td></tr>
+  <tr><td>init/</td><td class="n">1</td><td class="n">525</td><td>内核的 <code>main()</code>：所有初始化按次序在这里发生</td></tr>
+  <tr><td>kernel/</td><td class="n">21</td><td class="n">6,177</td><td>进程、调度、中断、系统调用、信号——内核的"心脏"</td></tr>
+  <tr><td>mm/</td><td class="n">5</td><td class="n">3,109</td><td>页式内存管理、缺页异常、换页</td></tr>
+  <tr><td>fs/</td><td class="n">100</td><td class="n">35,218</td><td>VFS 抽象层 + Minix 实际实现 + 若干其它文件系统</td></tr>
+  <tr><td>drivers/</td><td class="n">179</td><td class="n">87,673</td><td>最大的一坨：硬盘、串口、键盘、网卡、SCSI</td></tr>
+  <tr><td>net/</td><td class="n">37</td><td class="n">16,745</td><td>TCP/IP 协议栈与 socket 层</td></tr>
+  <tr><td>ipc/</td><td class="n">4</td><td class="n">1,815</td><td>共享内存、信号量、消息队列</td></tr>
+  <tr><td>lib/</td><td class="n">12</td><td class="n">716</td><td>内核自己的小型 C 库，不能依赖用户态 libc</td></tr>
+  <tr><td>include/</td><td class="n">132</td><td class="n">14,661</td><td>公共头文件，<code>linux/</code> 与 <code>asm/</code> 两个子目录</td></tr>
+  <tr><td>tools/</td><td class="n">2</td><td class="n">248</td><td>编译期用的辅助程序，最关键是 <code>build.c</code></td></tr>
+  <tr><td>zBoot/</td><td class="n">9</td><td class="n">1,994</td><td>自解压外壳：把压缩过的内核在内存里展开</td></tr>
+</table>
+
+<div class="note"><b>1.0 和现代内核最大的结构差异：</b>没有 <code>arch/</code> 目录。i386 的汇编直接躺在 <code>boot/</code> 和 <code>kernel/</code> 里，和 C 代码混着放。那时候 Linux 只打算跑在 386 上，没想过可移植性。</div>
+
+<h2>怎么读这套课</h2>
+<div class="rules">
+  <div class="rule">
+    <div class="rn">原则一</div>
+    <h4>先直觉，后代码</h4>
+    <p>每节课都从一个生活类比开始。类比讲不通的地方才是代码该出场的地方。</p>
+  </div>
+  <div class="rule">
+    <div class="rn">原则二</div>
+    <h4>每行结论带坐标</h4>
+    <p>所有结论标注 <code>文件:行号</code>。你可以打开编辑器一行行对，不用信我。</p>
+  </div>
+  <div class="rule">
+    <div class="rn">原则三</div>
+    <h4>一课一停</h4>
+    <p>每节课后有三道动手题和自测题。答完再往下，贪多必忘。</p>
+  </div>
+</div>
+
+<footer>
+  <span>读懂 Linux 1.0 · 源码路径 /Users/cooldercoolder/Git/linux/linux1_0</span>
+  <span>10 / 10 已发布 · 共 11 页</span>
+</footer>
+
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

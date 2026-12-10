@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语表 — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .term { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); margin-bottom: 10px; }
+  .term:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .term .en { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .term .zh { font-size: 15px; font-weight: 600; margin: 2px 0 6px; }
+  .term .one { font-size: 13.5px; }
+  .term .where { font-size: 12px; color: var(--teal); font-family: var(--mono); margin-top: 7px; }
+  .term .warn { font-size: 12.5px; color: var(--coral); margin-top: 6px; }
+  .cat { font-size: 12px; color: var(--ink-3); font-family: var(--mono); margin: 26px 0 10px; letter-spacing: .06em; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ glossary.html</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>术语表</h1>
+  <p class="lead">每个词给三样东西：<b>中英文</b>、<b>一句话解释</b>、<b>它在哪出现</b>。解释都尽量对应到源码位置，而不是泛泛的百科定义。</p>
+
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜索术语… 例如 upcall / 流表 / DPDK">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="cat">/// 核心概念</div>
+
+  <div class="term" id="datapath">
+    <div class="en">datapath</div>
+    <div class="zh">数据通路 / 数据面</div>
+    <div class="one">真正逐包执行转发的地方。可以是内核模块（<code>system</code>），也可以是用户态实现（<code>netdev</code>）。它<b>不思考</b>，只照流表执行动作。</div>
+    <div class="where">ofproto/ofproto-dpif.c:782 dpif_create_and_open() · datapath 名字是 ovs-system</div>
+    <div class="warn">⚠ 本仓库已无 datapath/ 目录（提交 422e90437 移除），内核侧代码要看 Linux 内核。</div>
+  </div>
+
+  <div class="term" id="upcall">
+    <div class="en">upcall</div>
+    <div class="zh">上送</div>
+    <div class="one">数据面遇到"处理不了的包"（流表未命中、或动作必须由用户态执行），通过 netlink 把<b>包 + 已解析的 key</b> 交给用户态。这是 OVS 唯一的热路径跨界开销。</div>
+    <div class="where">lib/dpif.h:816 struct dpif_upcall · ofproto-dpif-upcall.c:864 recv_upcalls()</div>
+    <div class="warn">⚠ 只有 MISS / SLOW_PATH 两类 upcall 会装流表；sFlow/IPFIX/采样不会。</div>
+  </div>
+
+  <div class="term" id="megaflow">
+    <div class="en">megaflow</div>
+    <div class="zh">聚合流表项 / 通配流</div>
+    <div class="one">带 mask 的流表项：mask 为 0 的位匹配时跳过。于是一条规则能覆盖一整片流量，而不是一个五元组。这是 OVS"快"的根本原因。</div>
+    <div class="where">ofproto-dpif-upcall.c:1876-1879 ukey_create_from_upcall() · xlate.c:8137 xlate_wc_init()</div>
+    <div class="warn">⚠ mask 是在<b>用户态</b>算出来的，不是内核功能。</div>
+  </div>
+
+  <div class="term" id="ofproto">
+    <div class="en">ofproto / ofproto-dpif</div>
+    <div class="zh">OpenFlow 协议层 / 其 datapath 实现</div>
+    <div class="one"><code>ofproto.c</code>（9543 行）是通用框架：端口管理、流表容器、OpenFlow 消息骨架。<code>ofproto-dpif.c</code>（7572 行）是它<b>唯一的 backend</b>，负责把 OpenFlow 语义翻译成 datapath 动作。</div>
+    <div class="where">ofproto/ofproto.c:345 只注册了 ofproto_dpif_class · ofproto-dpif.c:7462</div>
+    <div class="warn">⚠ 二者不是"两层可替换实现"，而是"框架 + 唯一实现"。</div>
+  </div>
+
+  <div class="term" id="dpif">
+    <div class="en">dpif</div>
+    <div class="zh">datapath interface</div>
+    <div class="one">用户态访问 datapath 的统一接口层。<code>dpif_flow_put()</code> 装流、<code>dpif_recv()</code> 收 upcall、<code>dpif_operate()</code> 批量提交。具体实现有 netlink（内核）和 netdev（用户态）两套。</div>
+    <div class="where">lib/dpif.c:1025 dpif_flow_put() · lib/dpif-provider.h struct dpif_class</div>
+  </div>
+
+  <div class="term" id="xlate">
+    <div class="en">xlate / translation</div>
+    <div class="zh">翻译</div>
+    <div class="one">把 OpenFlow 的动作序列编译成一串<b>无条件的</b> datapath 动作（odp_actions）。过程中每读一个字段，就往 mask 累加器里置一位。</div>
+    <div class="where">ofproto-dpif-xlate.c:8308 xlate_actions() · :7500 do_xlate_actions()</div>
+    <div class="warn">⚠ 它做的是"编译"，不是"查找"。</div>
+  </div>
+
+  <div class="term" id="odp">
+    <div class="en">odp_actions / OVS_KEY_ATTR / OVS_ACTION_ATTR</div>
+    <div class="zh">datapath 侧的动作与键编码</div>
+    <div class="one">用户态与 datapath 之间的"机器码"。key 用 <code>OVS_KEY_ATTR_*</code> 描述包字段，动作用 <code>OVS_ACTION_ATTR_*</code> 描述怎么处理。</div>
+    <div class="where">include/linux/openvswitch.h（uAPI）· lib/odp-util.c:6460 odp_flow_key_from_flow__()</div>
+  </div>
+
+  <div class="term" id="ukey">
+    <div class="en">ukey (udpif key)</div>
+    <div class="zh">用户态流表项记录</div>
+    <div class="one">vswitchd 内存里对"已下发的那条 datapath 流"的记录，含 key、mask、actions、统计、状态机。<code>ukey_install()</code> 把它推进去。</div>
+    <div class="where">ofproto-dpif-upcall.c:2077 ukey_install() · :1854 ukey_create_from_upcall()</div>
+  </div>
+
+  <div class="term" id="revalidator">
+    <div class="en">revalidator / handler</div>
+    <div class="zh">重验证线程 / 处理线程</div>
+    <div class="one"><b>handler</b> 收 upcall、跑流水线、装流表（慢路径）。<b>revalidator</b> 每 500ms 扫一遍已装流，重算并对比 mask 与 actions，决定删或改。</div>
+    <div class="where">upcall.c:689 udpif_set_threads() · :2822 revalidate() · :2307 revalidate_ukey__()</div>
+    <div class="warn">⚠ 改完 ACL 后最多有 500ms 的生效延迟，属正常。</div>
+  </div>
+
+  <div class="term" id="slowpath">
+    <div class="en">slow path / fast path</div>
+    <div class="zh">慢路径 / 快路径</div>
+    <div class="one">慢路径 = 包进用户态，走完整 OpenFlow 流水线（8 步、2 次上下文切换）。快路径 = 内核查表命中，直接执行动作（4 步、零切换）。</div>
+    <div class="where">lib/odp-util.h:39-65 SLOW_PATH_REASONS（7 个原因）</div>
+  </div>
+
+  <div class="cat">/// 配置与数据库</div>
+
+  <div class="term" id="ovsdb">
+    <div class="en">OVSDB</div>
+    <div class="zh">OVS 配置数据库</div>
+    <div class="one">基于 JSON-RPC 的配置数据库，schema 有 19 张表。存的是<b>拓扑与开关</b>，不存流表。</div>
+    <div class="where">vswitchd/vswitch.ovsschema · ovsdb/ovsdb-server.c:293 main_loop()</div>
+    <div class="warn">⚠ 重启 OVS 后配置还在、流表全没，就是这个原因。</div>
+  </div>
+
+  <div class="term" id="idl">
+    <div class="en">IDL</div>
+    <div class="zh">接口定义语言客户端库</div>
+    <div class="one">把 schema 变成 C 结构体，并维护一份数据库的本地副本。<code>ovsdb_idl_run()</code> 拉增量更新，<code>ovsdb_idl_txn_commit()</code> 提交事务。</div>
+    <div class="where">lib/ovsdb-idl.c:475 / :3373</div>
+    <div class="warn">⚠ 事务用 <code>wait</code> 操作做乐观并发：冲突就失败重试，不是 bug。</div>
+  </div>
+
+  <div class="term" id="schema">
+    <div class="en">schema</div>
+    <div class="zh">模式</div>
+    <div class="one">数据库结构定义，纯 JSON。<code>isRoot</code> 的表是"根"，没被根引用的行会被自动回收。</div>
+    <div class="where">vswitchd/vswitch.ovsschema · isRoot 只有 Open_vSwitch / QoS / Queue / Flow_Sample_Collector_Set</div>
+  </div>
+
+  <div class="term" id="openflow">
+    <div class="en">OpenFlow</div>
+    <div class="zh">OpenFlow 协议</div>
+    <div class="one">控制器与交换机之间的标准协议，用 FlowMod 下发流表、PacketIn 上报未知包。OVS 支持 1.0 及大量扩展（NX 扩展）。</div>
+    <div class="where">ofproto/ofproto.c · ofproto/connmgr.c · 默认 TCP 6653</div>
+  </div>
+
+  <div class="cat">/// 转发机制细节</div>
+
+  <div class="term" id="recirc">
+    <div class="en">recirculation / recirc_id</div>
+    <div class="zh">重循环</div>
+    <div class="one">当一个包需要"再走一遍流水线"（如 conntrack 之后、或 tunnel 解封装之后），datapath 用一个 <code>recirc_id</code> 保存上下文，重新发起处理。</div>
+    <div class="where">ofproto-dpif-upcall.c:1307 recirc_id_node_from_state() · lib/odp-util.c</div>
+    <div class="warn">⚠ 拿不到 recirc 引用时，流<b>不会</b>被安装（upcall.c:1405）。</div>
+  </div>
+
+  <div class="term" id="conntrack">
+    <div class="en">conntrack (ct)</div>
+    <div class="zh">连接跟踪</div>
+    <div class="one">有状态的连接跟踪，用于 NAT 与有状态防火墙。<code>ct</code> action 在 datapath 侧维护连接表。</div>
+    <div class="where">lib/conntrack.c · vswitchd/vswitch.ovsschema:689 CT_Zone 表 · lib/netlink-conntrack.c</div>
+    <div class="warn">⚠ 内核不支持 conntrack 时会退化为 <code>SLOW_ACTION</code>，每包上送。</div>
+  </div>
+
+  <div class="term" id="tunnel">
+    <div class="en">tunnel / Geneve / VXLAN / GRE</div>
+    <div class="zh">隧道</div>
+    <div class="one">把二层帧封装进 UDP/IP 里跨主机传输。OVS 支持 Geneve、VXLAN、GRE、ERSPAN、GTP-U、SRv6、Bareudp。</div>
+    <div class="where">lib/odp-util.c（隧道键编码）· ofproto/tunnel.c</div>
+  </div>
+
+  <div class="term" id="vlan">
+    <div class="en">VLAN / tag / trunks / vlan_mode</div>
+    <div class="zh">虚拟局域网</div>
+    <div class="one">802.1Q 标签。<code>tag</code> 是 access 口的 VLAN，<code>trunks</code> 是允许通过的 VLAN 列表，<code>vlan_mode</code> 决定处理方式。</div>
+    <div class="where">vswitchd/vswitch.ovsschema:158-173（Port 表）</div>
+  </div>
+
+  <div class="term" id="bond">
+    <div class="en">bond / LACP</div>
+    <div class="zh">链路聚合</div>
+    <div class="one">多个 Interface 绑成一个 Port 提高带宽或冗余。<code>bond_mode</code> 决定分流算法，<code>lacp</code> 决定是否与对端协商。</div>
+    <div class="where">ofproto/bond.c · vswitchd/vswitch.ovsschema:185-195</div>
+  </div>
+
+  <div class="cat">/// 高性能数据面</div>
+
+  <div class="term" id="dpdk">
+    <div class="en">DPDK</div>
+    <div class="zh">数据平面开发套件</div>
+    <div class="one">绕过内核协议栈、用轮询 + 大页 + 零拷贝直接操作网卡。OVS 通过 <code>netdev-dpdk</code> 接入，此时 <code>datapath_type=netdev</code>。</div>
+    <div class="where">lib/netdev-dpdk.c（6848 行）· lib/dpdk.c · bridge.c:3402 dpdk_init()</div>
+    <div class="warn">⚠ 只设 dpdk-init 不设 datapath_type=netdev，等于白配。</div>
+  </div>
+
+  <div class="term" id="pmd">
+    <div class="en">pmd (poll mode driver)</div>
+    <div class="zh">轮询模式驱动线程</div>
+    <div class="one">一个 pmd 线程绑一个 CPU 核，死循环收包处理，永不睡眠。每个 pmd 有<b>私有的</b> EMC/SMC 缓存。</div>
+    <div class="where">lib/dpif-netdev.c（pmd 线程主循环）· dpif-netdev-dfc.h:59-64 线程安全说明</div>
+  </div>
+
+  <div class="term" id="emc">
+    <div class="en">EMC / SMC / DPCLS</div>
+    <div class="zh">三级流缓存 / 分类器</div>
+    <div class="one"><b>EMC</b>：每 pmd 私有 8192 条精确匹配缓存。<b>SMC</b>：2²⁰ 条签名缓存，每条仅 32 bit。<b>DPCLS</b>：按 mask 分成多个 subtable 的多级分类器，SIMD 批量匹配。</div>
+    <div class="where">dpif-netdev-dfc.h:67-78 · dpif-netdev.c:7380 dfc_processing() · :9390 dpcls_lookup()</div>
+    <div class="warn">⚠ 流数超过 65536 时 SMC 会漏（16 位索引装不下）。</div>
+  </div>
+
+  <div class="term" id="mempool">
+    <div class="en">mempool / hugepage</div>
+    <div class="zh">内存池 / 大页</div>
+    <div class="one">DPDK 预先分配固定大小的 mbuf 池，收发包时不再 malloc。配合大页减少 TLB miss。</div>
+    <div class="where">lib/netdev-dpdk.c（由 DPDK EAL 管理）</div>
+  </div>
+
+  <div class="cat">/// 物理设施</div>
+
+  <div class="term" id="nic">
+    <div class="en">NIC / veth / vport</div>
+    <div class="zh">网卡 / 虚拟网口 / 虚拟端口</div>
+    <div class="one">包进出 OVS 的物理边界。<code>veth</code> 是成对的虚拟网口；<code>vport</code> 是 datapath 视角下的端口对象。</div>
+    <div class="where">lib/netdev-linux.c · OVS_VPORT_ATTR_*（include/linux/openvswitch.h）</div>
+  </div>
+
+  <div class="term" id="netlink">
+    <div class="en">Generic Netlink / genl family</div>
+    <div class="zh">通用 netlink / 协议族</div>
+    <div class="one">Linux 内核里可动态注册的"消息总线协议"。OVS 注册了四个 family：<code>ovs_datapath</code>（管网桥）、<code>ovs_vport</code>（管端口）、<code>ovs_flow</code>（管流表）、<code>ovs_packet</code>（管单个包/upcall）。用户态启动时用<b>字符串</b>去换 family 编号。</div>
+    <div class="where">include/linux/openvswitch.h:61,161,237,361 · lib/dpif-netlink.c:3759-3777 nl_lookup_genl_family()</div>
+    <div class="warn">⚠ 日志报 "Generic Netlink family 'ovs_datapath' does not exist" = 内核模块没加载，不是配置错。</div>
+  </div>
+
+  <div class="term" id="nlattr">
+    <div class="en">nlattr / OVS_KEY_ATTR / OVS_ACTION_ATTR</div>
+    <div class="zh">netlink 属性 / 匹配字段属性 / 动作属性</div>
+    <div class="one">netlink 消息里"键值对"的容器：4 字节头（类型+长度）+ 载荷，载荷按 4 字节对齐。OVS 用三套独立编号的词汇表：<code>OVS_KEY_ATTR_*</code> 描述"包长什么样"，<code>OVS_FLOW_ATTR_*</code> 当信封，<code>OVS_ACTION_ATTR_*</code> 描述"拿包干什么"。</div>
+    <div class="where">include/linux/openvswitch.h:378-426（key）· 680-694（flow）· 1098-1133（action）</div>
+    <div class="warn">⚠ 两个坑：① 64 位字段只保证 4 字节对齐（openvswitch.h:117），必须用 get_unaligned_u64()；② 用户态自留了 29/30 号 key 属性，下内核前会被 put_exclude_packet_type() 剥掉。</div>
+  </div>
+
+  <div class="term" id="ufid">
+    <div class="en">UFID (unique flow identifier)</div>
+    <div class="zh">流唯一标识</div>
+    <div class="one">1–16 字节的流 ID。有了它，删流/查流不必重发整个 key，只报 ID 即可。upcall 收到的包会用 <code>odp_flow_key_hash()</code> 现算一个，于是"内核流表项"和"用户态 ukey"能一一对上。</div>
+    <div class="where">include/linux/openvswitch.h:668-671 OVS_FLOW_ATTR_UFID · lib/dpif-netlink.c:2201 · lib/odp-util.c:6916</div>
+  </div>
+
+  <div class="term" id="vport">
+    <div class="en">vport</div>
+    <div class="zh">虚拟端口（datapath 视角）</div>
+    <div class="one">datapath 内部给端口编的号（<code>odp_port</code>）加一条 upcall 通道（<code>OVS_VPORT_ATTR_UPCALL_PID</code>）。用户态可以给<b>每个 vport 单独一条 netlink socket</b>，这样内核按入端口把 upcall 送到对应 socket，天然并行。</div>
+    <div class="where">include/linux/openvswitch.h:299-315 · lib/dpif-netlink.c:2017-2029（PID 写回内核）· 2289-2360（epoll 收包）</div>
+    <div class="warn">⚠ 别把 <code>vport</code>（datapath 端口号）和 <code>ofport</code>（OpenFlow 端口号）混为一谈，两者是两套编号。</div>
+  </div>
+
+  <div class="term" id="htb">
+    <div class="en">HTB / policing / queue</div>
+    <div class="zh">分层令牌桶 / 限速 / 队列</div>
+    <div class="one"><b>HTB</b> 是出口队列调度（<code>QoS.type=linux-htb</code>）；<b>policing</b> 是入口限速（<code>ingress_policing_rate</code>）；<b>queue</b> 是具体队列与其 DSCP 映射。</div>
+    <div class="where">lib/netdev-linux.c · vswitchd/vswitch.ovsschema:392 QoS / :410 Queue</div>
+    <div class="warn">⚠ 只配 QoS 不配 Queue，限速不会生效。</div>
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90<br>
+    共 22 个术语 · 定义均对应到源码位置
+  </div>
+
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var elQ = document.getElementById('q');
+  var elCount = document.getElementById('count');
+  var terms = Array.prototype.slice.call(document.querySelectorAll('.term'));
+  elCount.textContent = terms.length + ' 个术语';
+
+  elQ.addEventListener('input', function () {
+    var q = elQ.value.trim().toLowerCase();
+    var shown = 0;
+    terms.forEach(function (t) {
+      var hit = !q || t.textContent.toLowerCase().indexOf(q) >= 0;
+      t.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    });
+    elCount.textContent = shown + ' / ' + terms.length + ' 个术语';
+  });
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

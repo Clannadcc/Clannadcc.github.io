@@ -1,0 +1,441 @@
+{
+ "posts": [
+  {
+   "slug": "Dialgram GPT4",
+   "title": "How to use chatgpt to generate dialgram",
+   "date": "2023-11-17 14:07:02",
+   "categories": [],
+   "tags": [
+    "chatgpt, diagram"
+   ],
+   "chars": 16383
+  },
+  {
+   "slug": "centos7-kernel-source-code-course",
+   "title": "CentOS 7 内核源码导读 · 从一次 read() 走到底",
+   "date": "2026-12-01 16:45:00",
+   "categories": [
+    "源码分析",
+    "Linux 内核"
+   ],
+   "tags": [
+    "CentOS7",
+    "Linux内核",
+    "源码分析",
+    "页缓存",
+    "CFS调度",
+    "TCP/IP",
+    "cgroup"
+   ],
+   "chars": 4859
+  },
+  {
+   "slug": "cpython-source-code-course",
+   "title": "CPython 源码课 · 一行 print 的 16 步诞生记",
+   "date": "2026-12-08 20:00:00",
+   "categories": [
+    "源码分析",
+    "编程语言运行时"
+   ],
+   "tags": [
+    "源码分析",
+    "CPython",
+    "Python",
+    "解释器",
+    "GIL",
+    "字节码",
+    "JIT",
+    "free-threading"
+   ],
+   "chars": 7476
+  },
+  {
+   "slug": "dpdk-source-code",
+   "title": "DPDK 源码学习报告 · 收发包全链路，从网线到网线",
+   "date": "2026-12-08 13:40:00",
+   "categories": [
+    "源码分析",
+    "高性能网络"
+   ],
+   "tags": [
+    "源码分析",
+    "DPDK",
+    "PMD",
+    "mbuf",
+    "无锁队列",
+    "零拷贝",
+    "大页内存"
+   ],
+   "chars": 6444
+  },
+  {
+   "slug": "ebpf-cilium-source-code-course",
+   "title": "eBPF + Cilium 源码课 · 一个包从网卡到 Pod 的内核旁路之旅",
+   "date": "2026-12-08 14:00:00",
+   "categories": [
+    "源码分析",
+    "内核网络"
+   ],
+   "tags": [
+    "源码分析",
+    "Kubernetes",
+    "内核网络",
+    "eBPF",
+    "Cilium",
+    "libbpf",
+    "XDP"
+   ],
+   "chars": 4503
+  },
+  {
+   "slug": "flashinfer-source-code-course",
+   "title": "FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel",
+   "date": "2026-12-09 14:30:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "CUDA",
+    "LLM 推理",
+    "AI 基础设施",
+    "Attention",
+    "FlashInfer",
+    "FlashAttention",
+    "Prefill",
+    "Decode",
+    "Kernel 优化",
+    "online softmax",
+    "split-KV",
+    "TMA"
+   ],
+   "chars": 6186
+  },
+  {
+   "slug": "hami-source-code-course",
+   "title": "HAMi 全景源码课 · 一个「半张卡」Pod 的 15 步接力",
+   "date": "2026-12-08 11:55:00",
+   "categories": [
+    "源码分析",
+    "容器编排"
+   ],
+   "tags": [
+    "源码分析",
+    "Kubernetes",
+    "HAMi",
+    "GPU虚拟化",
+    "vGPU",
+    "CUDA"
+   ],
+   "chars": 5256
+  },
+  {
+   "slug": "hello-world",
+   "title": "Hello World",
+   "date": "2023-11-16 16:13:30",
+   "categories": [],
+   "tags": [],
+   "chars": 2197
+  },
+  {
+   "slug": "kubernetes-internals",
+   "title": "Kubernetes 内部机制 · 一个 Pod 的 17 步接力",
+   "date": "2026-12-02 17:10:00",
+   "categories": [
+    "源码分析",
+    "容器编排"
+   ],
+   "tags": [
+    "源码分析",
+    "Kubernetes",
+    "etcd",
+    "调度器",
+    "kubelet",
+    "CRI"
+   ],
+   "chars": 4434
+  },
+  {
+   "slug": "libpcap-source-code",
+   "title": "libpcap 源码学习报告 · 从一个 pcap_t 到内核环形缓冲",
+   "date": "2026-12-01 17:20:00",
+   "categories": [
+    "源码分析",
+    "网络抓包"
+   ],
+   "tags": [
+    "源码分析",
+    "libpcap",
+    "BPF",
+    "抓包",
+    "AF_PACKET",
+    "tcpdump"
+   ],
+   "chars": 6634
+  },
+  {
+   "slug": "linux1-source-code-course",
+   "title": "Linux 1.0 源码漫游 · 十课",
+   "date": "2026-11-17 14:10:00",
+   "categories": [
+    "源码分析",
+    "Linux 1.0"
+   ],
+   "tags": [
+    "Linux内核",
+    "源码分析",
+    "x86汇编",
+    "保护模式",
+    "进程调度",
+    "文件系统"
+   ],
+   "chars": 4391
+  },
+  {
+   "slug": "llama-cpp-source-code-course",
+   "title": "llama.cpp 源码课 · 一个 token 的 16 步诞生记",
+   "date": "2026-12-08 18:00:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "LLM 推理",
+    "KV Cache",
+    "AI 基础设施",
+    "llama.cpp",
+    "GGML",
+    "GGUF",
+    "量化",
+    "SIMD"
+   ],
+   "chars": 6423
+  },
+  {
+   "slug": "mooncake-source-code-course",
+   "title": "Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅",
+   "date": "2026-12-09 11:00:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "GPUDirect",
+    "RDMA",
+    "KV Cache",
+    "AI 基础设施",
+    "Mooncake",
+    "Transfer Engine",
+    "PD 分离",
+    "智算网络"
+   ],
+   "chars": 5911
+  },
+  {
+   "slug": "nanogpt-source-code-course",
+   "title": "nanoGPT 源码课 · 330 行读懂 Transformer",
+   "date": "2026-12-09 11:30:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "AI 基础设施",
+    "nanoGPT",
+    "Transformer",
+    "GPT-2",
+    "Attention",
+    "Self-Attention",
+    "PyTorch",
+    "LLM 训练"
+   ],
+   "chars": 6066
+  },
+  {
+   "slug": "nvidia-device-plugin-source-code-course",
+   "title": "NVIDIA device-plugin 全景源码课 · 一个 GPU Pod 的 14 步接力",
+   "date": "2026-12-08 12:30:00",
+   "categories": [
+    "源码分析",
+    "容器编排"
+   ],
+   "tags": [
+    "源码分析",
+    "Kubernetes",
+    "NVIDIA",
+    "device-plugin",
+    "GPU调度",
+    "MIG",
+    "MPS"
+   ],
+   "chars": 5514
+  },
+  {
+   "slug": "nvidia-stack-source-code-course",
+   "title": "NVIDIA 全栈源码课 · 一次 AllReduce 从 GPU 硬件到 NCCL 的 20 步接力",
+   "date": "2026-12-08 13:10:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "NVIDIA",
+    "NCCL",
+    "CUDA驱动",
+    "NVLink",
+    "GPUDirect",
+    "RDMA"
+   ],
+   "chars": 4426
+  },
+  {
+   "slug": "ovs-source-code",
+   "title": "Open vSwitch 源码学习报告 · 从进程模型到数据面",
+   "date": "2026-11-17 14:45:00",
+   "categories": [
+    "源码分析",
+    "网络虚拟化"
+   ],
+   "tags": [
+    "源码分析",
+    "OVS",
+    "OpenFlow",
+    "OVSDB",
+    "数据面",
+    "内核网络"
+   ],
+   "chars": 4022
+  },
+  {
+   "slug": "sglang-source-code-course",
+   "title": "SGLang 源码课 · 一条请求从 HTTP 到 GPU 的全景之旅",
+   "date": "2026-12-08 16:00:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "CUDA",
+    "SGLang",
+    "LLM 推理",
+    "RadixAttention",
+    "KV Cache",
+    "投机解码",
+    "AI 基础设施"
+   ],
+   "chars": 5703
+  },
+  {
+   "slug": "source-code-roadmap",
+   "title": "源码分析 · 栏目路线图",
+   "date": "2026-11-17 14:00:00",
+   "categories": [
+    "源码分析"
+   ],
+   "tags": [
+    "源码分析",
+    "Kubernetes",
+    "OVS",
+    "路线图"
+   ],
+   "chars": 3349
+  },
+  {
+   "slug": "vllm-source-code-course",
+   "title": "vLLM 源码课 · 一个 Prompt 的 15 步接力",
+   "date": "2026-12-08 19:00:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "LLM 推理",
+    "KV Cache",
+    "AI 基础设施",
+    "vLLM",
+    "PagedAttention",
+    "CUDA Graph",
+    "torch.compile",
+    "连续批处理"
+   ],
+   "chars": 6057
+  },
+  {
+   "slug": "zhisuan-network-source-code-course",
+   "title": "智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码",
+   "date": "2026-12-09 11:00:00",
+   "categories": [
+    "源码分析",
+    "AI 基础设施"
+   ],
+   "tags": [
+    "源码分析",
+    "NCCL",
+    "RDMA",
+    "智算中心",
+    "组网",
+    "InfiniBand",
+    "RoCE",
+    "Rail-optimized"
+   ],
+   "chars": 5500
+  }
+ ],
+ "pages": [
+  {
+   "name": "about",
+   "title": "about"
+  },
+  {
+   "name": "kubevirt",
+   "title": "KubeVirt 虚拟机卡死排查"
+  },
+  {
+   "name": "kubevirt-promql",
+   "title": "KubeVirt 虚拟机 PromQL 查询手册"
+  },
+  {
+   "name": "kubevirt-report",
+   "title": "KubeVirt 虚拟机批量卡死故障报告"
+  },
+  {
+   "name": "kubevirt-triage",
+   "title": "node02 虚拟机卡死排查手册"
+  },
+  {
+   "name": "links",
+   "title": "links"
+  },
+  {
+   "name": "wiki",
+   "title": "知识库"
+  }
+ ],
+ "courses": [
+  "centos7-kernel",
+  "cpython",
+  "dpdk",
+  "ebpf-cilium",
+  "flashinfer",
+  "hami",
+  "kubernetes-internals",
+  "libpcap",
+  "linux1",
+  "llama-cpp",
+  "mooncake",
+  "nanogpt",
+  "nvidia-device-plugin",
+  "nvidia-stack",
+  "ovs",
+  "sglang",
+  "vllm",
+  "zhisuan-network"
+ ]
+}

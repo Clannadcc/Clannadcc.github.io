@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅</title>
+<meta name="description" content="面向初学者的 Mooncake 源码导读：Kimi 的 KVCache 中心式 PD 分离架构。Transfer Engine 进程内库模型、Segment/BatchTransfer 抽象、RDMA 三件套（RdmaContext/EndPoint/WorkerPool）、64KB 切片与多轨聚合、拓扑感知选卡与 GPUDirect、三层熔断与深度限流、Mooncake Store 两阶段写与租约淘汰、157 个环境变量与 CMake 开关矩阵。18 步主流程动画、可点击架构图、结构体浏览器、参数手册与自检清单，行号构建期逐条校验。">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🌙</text></svg>">
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <a class="home" href="/" title="返回站点首页">← COOLMSF</a>
+      <div class="kicker">course / mooncake</div>
+      <h1>Mooncake 源码课</h1>
+      <div class="ver">main · 90368da · TE+Store 68 万行</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="btn menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+      <div class="crumb" id="crumb"><b>全景与读法</b></div>
+      <button class="btn" id="themeBtn" title="切换深浅色">◐ 深色</button>
+    </div>
+
+    <div class="wrap">
+      <section class="page active" id="p0"></section>
+      <section class="page" id="m1"></section>
+      <section class="page" id="m2"></section>
+      <section class="page" id="m3"></section>
+      <section class="page" id="m4"></section>
+      <section class="page" id="m5"></section>
+      <section class="page" id="m6"></section>
+      <section class="page" id="m7"></section>
+      <section class="page" id="m8"></section>
+      <section class="page" id="m9"></section>
+      <section class="page" id="p10"></section>
+      <section class="page" id="p11"></section>
+      <section class="page" id="p12"></section>
+      <section class="page" id="p13"></section>
+      <section class="page" id="p14"></section>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

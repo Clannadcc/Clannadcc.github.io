@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参数手册 — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .imp { display: inline-block; font-size: 11.5px; font-family: var(--mono); padding: 1px 8px; border-radius: 20px; }
+  .imp.hi { color: var(--coral); border: 1px solid var(--coral); }
+  .imp.mid { color: var(--amber); border: 1px solid var(--amber); }
+  .imp.lo { color: var(--ink-3); border: 1px solid var(--line-2); }
+  tbody tr.row { cursor: pointer; }
+  tbody tr.row td:first-child { font-family: var(--mono); font-size: 12.4px; }
+  .key-hint { font-size: 12px; color: var(--ink-3); margin-left: auto; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ params.html</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>参数手册</h1>
+  <p class="lead">这里只收<b>影响大、常调、易误解</b>的参数。每个条目的默认值与源码位置，都来自 schema、struct 或命令行解析代码，不是凭记忆。</p>
+
+  <div class="note">
+    <b>筛选标准</b>（明确写出来，方便你判断我漏了什么）：
+    <br>① 会改变「走哪条代码路径」的（如 <code>datapath_type</code>）
+    <br>② 会改变「资源规模」的（线程数、流表上限、缓存）
+    <br>③ 会改变「转发正确性」的（fail_mode、flow-restore-wait）
+    <br>④ 运维中排障时必须先看的
+    <br>不收录：纯展示/统计类字段（<code>statistics</code>、<code>status</code>）、仅在特定硬件下有效的字段。
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜索参数名、说明、文件路径… 例如 megaflow / 流表 / bridge.c">
+    <span class="count" id="count"></span>
+    <span class="key-hint">点击行展开详情 · 点表头排序</span>
+  </div>
+
+  <div class="pill-row" id="pills"></div>
+
+  <div class="table-wrap">
+    <table data-sortable id="tbl">
+      <thead>
+        <tr>
+          <th class="sortable" style="width:26%">参数</th>
+          <th class="sortable" style="width:12%">所属模块</th>
+          <th class="sortable" data-numeric style="width:9%">影响</th>
+          <th class="sortable" style="width:20%">默认值</th>
+          <th class="sortable" style="width:33%">一句话</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <h2>怎么用这张表</h2>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-h">排查「性能不达标」</div>
+      <p style="font-size:13px;margin-bottom:0">先看 <code>flow-limit</code> 与 <code>n-handler-threads</code>，再看 <code>enable-megaflows</code> 是否被关掉（关掉后每包一条流，性能断崖）。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">排查「配了没生效」</div>
+      <p style="font-size:13px;margin-bottom:0"><code>datapath_type</code> 是最常见元凶；其次是 <code>flow-restore-wait</code> 卡住导致不收 upcall。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">排查「控制器挂了全网瘫」</div>
+      <p style="font-size:13px;margin-bottom:0"><code>fail_mode=secure</code> 时连不上控制器就<b>不转发</b>。这是设计行为，不是故障。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">排查「流表爆炸抖动」</div>
+      <p style="font-size:13px;margin-bottom:0">看 <code>upcall/show</code> 的 <code>max_n_flows</code>；<code>ofproto_max_idle</code> 调小会加剧 upcall 频率，别乱动。</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90<br>
+    参数来源：vswitch.ovsschema / vswitch.xml / ofproto-dpif-upcall.c / ofproto.c / dpif-netdev-dfc.h / ovs-vswitchd.c
+  </div>
+
+</main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DATA = [
+    { n: 'Bridge.datapath_type', m: '架构', imp: 3, def: '""（空）→ system',
+      s: '决定走内核 datapath 还是用户态 datapath（netdev/DPDK）',
+      loc: 'ofproto/ofproto.c:457-460 ofproto_normalize_type()',
+      d: '空字符串被归一化成 <code>system</code>；显式写 <code>netdev</code> 才走用户态数据面。<b>这是全 OVS 最重要的一个开关</b>。',
+      t: '配了 DPDK 却没生效，九成是这里没设成 netdev。' },
+
+    { n: 'other_config:n-handler-threads', m: '架构', imp: 3, def: '0 = 自动（核数 − revalidator）',
+      s: 'upcall 处理线程数，直接决定慢路径吞吐',
+      loc: 'ofproto/ofproto.c:821-822 · ofproto-dpif-upcall.c:707-721',
+      d: '不设时按 <code>threads = MAX(核数, 2)</code> 自动分配。还受 <code>dpif_handlers_set()</code>（upcall.c:742）二次限制。',
+      t: '以为越多越快。内核 upcall 队列是 per-CPU 的，超过核数只增加锁竞争。' },
+
+    { n: 'other_config:n-revalidator-threads', m: '架构', imp: 2, def: '0 = 自动（核数/4+1）',
+      s: '流老化与统计线程数',
+      loc: 'ofproto-dpif-upcall.c:712-716',
+      d: '默认 <code>threads / 4 + 1</code>。数量不足会表现为 <code>dump_duration</code> 升高、流表不准。',
+      t: '调太多会抢 handler 的 CPU，两者之和应 ≈ 核数。' },
+
+    { n: 'other_config:flow-limit', m: '数据面', imp: 3, def: '0 = 动态',
+      s: 'datapath 流表条数上限，超限后不再装流',
+      loc: 'ofproto-dpif-upcall.c:186 · should_install_flow():1411',
+      d: '超过后 <code>should_install_flow()</code> 返回 false，包全部走 upcall；revalidator 同时把 <code>max_idle</code> 降到 100ms，超过 2 倍则<b>全删</b>（:2874-2888）。',
+      t: '以为只是"少装点流"。实际后果是性能断崖 + 周期性清表抖动。' },
+
+    { n: 'other_config:flow-restore-wait', m: '数据面', imp: 3, def: 'false',
+      s: '启动时先不收 upcall，等流表恢复完再开',
+      loc: 'ofproto/ofproto-dpif.c:800 · bridge.c:3414-3417',
+      d: 'true 时 <code>recv_set_enable = false</code>，<code>dpif_recv_set()</code> 不打开 upcall 通道，<b>期间流量黑洞</b>。',
+      t: '以为设了就能"平滑重启"。必须配合外部流程先把流表灌回去，否则等于主动断网。' },
+
+    { n: 'upcall/enable-megaflows | disable', m: '数据面', imp: 3, def: '启用',
+      s: '是否生成带通配符的流表项（megaflow）',
+      loc: 'ofproto-dpif-upcall.c:466,468 · ukey_create_from_upcall():1874-1879',
+      d: '关掉后 mask 全 1，等于每个包一条流。仅用于调试"到底哪条规则匹配了"。',
+      t: '在生产环境"为了看得清楚"关掉，然后抱怨性能。' },
+
+    { n: 'other_config:emc-insert-inv-prob', m: 'DPDK', imp: 2, def: '100（即 1/100）',
+      s: '新流插入 EMC 的概率倒数',
+      loc: 'lib/dpif-netdev-dfc.h:81-83 · dpif-netdev.c:3977',
+      d: 'EMC 只有 8192 条（<code>1&lt;&lt;13</code>，dpif-netdev-dfc.h:67），故意低概率插入以<strong>避免缓存污染</strong>。',
+      t: '以为调到 1（100% 插入）命中率会更高，实际互相踢掉反而更差。' },
+
+    { n: 'other_config:smc-enable', m: 'DPDK', imp: 2, def: '视版本/编译选项',
+      s: '启用签名匹配缓存（2²⁰ 条，每条 32 bit）',
+      loc: 'lib/dpif-netdev.c:301,4005 · dpif-netdev-dfc.h:75-78',
+      d: '用 16 位签名 + 16 位索引，内存极省。',
+      t: '流数超过 65536 时 SMC 会漏（16 位索引装不下，dfc.h:55-56 注释明说）。' },
+
+    { n: 'Bridge.fail_mode', m: 'OpenFlow', imp: 3, def: 'standalone',
+      s: '连不上控制器时的行为',
+      loc: 'vswitchd/vswitch.ovsschema:114（Bridge.fail_mode）',
+      d: '<code>standalone</code> = 自己学着当普通交换机继续转发；<code>secure</code> = 只认控制器，连不上<b>不转发</b>。',
+      t: '把 secure 当"更安全"随手开，结果控制器一抖全网瘫。' },
+
+    { n: 'Bridge.protocols', m: 'OpenFlow', imp: 2, def: '空 = 全部允许',
+      s: '限制该网桥使用的 OpenFlow 版本',
+      loc: 'vswitchd/vswitch.ovsschema:105（Bridge.protocols）',
+      d: '写成 <code>"OpenFlow13"</code> 可强制只用 1.3，避免控制器协商到低版本而丢失 group/meter。',
+      t: '不设时控制器可能协商成 1.0，然后 group 表全部不可用。' },
+
+    { n: 'Bridge.stp_enable / rstp_enable', m: '二层', imp: 2, def: 'false',
+      s: '生成树协议开关',
+      loc: 'vswitchd/vswitch.ovsschema:75,77',
+      d: '环网才需要。开启后 BPDU 包会走慢路径（<code>SLOW_STP</code>）。',
+      t: '在无环的虚拟化环境里开着，白白消耗 CPU 且引入收敛延迟。' },
+
+    { n: 'Port.bond_mode / lacp', m: '二层', imp: 2, def: '空（不绑定）',
+      s: '多网口绑定模式与 LACP 开关',
+      loc: 'vswitchd/vswitch.ovsschema:185,189',
+      d: '<code>bond_mode</code> 常见 <code>active-backup</code> / <code>balance-slb</code> / <code>balance-tcp</code>；<code>lacp</code> 取值 <code>active</code>/<code>passive</code>/<code>off</code>。',
+      t: '<code>balance-tcp</code> 依赖 LACP 且需要 datapath 支持，不支持时会静默退化成 SLB。' },
+
+    { n: 'Interface.ingress_policing_rate', m: 'QoS', imp: 2, def: '0 = 不限速',
+      s: '入口限速（kbps），基于 token bucket',
+      loc: 'vswitchd/vswitch.ovsschema:239-241',
+      d: '配合 <code>ingress_policing_burst</code>（:242）使用。属于"入口整形"，不是队列调度。',
+      t: '以为它能做精细化 QoS。它只能整体限速，分类要靠 QoS/Queue（HTB）。' },
+
+    { n: 'QoS.type = "linux-htb"', m: 'QoS', imp: 2, def: '—',
+      s: '出口队列调度算法',
+      loc: 'vswitchd/vswitch.ovsschema:392（QoS 表）· lib/netdev-linux.c',
+      d: 'QoS.queues 是 <code>integer map</code>（:396），把 queue 编号映射到 Queue 行；Queue.dscp（:412）做 DSCP 分类。',
+      t: '只配 QoS 不配 Queue，等于声明了整形器但没有队列，限速不生效。' },
+
+    { n: 'other_config:dpdk-init', m: 'DPDK', imp: 3, def: 'false',
+      s: '是否在 vswitchd 启动时初始化 DPDK EAL',
+      loc: 'vswitchd/bridge.c:3402 · lib/dpdk.c',
+      d: '必须设为 <code>true</code> 或 <code>try</code>，否则 <code>netdev-dpdk</code> 类型端口无法创建。',
+      t: '设了 dpdk-init 但忘设 <code>datapath_type=netdev</code>，于是 DPDK 初始化了、桥还在内核里。' },
+
+    { n: 'SSL 三件套 + bootstrap_ca_cert', m: '安全', imp: 2, def: '—',
+      s: 'ovsdb-server 与 controller 的 TLS 凭据',
+      loc: 'vswitchd/vswitch.ovsschema:722-730（SSL 表，maxRows=1）',
+      d: '<code>private_key</code> / <code>certificate</code> / <code>ca_cert</code>，<code>bootstrap_ca_cert</code> 为 true 时首次连接自动信任对端证书。',
+      t: '把 bootstrap_ca_cert 长期开着，等于放弃中间人防护。' },
+
+    { n: 'ofproto_max_idle', m: '数据面', imp: 2, def: '10000 ms',
+      s: '流表项空闲多久后被删除',
+      loc: 'ofproto/ofproto.h:326 OFPROTO_MAX_IDLE_DEFAULT · ofproto.c:311',
+      d: '调小会让流更快老化，upcall 频率上升；调大会让失效流残留更久（最多 500ms 的 revalidation 之外再加这个延迟）。',
+      t: '为了"省内存"调到 1000ms，结果短连接场景 upcall 暴涨，CPU 反而更高。' },
+
+    { n: 'Flow_Table:flow_limit', m: 'OpenFlow', imp: 2, def: '0 = 不限',
+      s: '单张流表的条数上限（按 table id 分别设）',
+      loc: 'vswitchd/vswitch.ovsschema:378-380 · ofproto-provider.h:227-286',
+      d: '配合 <code>overflow_policy</code>（:381）使用。<code>==refuse</code> 时表满直接拒绝 FlowMod；<code>evict</code> 时按 eviction group 淘汰。',
+      t: '以为设了就能防爆表。默认 <code>overflow_policy</code> 是 evict，超限是"换掉旧规则"而不是"拒绝新规则"，规则会悄悄消失。' },
+
+    { n: 'ovs-appctl dpif-netlink/dispatch-mode', m: '数据面', imp: 2, def: '—',
+      s: '查看内核 upcall 是按 vport 还是按 CPU 派发',
+      loc: 'lib/dpif-netlink.c:3794（唯一注册的 dpif-netlink 调试命令）',
+      d: 'per-CPU（<code>OVS_DP_F_DISPATCH_UPCALL_PER_CPU</code>）是新内核首选，per-vport（<code>_VPORT_PIDS</code>）是老内核回退。派发方式决定 handler 线程与 socket 的对应关系。',
+      t: '以为能看到/切换派发方式。它是只读查询，切换只能在建 datapath 时协商（<code>dpif-netlink.c:337-390</code>）。' },
+
+    { n: 'OVS_DP_ATTR_MASKS_CACHE_SIZE', m: '数据面', imp: 1, def: '内核上报值',
+      s: '内核 megaflow mask 缓存的条数',
+      loc: 'include/linux/openvswitch.h:110 · lib/dpif-netlink.c:4095',
+      d: '建/改 datapath 时通过 <code>OVS_DP_CMD_SET</code> 的 <code>OVS_DP_ATTR_MASKS_CACHE_SIZE</code> 协商。mask 种类越多（通配越碎），缓存越容易打满。',
+      t: '<b>本仓库未见对应 vswitch.xml 配置项</b>，别去 vswitch.xml 里找；能调的只有 <code>max-idle</code> 这类间接参数。' },
+  ];
+
+  var MODS = ['全部', '架构', '数据面', 'OpenFlow', 'DPDK', 'QoS', '二层', '安全'];
+  var curMod = '全部';
+  var curQ = '';
+  var openRow = null;
+
+  var elPills = document.getElementById('pills');
+  var elBody = document.getElementById('tbody');
+  var elCount = document.getElementById('count');
+  var elQ = document.getElementById('q');
+
+  function impLabel(v) {
+    if (v >= 3) return '<span class="imp hi">高</span>';
+    if (v === 2) return '<span class="imp mid">中</span>';
+    return '<span class="imp lo">低</span>';
+  }
+
+  function renderPills() {
+    elPills.innerHTML = MODS.map(function (m) {
+      return '<span class="pill' + (m === curMod ? ' on' : '') + '" data-m="' + m + '">' + m +
+        (m === '全部' ? ' · ' + DATA.length : ' · ' + DATA.filter(function (x) { return x.m === m; }).length) +
+        '</span>';
+    }).join('');
+    Array.prototype.forEach.call(elPills.querySelectorAll('.pill'), function (p) {
+      p.onclick = function () { curMod = p.dataset.m; renderPills(); render(); };
+    });
+  }
+
+  function match(d) {
+    if (curMod !== '全部' && d.m !== curMod) return false;
+    if (!curQ) return true;
+    var q = curQ.toLowerCase();
+    return (d.n + ' ' + d.s + ' ' + d.d + ' ' + d.loc + ' ' + d.def + ' ' + d.m).toLowerCase().indexOf(q) >= 0;
+  }
+
+  function render() {
+    var list = DATA.filter(match);
+    var html = '';
+    list.forEach(function (d, i) {
+      var key = d.n;
+      html += '<tr class="row" data-k="' + key + '">' +
+        '<td>' + d.n + '</td>' +
+        '<td>' + d.m + '</td>' +
+        '<td data-sort="' + d.imp + '">' + impLabel(d.imp) + '</td>' +
+        '<td class="mono" style="font-size:12.2px">' + d.def + '</td>' +
+        '<td>' + d.s + '</td></tr>';
+      html += '<tr class="detail-row" data-d="' + key + '" style="display:none"><td colspan="5">' +
+        '<div style="padding:4px 2px">' + d.d +
+        '<div style="margin-top:8px;font-family:var(--mono);font-size:11.5px;color:var(--teal)">源码：' + d.loc + '</div>' +
+        '<div style="margin-top:6px;font-size:12.5px;color:var(--coral)">⚠ 常见误区：' + d.t + '</div>' +
+        '</div></td></tr>';
+    });
+    elBody.innerHTML = html;
+    elCount.textContent = list.length + ' / ' + DATA.length + ' 条';
+
+    Array.prototype.forEach.call(elBody.querySelectorAll('tr.row'), function (r) {
+      r.onclick = function () {
+        var k = r.dataset.k;
+        var det = elBody.querySelector('tr[data-d="' + k + '"]');
+        if (openRow && openRow !== det) openRow.style.display = 'none';
+        var show = det.style.display === 'none';
+        det.style.display = show ? '' : 'none';
+        openRow = show ? det : null;
+      };
+    });
+    if (window.makeSortable) window.makeSortable(document.getElementById('tbl'));
+  }
+
+  elQ.addEventListener('input', function () { curQ = elQ.value.trim(); render(); });
+
+  renderPills();
+  render();
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,6518 @@
+{
+ "repo": "/Users/cooldercoolder/git/kubernetes",
+ "head": "4738781fff52b9985c3bbf68e3a745a6e974a414",
+ "headDate": "2026-12-01",
+ "latestTag": "v1.38.0-beta.0",
+ "goVersion": "1.27.4",
+ "goFiles": 13981,
+ "goLoc": 4225855,
+ "stagingModules": [
+  "api",
+  "apiextensions-api",
+  "apiextensions-apiserver",
+  "apimachinery",
+  "apiserver",
+  "cli-runtime",
+  "client-go",
+  "cloud-provider",
+  "cluster-bootstrap",
+  "code-generator",
+  "component-base",
+  "component-helpers",
+  "controller-manager",
+  "cri-api",
+  "cri-client",
+  "cri-streaming",
+  "csi-translation-lib",
+  "dynamic-resource-allocation",
+  "endpointslice",
+  "externaljwt",
+  "kms",
+  "ktesting",
+  "kube-aggregator",
+  "kube-controller-manager",
+  "kube-proxy",
+  "kube-scheduler",
+  "kubectl",
+  "kubelet",
+  "metrics",
+  "mount-utils",
+  "pod-security-admission",
+  "sample-apiserver",
+  "sample-cli-plugin",
+  "sample-controller",
+  "streaming"
+ ],
+ "cmdBinaries": [
+  "clicheck",
+  "cloud-controller-manager",
+  "dependencycheck",
+  "dependencyverifier",
+  "fieldnamedocscheck",
+  "gendocs",
+  "genfeaturegates",
+  "genkubedocs",
+  "genman",
+  "genswaggertypedocs",
+  "genutils",
+  "genyaml",
+  "gotemplate",
+  "import-boss",
+  "importverifier",
+  "kube-apiserver",
+  "kube-controller-manager",
+  "kube-proxy",
+  "kube-scheduler",
+  "kubeadm",
+  "kubectl-convert",
+  "kubectl",
+  "kubelet",
+  "preferredimports",
+  "prune-junit-xml"
+ ],
+ "dirStats": {
+  ".github": {
+   "goFiles": 0,
+   "loc": 0
+  },
+  "CHANGELOG": {
+   "goFiles": 0,
+   "loc": 0
+  },
+  "LICENSES": {
+   "goFiles": 0,
+   "loc": 0
+  },
+  "api": {
+   "goFiles": 0,
+   "loc": 0
+  },
+  "build": {
+   "goFiles": 2,
+   "loc": 108
+  },
+  "cluster": {
+   "goFiles": 7,
+   "loc": 1183
+  },
+  "cmd": {
+   "goFiles": 538,
+   "loc": 118821
+  },
+  "docs": {
+   "goFiles": 0,
+   "loc": 0
+  },
+  "hack": {
+   "goFiles": 30,
+   "loc": 6790
+  },
+  "logo": {
+   "goFiles": 0,
+   "loc": 0
+  },
+  "pkg": {
+   "goFiles": 3426,
+   "loc": 1452392
+  },
+  "plugin": {
+   "goFiles": 136,
+   "loc": 40340
+  },
+  "staging": {
+   "goFiles": 8090,
+   "loc": 2037832
+  },
+  "test": {
+   "goFiles": 1727,
+   "loc": 565574
+  },
+  "third_party": {
+   "goFiles": 25,
+   "loc": 2815
+  },
+  "vendor": {
+   "goFiles": 4393,
+   "loc": 1486429
+  }
+ },
+ "symbols": [
+  {
+   "file": "cmd/kube-apiserver/apiserver.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 32,
+   "sig": "func main() {"
+  },
+  {
+   "file": "cmd/kubelet/kubelet.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 35,
+   "sig": "func main() {"
+  },
+  {
+   "file": "cmd/kube-scheduler/scheduler.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 29,
+   "sig": "func main() {"
+  },
+  {
+   "file": "cmd/kube-controller-manager/controller-manager.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 34,
+   "sig": "func main() {"
+  },
+  {
+   "file": "cmd/kube-proxy/proxy.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 29,
+   "sig": "func main() {"
+  },
+  {
+   "file": "cmd/kubectl/kubectl.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 31,
+   "sig": "func main() {"
+  },
+  {
+   "file": "cmd/kubeadm/kubeadm.go",
+   "symbol": "main",
+   "kind": "func",
+   "line": 24,
+   "sig": "func main() {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/config.go",
+   "symbol": "Config",
+   "kind": "type",
+   "line": 116,
+   "sig": "type Config struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/config.go",
+   "symbol": "NewConfig",
+   "kind": "func",
+   "line": 430,
+   "sig": "func NewConfig(codecs serializer.CodecFactory) *Config {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/config.go",
+   "symbol": "Complete",
+   "kind": "func",
+   "line": 747,
+   "sig": "func (c *Config) Complete(informers informers.SharedInformerFactory) CompletedConfig {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/config.go",
+   "symbol": "DefaultBuildHandlerChain",
+   "kind": "func",
+   "line": 1078,
+   "sig": "func DefaultBuildHandlerChain(apiHandler http.Handler, c *Config) http.Handler {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/config.go",
+   "symbol": "installAPI",
+   "kind": "func",
+   "line": 1178,
+   "sig": "func installAPI(name string, s *GenericAPIServer, c *Config) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/genericapiserver.go",
+   "symbol": "GenericAPIServer",
+   "kind": "type",
+   "line": 111,
+   "sig": "type GenericAPIServer struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/genericapiserver.go",
+   "symbol": "PrepareRun",
+   "kind": "func",
+   "line": 432,
+   "sig": "func (s emptyDelegate) PrepareRun() preparedGenericAPIServer {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/genericapiserver.go",
+   "symbol": "Run",
+   "kind": "func",
+   "line": 501,
+   "sig": "func (s preparedGenericAPIServer) Run(stopCh <-chan struct{}) error {"
+  },
+  {
+   "file": "cmd/kube-apiserver/app/server.go",
+   "symbol": "Run",
+   "kind": "func",
+   "line": 152,
+   "sig": "func Run(ctx context.Context, opts options.CompletedOptions) error {"
+  },
+  {
+   "file": "cmd/kube-apiserver/app/server.go",
+   "symbol": "CreateServerChain",
+   "kind": "func",
+   "line": 189,
+   "sig": "func CreateServerChain(config CompletedConfig) (*aggregatorapiserver.APIAggregator, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go",
+   "symbol": "CreateResource",
+   "kind": "func",
+   "line": 245,
+   "sig": "func CreateResource(r rest.Creater, scope *RequestScope, admission admission.Interface) http.HandlerFunc {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go",
+   "symbol": "createHandler",
+   "kind": "func",
+   "line": 53,
+   "sig": "func createHandler(r rest.NamedCreater, scope *RequestScope, admit admission.Interface, includeName bool) http.HandlerFunc {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/get.go",
+   "symbol": "GetResource",
+   "kind": "func",
+   "line": 87,
+   "sig": "func GetResource(r rest.Getter, scope *RequestScope) http.HandlerFunc {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/update.go",
+   "symbol": "UpdateResource",
+   "kind": "func",
+   "line": 51,
+   "sig": "func UpdateResource(r rest.Updater, scope *RequestScope, admit admission.Interface) http.HandlerFunc {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/installer.go",
+   "symbol": "APIInstaller",
+   "kind": "type",
+   "line": 63,
+   "sig": "type APIInstaller struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/installer.go",
+   "symbol": "Install",
+   "kind": "func",
+   "line": 196,
+   "sig": "func (a *APIInstaller) Install() ([]metav1.APIResource, []*storageversion.ResourceInfo, *restful.WebService, []error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/installer.go",
+   "symbol": "registerResourceHandlers",
+   "kind": "func",
+   "line": 288,
+   "sig": "func (a *APIInstaller) registerResourceHandlers(path string, storage rest.Storage, ws *restful.WebService) (*metav1.APIResource, *storageversion.ResourceInfo, e"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "symbol": "store",
+   "kind": "type",
+   "line": 79,
+   "sig": "type store struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "symbol": "Create",
+   "kind": "func",
+   "line": 293,
+   "sig": "func (s *store) Create(ctx context.Context, key string, obj, out runtime.Object, ttl uint64) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "symbol": "Get",
+   "kind": "func",
+   "line": 244,
+   "sig": "func (s *store) Get(ctx context.Context, key string, opts storage.GetOptions, out runtime.Object) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "symbol": "GuaranteedUpdate",
+   "kind": "func",
+   "line": 437,
+   "sig": "func (s *store) GuaranteedUpdate("
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "symbol": "Delete",
+   "kind": "func",
+   "line": 361,
+   "sig": "func (s *store) Delete("
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "symbol": "Watch",
+   "kind": "func",
+   "line": 1115,
+   "sig": "func (s *store) Watch(ctx context.Context, key string, opts storage.ListOptions) (watch.Interface, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/watcher.go",
+   "symbol": "watcher",
+   "kind": "type",
+   "line": 90,
+   "sig": "type watcher struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/watcher.go",
+   "symbol": "Watch",
+   "kind": "func",
+   "line": 140,
+   "sig": "func (w *watcher) Watch(ctx context.Context, key string, rev int64, opts storage.ListOptions) (watch.Interface, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/watcher.go",
+   "symbol": "run",
+   "kind": "func",
+   "line": 282,
+   "sig": "func (wc *watchChan) run(initialEventsEndBookmarkRequired, forceInitialEvents bool) {"
+  },
+  {
+   "file": "vendor/go.etcd.io/etcd/client/v3/kubernetes/client.go",
+   "symbol": "OptimisticPut",
+   "kind": "func",
+   "line": 83,
+   "sig": "func (k Client) OptimisticPut(ctx context.Context, key string, value []byte, expectedRevision int64, opts PutOptions) (resp PutResponse, err error) {"
+  },
+  {
+   "file": "vendor/go.etcd.io/etcd/client/v3/kubernetes/client.go",
+   "symbol": "OptimisticDelete",
+   "kind": "func",
+   "line": 109,
+   "sig": "func (k Client) OptimisticDelete(ctx context.Context, key string, expectedRevision int64, opts DeleteOptions) (resp DeleteResponse, err error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "symbol": "Cacher",
+   "kind": "type",
+   "line": 292,
+   "sig": "type Cacher struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "symbol": "NewCacherFromConfig",
+   "kind": "func",
+   "line": 393,
+   "sig": "func NewCacherFromConfig(config Config) (*Cacher, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "symbol": "Watch",
+   "kind": "func",
+   "line": 798,
+   "sig": "func (c *Cacher) Watch(ctx context.Context, key string, opts storage.ListOptions) (watch.Interface, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "symbol": "GetList",
+   "kind": "func",
+   "line": 1098,
+   "sig": "func (c *Cacher) GetList(ctx context.Context, key string, opts storage.ListOptions, listObj runtime.Object) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "symbol": "dispatchEvents",
+   "kind": "func",
+   "line": 1254,
+   "sig": "func (c *Cacher) dispatchEvents() {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "symbol": "processEvent",
+   "kind": "func",
+   "line": 1246,
+   "sig": "func (c *Cacher) processEvent(event *watchCacheEvent) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/ready.go",
+   "symbol": "ready",
+   "kind": "type",
+   "line": 43,
+   "sig": "type ready struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "symbol": "Store",
+   "kind": "type",
+   "line": 101,
+   "sig": "type Store struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "symbol": "Create",
+   "kind": "func",
+   "line": 564,
+   "sig": "func (e *Store) Create(ctx context.Context, obj runtime.Object, createValidation rest.ValidateObjectFunc, options *metav1.CreateOptions) (runtime.Object, error)"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "symbol": "Update",
+   "kind": "func",
+   "line": 758,
+   "sig": "func (e *Store) Update(ctx context.Context, name string, objInfo rest.UpdatedObjectInfo, createValidation rest.ValidateObjectFunc, updateValidation rest.Validat"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "symbol": "Get",
+   "kind": "func",
+   "line": 989,
+   "sig": "func (e *Store) Get(ctx context.Context, name string, options *metav1.GetOptions) (runtime.Object, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "symbol": "Delete",
+   "kind": "func",
+   "line": 1275,
+   "sig": "func (e *Store) Delete(ctx context.Context, name string, deleteValidation rest.ValidateObjectFunc, options *metav1.DeleteOptions) (runtime.Object, bool, error) "
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "symbol": "DeleteCollection",
+   "kind": "func",
+   "line": 1382,
+   "sig": "func (e *Store) DeleteCollection(ctx context.Context, deleteValidation rest.ValidateObjectFunc, options *metav1.DeleteOptions, listOptions *metainternalversion."
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/rest/create.go",
+   "symbol": "BeforeCreate",
+   "kind": "func",
+   "line": 103,
+   "sig": "func BeforeCreate(strategy RESTCreateStrategy, ctx context.Context, obj runtime.Object) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/dryrun.go",
+   "symbol": "Create",
+   "kind": "func",
+   "line": 39,
+   "sig": "func (s *DryRunnableStorage) Create(ctx context.Context, key string, obj, out runtime.Object, ttl uint64, dryRun bool) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/dryrun.go",
+   "symbol": "GuaranteedUpdate",
+   "kind": "func",
+   "line": 74,
+   "sig": "func (s *DryRunnableStorage) GuaranteedUpdate("
+  },
+  {
+   "file": "pkg/apis/core/v1/helper/qos/qos.go",
+   "symbol": "ComputePodQOS",
+   "kind": "func",
+   "line": 42,
+   "sig": "func ComputePodQOS(pod *v1.Pod) v1.PodQOSClass {"
+  },
+  {
+   "file": "pkg/apis/core/helper/qos/qos.go",
+   "symbol": "ComputePodQOS",
+   "kind": "func",
+   "line": 45,
+   "sig": "func ComputePodQOS(pod *core.Pod) core.PodQOSClass {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/filters/authorization.go",
+   "symbol": "WithAuthorization",
+   "kind": "func",
+   "line": 61,
+   "sig": "func WithAuthorization(hhandler http.Handler, auth authorizer.UnconditionalAuthorizer, s runtime.NegotiatedSerializer) http.Handler {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/endpoints/filters/authentication.go",
+   "symbol": "WithAuthentication",
+   "kind": "func",
+   "line": 46,
+   "sig": "func WithAuthentication(handler http.Handler, auth authenticator.Request, failed http.Handler, apiAuds authenticator.Audiences, requestHeaderConfig *authenticat"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/filters/maxinflight.go",
+   "symbol": "WithMaxInFlightLimit",
+   "kind": "func",
+   "line": 126,
+   "sig": "func WithMaxInFlightLimit("
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_filter.go",
+   "symbol": "New",
+   "kind": "func",
+   "line": 89,
+   "sig": "func New("
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_filter.go",
+   "symbol": "Handle",
+   "kind": "func",
+   "line": 155,
+   "sig": "func (cfgCtlr *configController) Handle(ctx context.Context, requestDigest RequestDigest,"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_controller.go",
+   "symbol": "configController",
+   "kind": "type",
+   "line": 121,
+   "sig": "type configController struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/server/filters/priority-and-fairness.go",
+   "symbol": "WithPriorityAndFairness",
+   "kind": "func",
+   "line": 323,
+   "sig": "func WithPriorityAndFairness("
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/util/flowcontrol/fairqueuing/queueset/queueset.go",
+   "symbol": "queueSet",
+   "kind": "type",
+   "line": 85,
+   "sig": "type queueSet struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/util/flowcontrol/fairqueuing/queueset/queueset.go",
+   "symbol": "StartRequest",
+   "kind": "func",
+   "line": 308,
+   "sig": "func (qs *queueSet) StartRequest(ctx context.Context, workEstimate *fqrequest.WorkEstimate, hashValue uint64, flowDistinguisher, fsName string, descr1, descr2 i"
+  },
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/util/flowcontrol/fairqueuing/queueset/queueset.go",
+   "symbol": "dispatchAsMuchAsPossibleLocked",
+   "kind": "func",
+   "line": 654,
+   "sig": "func (qs *queueSet) dispatchAsMuchAsPossibleLocked() {"
+  },
+  {
+   "file": "pkg/scheduler/scheduler.go",
+   "symbol": "Scheduler",
+   "kind": "type",
+   "line": 67,
+   "sig": "type Scheduler struct {"
+  },
+  {
+   "file": "pkg/scheduler/scheduler.go",
+   "symbol": "Run",
+   "kind": "func",
+   "line": 538,
+   "sig": "func (sched *Scheduler) Run(ctx context.Context) {"
+  },
+  {
+   "file": "pkg/scheduler/scheduler.go",
+   "symbol": "New",
+   "kind": "func",
+   "line": 327,
+   "sig": "func New(ctx context.Context,"
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "ScheduleOne",
+   "kind": "func",
+   "line": 68,
+   "sig": "func (sched *Scheduler) ScheduleOne(ctx context.Context) {"
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "scheduleOnePod",
+   "kind": "func",
+   "line": 94,
+   "sig": "func (sched *Scheduler) scheduleOnePod(ctx context.Context, podInfo *framework.QueuedPodInfo) {"
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "schedulingCycle",
+   "kind": "func",
+   "line": 170,
+   "sig": "func (sched *Scheduler) schedulingCycle("
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "schedulingAlgorithm",
+   "kind": "func",
+   "line": 287,
+   "sig": "func (sched *Scheduler) schedulingAlgorithm("
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "bindingCycle",
+   "kind": "func",
+   "line": 352,
+   "sig": "func (sched *Scheduler) bindingCycle("
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "prioritizeNodes",
+   "kind": "func",
+   "line": 644,
+   "sig": "func prioritizeNodes("
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "bind",
+   "kind": "func",
+   "line": 780,
+   "sig": "func (sched *Scheduler) bind(ctx context.Context, schedFramework framework.Framework, assumed *v1.Pod, targetNode string, state fwk.CycleState) (status *fwk.Sta"
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "symbol": "finishBinding",
+   "kind": "func",
+   "line": 815,
+   "sig": "func (sched *Scheduler) finishBinding(logger klog.Logger, fwk framework.Framework, assumed *v1.Pod, targetNode string, status *fwk.Status) {"
+  },
+  {
+   "file": "pkg/scheduler/algorithm.go",
+   "symbol": "SchedulingAlgorithm",
+   "kind": "type",
+   "line": 54,
+   "sig": "type SchedulingAlgorithm struct {"
+  },
+  {
+   "file": "pkg/scheduler/algorithm.go",
+   "symbol": "SchedulePod",
+   "kind": "func",
+   "line": 162,
+   "sig": "func (a *SchedulingAlgorithm) SchedulePod(ctx context.Context, schedFramework framework.Framework, state fwk.CycleState, podInfo *framework.QueuedPodInfo) (resu"
+  },
+  {
+   "file": "pkg/scheduler/algorithm.go",
+   "symbol": "findNodesThatFitPod",
+   "kind": "func",
+   "line": 351,
+   "sig": "func (a *SchedulingAlgorithm) findNodesThatFitPod(ctx context.Context, schedFramework framework.Framework, state fwk.CycleState, podInfo *framework.QueuedPodInf"
+  },
+  {
+   "file": "pkg/scheduler/algorithm.go",
+   "symbol": "findNodesThatPassFilters",
+   "kind": "func",
+   "line": 449,
+   "sig": "func (a *SchedulingAlgorithm) findNodesThatPassFilters("
+  },
+  {
+   "file": "pkg/scheduler/algorithm.go",
+   "symbol": "numFeasibleNodesToFind",
+   "kind": "func",
+   "line": 668,
+   "sig": "func (a *SchedulingAlgorithm) numFeasibleNodesToFind(percentageOfNodesToScore *int32, numAllNodes int32) (numNodes int32) {"
+  },
+  {
+   "file": "pkg/scheduler/algorithm.go",
+   "symbol": "nodeFilterCoordinator",
+   "kind": "type",
+   "line": 545,
+   "sig": "type nodeFilterCoordinator struct {"
+  },
+  {
+   "file": "pkg/scheduler/framework/runtime/framework.go",
+   "symbol": "frameworkImpl",
+   "kind": "type",
+   "line": 59,
+   "sig": "type frameworkImpl struct {"
+  },
+  {
+   "file": "pkg/scheduler/framework/runtime/framework.go",
+   "symbol": "RunFilterPlugins",
+   "kind": "func",
+   "line": 1290,
+   "sig": "func (f *frameworkImpl) RunFilterPlugins("
+  },
+  {
+   "file": "pkg/scheduler/framework/runtime/framework.go",
+   "symbol": "RunScorePlugins",
+   "kind": "func",
+   "line": 1598,
+   "sig": "func (f *frameworkImpl) RunScorePlugins(ctx context.Context, state fwk.CycleState, pod *v1.Pod, nodes []fwk.NodeInfo) (ns []fwk.NodePluginScores, status *fwk.St"
+  },
+  {
+   "file": "pkg/scheduler/framework/runtime/framework.go",
+   "symbol": "RunPreFilterPlugins",
+   "kind": "func",
+   "line": 1119,
+   "sig": "func (f *frameworkImpl) RunPreFilterPlugins(ctx context.Context, state fwk.CycleState, pod *v1.Pod) (_ *fwk.PreFilterResult, status *fwk.Status, _ sets.Set[stri"
+  },
+  {
+   "file": "pkg/scheduler/backend/queue/scheduling_queue.go",
+   "symbol": "PriorityQueue",
+   "kind": "type",
+   "line": 204,
+   "sig": "type PriorityQueue struct {"
+  },
+  {
+   "file": "pkg/scheduler/backend/queue/scheduling_queue.go",
+   "symbol": "Add",
+   "kind": "func",
+   "line": 1039,
+   "sig": "func (p *PriorityQueue) Add(ctx context.Context, pod *v1.Pod) {"
+  },
+  {
+   "file": "pkg/scheduler/backend/queue/scheduling_queue.go",
+   "symbol": "Pop",
+   "kind": "func",
+   "line": 1530,
+   "sig": "func (p *PriorityQueue) Pop(logger klog.Logger) (framework.QueuedEntityInfo, error) {"
+  },
+  {
+   "file": "pkg/scheduler/backend/cache/cache.go",
+   "symbol": "cacheImpl",
+   "kind": "type",
+   "line": 63,
+   "sig": "type cacheImpl struct {"
+  },
+  {
+   "file": "pkg/scheduler/backend/cache/cache.go",
+   "symbol": "AddPod",
+   "kind": "func",
+   "line": 611,
+   "sig": "func (cache *cacheImpl) AddPod(logger klog.Logger, pod *v1.Pod) error {"
+  },
+  {
+   "file": "pkg/scheduler/backend/cache/cache.go",
+   "symbol": "AssumePod",
+   "kind": "func",
+   "line": 449,
+   "sig": "func (cache *cacheImpl) AssumePod(logger klog.Logger, pod *v1.Pod) error {"
+  },
+  {
+   "file": "pkg/scheduler/backend/cache/cache.go",
+   "symbol": "UpdateSnapshot",
+   "kind": "func",
+   "line": 208,
+   "sig": "func (cache *cacheImpl) UpdateSnapshot(logger klog.Logger, nodeSnapshot *Snapshot) error {"
+  },
+  {
+   "file": "pkg/scheduler/framework/plugins/registry.go",
+   "symbol": "NewInTreeRegistry",
+   "kind": "func",
+   "line": 51,
+   "sig": "func NewInTreeRegistry() runtime.Registry {"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "Kubelet",
+   "kind": "type",
+   "line": 1324,
+   "sig": "type Kubelet struct {"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "NewMainKubelet",
+   "kind": "func",
+   "line": 482,
+   "sig": "func NewMainKubelet(ctx context.Context,"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "Run",
+   "kind": "func",
+   "line": 2032,
+   "sig": "func (kl *Kubelet) Run(ctx context.Context, updates <-chan kubetypes.PodUpdate) {"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "SyncPod",
+   "kind": "func",
+   "line": 2205,
+   "sig": "func (kl *Kubelet) SyncPod(ctx context.Context, updateType kubetypes.SyncPodType, pod, mirrorPod *v1.Pod, podStatus *kubecontainer.PodStatus, allocatedGeneratio"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "syncLoop",
+   "kind": "func",
+   "line": 2913,
+   "sig": "func (kl *Kubelet) syncLoop(ctx context.Context, updates <-chan kubetypes.PodUpdate, handler SyncHandler) {"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "syncLoopIteration",
+   "kind": "func",
+   "line": 2988,
+   "sig": "func (kl *Kubelet) syncLoopIteration(ctx context.Context, configCh <-chan kubetypes.PodUpdate, handler SyncHandler,"
+  },
+  {
+   "file": "pkg/kubelet/kubelet.go",
+   "symbol": "HandlePodAdditions",
+   "kind": "func",
+   "line": 3180,
+   "sig": "func (kl *Kubelet) HandlePodAdditions(ctx context.Context, pods []*v1.Pod) {"
+  },
+  {
+   "file": "pkg/kubelet/pleg/generic.go",
+   "symbol": "GenericPLEG",
+   "kind": "type",
+   "line": 52,
+   "sig": "type GenericPLEG struct {"
+  },
+  {
+   "file": "pkg/kubelet/pleg/generic.go",
+   "symbol": "Relist",
+   "kind": "func",
+   "line": 296,
+   "sig": "func (g *GenericPLEG) Relist(ctx context.Context) {"
+  },
+  {
+   "file": "pkg/kubelet/pleg/generic.go",
+   "symbol": "Watch",
+   "kind": "func",
+   "line": 160,
+   "sig": "func (g *GenericPLEG) Watch() chan *PodLifecycleEvent {"
+  },
+  {
+   "file": "pkg/kubelet/kuberuntime/kuberuntime_manager.go",
+   "symbol": "kubeGenericRuntimeManager",
+   "kind": "type",
+   "line": 119,
+   "sig": "type kubeGenericRuntimeManager struct {"
+  },
+  {
+   "file": "pkg/kubelet/kuberuntime/kuberuntime_manager.go",
+   "symbol": "SyncPod",
+   "kind": "func",
+   "line": 2365,
+   "sig": "func (m *kubeGenericRuntimeManager) SyncPod(ctx context.Context, pod *v1.Pod, podStatus *kubecontainer.PodStatus, pullSecrets []v1.Secret, backOff *flowcontrol."
+  },
+  {
+   "file": "pkg/kubelet/kuberuntime/kuberuntime_manager.go",
+   "symbol": "computePodActions",
+   "kind": "func",
+   "line": 1859,
+   "sig": "func (m *kubeGenericRuntimeManager) computePodActions(ctx context.Context, pod *v1.Pod, podStatus *kubecontainer.PodStatus, restartAllContainers bool) podAction"
+  },
+  {
+   "file": "pkg/kubelet/kuberuntime/kuberuntime_container.go",
+   "symbol": "startContainer",
+   "kind": "func",
+   "line": 213,
+   "sig": "func (m *kubeGenericRuntimeManager) startContainer(ctx context.Context, podSandboxID string, podSandboxConfig *runtimeapi.PodSandboxConfig, spec *startSpec, pod"
+  },
+  {
+   "file": "pkg/kubelet/kuberuntime/kuberuntime_container.go",
+   "symbol": "generateContainerConfig",
+   "kind": "func",
+   "line": 373,
+   "sig": "func (m *kubeGenericRuntimeManager) generateContainerConfig(ctx context.Context, container *v1.Container, pod *v1.Pod, restartCount int, podIP, imageRef string,"
+  },
+  {
+   "file": "pkg/kubelet/cm/container_manager_linux.go",
+   "symbol": "containerManagerImpl",
+   "kind": "type",
+   "line": 109,
+   "sig": "type containerManagerImpl struct {"
+  },
+  {
+   "file": "pkg/kubelet/cm/container_manager_linux.go",
+   "symbol": "Start",
+   "kind": "func",
+   "line": 654,
+   "sig": "func (cm *containerManagerImpl) Start(ctx context.Context, node *v1.Node,"
+  },
+  {
+   "file": "pkg/kubelet/eviction/eviction_manager.go",
+   "symbol": "managerImpl",
+   "kind": "type",
+   "line": 66,
+   "sig": "type managerImpl struct {"
+  },
+  {
+   "file": "pkg/kubelet/eviction/eviction_manager.go",
+   "symbol": "synchronize",
+   "kind": "func",
+   "line": 259,
+   "sig": "func (m *managerImpl) synchronize(ctx context.Context, diskInfoProvider DiskInfoProvider, podFunc ActivePodsFunc) ([]*v1.Pod, error) {"
+  },
+  {
+   "file": "pkg/kubelet/status/status_manager.go",
+   "symbol": "manager",
+   "kind": "type",
+   "line": 71,
+   "sig": "type manager struct {"
+  },
+  {
+   "file": "pkg/kubelet/status/status_manager.go",
+   "symbol": "SetPodStatus",
+   "kind": "func",
+   "line": 578,
+   "sig": "func (m *manager) SetPodStatus(logger klog.Logger, pod *v1.Pod, status v1.PodStatus) (v1.PodStatus, bool) {"
+  },
+  {
+   "file": "pkg/kubelet/status/status_manager.go",
+   "symbol": "syncBatch",
+   "kind": "func",
+   "line": 1315,
+   "sig": "func (m *manager) syncBatch(ctx context.Context, all bool) int {"
+  },
+  {
+   "file": "pkg/kubelet/server/server.go",
+   "symbol": "Server",
+   "kind": "type",
+   "line": 132,
+   "sig": "type Server struct {"
+  },
+  {
+   "file": "pkg/proxy/iptables/proxier.go",
+   "symbol": "Proxier",
+   "kind": "type",
+   "line": 127,
+   "sig": "type Proxier struct {"
+  },
+  {
+   "file": "pkg/proxy/iptables/proxier.go",
+   "symbol": "Sync",
+   "kind": "func",
+   "line": 413,
+   "sig": "func (proxier *Proxier) Sync() {"
+  },
+  {
+   "file": "pkg/proxy/iptables/proxier.go",
+   "symbol": "syncProxyRules",
+   "kind": "func",
+   "line": 625,
+   "sig": "func (proxier *Proxier) syncProxyRules() (retryError error) {"
+  },
+  {
+   "file": "pkg/proxy/nftables/proxier.go",
+   "symbol": "Proxier",
+   "kind": "type",
+   "line": 145,
+   "sig": "type Proxier struct {"
+  },
+  {
+   "file": "pkg/proxy/nftables/proxier.go",
+   "symbol": "Sync",
+   "kind": "func",
+   "line": 760,
+   "sig": "func (proxier *Proxier) Sync() {"
+  },
+  {
+   "file": "pkg/proxy/nftables/proxier.go",
+   "symbol": "syncProxyRules",
+   "kind": "func",
+   "line": 1131,
+   "sig": "func (proxier *Proxier) syncProxyRules() (retryError error) {"
+  },
+  {
+   "file": "pkg/controller/replicaset/replica_set.go",
+   "symbol": "ReplicaSetController",
+   "kind": "type",
+   "line": 101,
+   "sig": "type ReplicaSetController struct {"
+  },
+  {
+   "file": "pkg/controller/replicaset/replica_set.go",
+   "symbol": "syncReplicaSet",
+   "kind": "func",
+   "line": 808,
+   "sig": "func (rsc *ReplicaSetController) syncReplicaSet(ctx context.Context, key string) error {"
+  },
+  {
+   "file": "pkg/controller/deployment/deployment_controller.go",
+   "symbol": "DeploymentController",
+   "kind": "type",
+   "line": 71,
+   "sig": "type DeploymentController struct {"
+  },
+  {
+   "file": "pkg/controller/deployment/deployment_controller.go",
+   "symbol": "syncDeployment",
+   "kind": "func",
+   "line": 596,
+   "sig": "func (dc *DeploymentController) syncDeployment(ctx context.Context, key string) error {"
+  },
+  {
+   "file": "pkg/registry/core/pod/storage/storage.go",
+   "symbol": "REST",
+   "kind": "type",
+   "line": 75,
+   "sig": "type REST struct {"
+  },
+  {
+   "file": "pkg/registry/core/pod/storage/storage.go",
+   "symbol": "NewStorage",
+   "kind": "func",
+   "line": 81,
+   "sig": "func NewStorage(optsGetter generic.RESTOptionsGetter, k client.ConnectionInfoGetter, proxyTransport http.RoundTripper, podDisruptionBudgetClient policyclient.Po"
+  },
+  {
+   "file": "pkg/apis/core/validation/validation.go",
+   "symbol": "ValidatePodCreate",
+   "kind": "func",
+   "line": 5931,
+   "sig": "func ValidatePodCreate(pod *core.Pod, opts PodValidationOptions) field.ErrorList {"
+  },
+  {
+   "file": "pkg/apis/core/validation/validation.go",
+   "symbol": "ValidatePodSpec",
+   "kind": "func",
+   "line": 4861,
+   "sig": "func ValidatePodSpec(spec *core.PodSpec, podMeta *metav1.ObjectMeta, fldPath *field.Path, opts PodValidationOptions) field.ErrorList {"
+  },
+  {
+   "file": "staging/src/k8s.io/apimachinery/pkg/watch/watch.go",
+   "symbol": "Interface",
+   "kind": "type",
+   "line": 30,
+   "sig": "type Interface interface {"
+  },
+  {
+   "file": "staging/src/k8s.io/apimachinery/pkg/watch/filter.go",
+   "symbol": "Filter",
+   "kind": "func",
+   "line": 35,
+   "sig": "func Filter(w Interface, f FilterFunc) Interface {"
+  },
+  {
+   "file": "staging/src/k8s.io/client-go/tools/cache/reflector.go",
+   "symbol": "Reflector",
+   "kind": "type",
+   "line": 106,
+   "sig": "type Reflector struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/client-go/tools/cache/reflector.go",
+   "symbol": "Run",
+   "kind": "func",
+   "line": 418,
+   "sig": "func (r *Reflector) Run(stopCh <-chan struct{}) {"
+  },
+  {
+   "file": "staging/src/k8s.io/client-go/tools/cache/reflector.go",
+   "symbol": "ListAndWatch",
+   "kind": "func",
+   "line": 465,
+   "sig": "func (r *Reflector) ListAndWatch(stopCh <-chan struct{}) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/client-go/tools/cache/shared_informer.go",
+   "symbol": "sharedIndexInformer",
+   "kind": "type",
+   "line": 753,
+   "sig": "type sharedIndexInformer struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/client-go/tools/cache/shared_informer.go",
+   "symbol": "AddEventHandler",
+   "kind": "func",
+   "line": 1030,
+   "sig": "func (s *sharedIndexInformer) AddEventHandler(handler ResourceEventHandler) (ResourceEventHandlerRegistration, error) {"
+  },
+  {
+   "file": "staging/src/k8s.io/apimachinery/pkg/util/wait/backoff.go",
+   "symbol": "Backoff",
+   "kind": "type",
+   "line": 30,
+   "sig": "type Backoff struct {"
+  },
+  {
+   "file": "staging/src/k8s.io/apimachinery/pkg/util/wait/backoff.go",
+   "symbol": "ExponentialBackoff",
+   "kind": "func",
+   "line": 475,
+   "sig": "func ExponentialBackoff(backoff Backoff, condition ConditionFunc) error {"
+  },
+  {
+   "file": "staging/src/k8s.io/cri-api/pkg/apis/services.go",
+   "symbol": "RuntimeService",
+   "kind": "type",
+   "line": 118,
+   "sig": "type RuntimeService interface {"
+  }
+ ],
+ "flags": [
+  {
+   "name": "admission-control-config-file",
+   "kind": "String",
+   "target": "a.ConfigFile",
+   "defaultExpr": "a.ConfigFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/admission.go",
+   "line": 120
+  },
+  {
+   "name": "allow-privileged",
+   "kind": "Bool",
+   "target": "s.AllowPrivileged",
+   "defaultExpr": "s.AllowPrivileged",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 114
+  },
+  {
+   "name": "allowed-unsafe-sysctls",
+   "kind": "StringSlice",
+   "target": "c.AllowedUnsafeSysctls",
+   "defaultExpr": "c.AllowedUnsafeSysctls",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 477
+  },
+  {
+   "name": "anonymous-auth",
+   "kind": "Bool",
+   "target": "c.Authentication.Anonymous.Enabled",
+   "defaultExpr": "c.Authentication.Anonymous.Enabled",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 383
+  },
+  {
+   "name": "apiserver-count",
+   "kind": "Int",
+   "target": "s.MasterCount",
+   "defaultExpr": "s.MasterCount",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 159
+  },
+  {
+   "name": "authentication-kubeconfig",
+   "kind": "String",
+   "target": "s.RemoteKubeConfigFile",
+   "defaultExpr": "s.RemoteKubeConfigFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 312
+  },
+  {
+   "name": "authentication-skip-lookup",
+   "kind": "Bool",
+   "target": "s.SkipInClusterLookup",
+   "defaultExpr": "s.SkipInClusterLookup",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 322
+  },
+  {
+   "name": "authentication-token-webhook",
+   "kind": "Bool",
+   "target": "c.Authentication.Webhook.Enabled",
+   "defaultExpr": "c.Authentication.Webhook.Enabled",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 387
+  },
+  {
+   "name": "authentication-token-webhook-cache-ttl",
+   "kind": "Duration",
+   "target": "s.CacheTTL",
+   "defaultExpr": "s.CacheTTL",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 316
+  },
+  {
+   "name": "authentication-tolerate-lookup-failure",
+   "kind": "Bool",
+   "target": "s.TolerateInClusterLookupFailure",
+   "defaultExpr": "s.TolerateInClusterLookupFailure",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 325
+  },
+  {
+   "name": "authorization-always-allow-paths",
+   "kind": "StringSlice",
+   "target": "s.AlwaysAllowPaths",
+   "defaultExpr": "s.AlwaysAllowPaths",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authorization.go",
+   "line": 157
+  },
+  {
+   "name": "authorization-kubeconfig",
+   "kind": "String",
+   "target": "s.RemoteKubeConfigFile",
+   "defaultExpr": "s.RemoteKubeConfigFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authorization.go",
+   "line": 145
+  },
+  {
+   "name": "authorization-webhook-cache-authorized-ttl",
+   "kind": "Duration",
+   "target": "c.Authorization.Webhook.CacheAuthorizedTTL.Duration",
+   "defaultExpr": "c.Authorization.Webhook.CacheAuthorizedTTL.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 399
+  },
+  {
+   "name": "authorization-webhook-cache-unauthorized-ttl",
+   "kind": "Duration",
+   "target": "c.Authorization.Webhook.CacheUnauthorizedTTL.Duration",
+   "defaultExpr": "c.Authorization.Webhook.CacheUnauthorizedTTL.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 401
+  },
+  {
+   "name": "bind-address-hard-fail",
+   "kind": "Bool",
+   "target": "o.config.BindAddressHardFail",
+   "defaultExpr": "o.config.BindAddressHardFail",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 121
+  },
+  {
+   "name": "bootstrap-kubeconfig",
+   "kind": "String",
+   "target": "f.BootstrapKubeconfig",
+   "defaultExpr": "f.BootstrapKubeconfig",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 285
+  },
+  {
+   "name": "cert-dir",
+   "kind": "String",
+   "target": "s.ServerCert.CertDirectory",
+   "defaultExpr": "s.ServerCert.CertDirectory",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 179
+  },
+  {
+   "name": "cgroup-driver",
+   "kind": "String",
+   "target": "c.CgroupDriver",
+   "defaultExpr": "c.CgroupDriver",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 452
+  },
+  {
+   "name": "cgroup-root",
+   "kind": "String",
+   "target": "c.CgroupRoot",
+   "defaultExpr": "c.CgroupRoot",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 453
+  },
+  {
+   "name": "cgroups-per-qos",
+   "kind": "Bool",
+   "target": "c.CgroupsPerQOS",
+   "defaultExpr": "c.CgroupsPerQOS",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 451
+  },
+  {
+   "name": "cleanup",
+   "kind": "Bool",
+   "target": "o.CleanupAndExit",
+   "defaultExpr": "o.CleanupAndExit",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 105
+  },
+  {
+   "name": "client-ca-file",
+   "kind": "String",
+   "target": "s.ClientCA",
+   "defaultExpr": "s.ClientCA",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 205
+  },
+  {
+   "name": "cloud-provider",
+   "kind": "String",
+   "target": "f.CloudProvider",
+   "defaultExpr": "f.CloudProvider",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 297
+  },
+  {
+   "name": "cluster-cidr",
+   "kind": "String",
+   "target": "o.clusterCIDRs",
+   "defaultExpr": "strings.Join(o.config.DetectLocal.ClusterCIDRs",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 152
+  },
+  {
+   "name": "cluster-dns",
+   "kind": "StringSlice",
+   "target": "c.ClusterDNS",
+   "defaultExpr": "c.ClusterDNS",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 437
+  },
+  {
+   "name": "cluster-domain",
+   "kind": "String",
+   "target": "c.ClusterDomain",
+   "defaultExpr": "c.ClusterDomain",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 434
+  },
+  {
+   "name": "config",
+   "kind": "String",
+   "target": "f.KubeletConfigFile",
+   "defaultExpr": "f.KubeletConfigFile",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 281
+  },
+  {
+   "name": "config-dir",
+   "kind": "String",
+   "target": "f.KubeletDropinConfigDirectory",
+   "defaultExpr": "\"\"",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 282
+  },
+  {
+   "name": "config-sync-period",
+   "kind": "Duration",
+   "target": "o.config.ConfigSyncPeriod.Duration",
+   "defaultExpr": "o.config.ConfigSyncPeriod.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 172
+  },
+  {
+   "name": "conntrack-max-per-core",
+   "kind": "Int32",
+   "target": "o.config.Linux.Conntrack.MaxPerCore",
+   "defaultExpr": "*o.config.Linux.Conntrack.MaxPerCore",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 159
+  },
+  {
+   "name": "conntrack-min",
+   "kind": "Int32",
+   "target": "o.config.Linux.Conntrack.Min",
+   "defaultExpr": "*o.config.Linux.Conntrack.Min",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 161
+  },
+  {
+   "name": "conntrack-tcp-be-liberal",
+   "kind": "Bool",
+   "target": "o.config.Linux.Conntrack.TCPBeLiberal",
+   "defaultExpr": "o.config.Linux.Conntrack.TCPBeLiberal",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 169
+  },
+  {
+   "name": "conntrack-tcp-timeout-established",
+   "kind": "Duration",
+   "target": "o.config.Linux.Conntrack.TCPEstablishedTimeout.Duration",
+   "defaultExpr": "o.config.Linux.Conntrack.TCPEstablishedTimeout.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 164
+  },
+  {
+   "name": "conntrack-udp-timeout",
+   "kind": "Duration",
+   "target": "o.config.Linux.Conntrack.UDPTimeout.Duration",
+   "defaultExpr": "o.config.Linux.Conntrack.UDPTimeout.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 170
+  },
+  {
+   "name": "conntrack-udp-timeout-stream",
+   "kind": "Duration",
+   "target": "o.config.Linux.Conntrack.UDPStreamTimeout.Duration",
+   "defaultExpr": "o.config.Linux.Conntrack.UDPStreamTimeout.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 171
+  },
+  {
+   "name": "container-log-max-files",
+   "kind": "Int32",
+   "target": "c.ContainerLogMaxFiles",
+   "defaultExpr": "c.ContainerLogMaxFiles",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 476
+  },
+  {
+   "name": "container-log-max-size",
+   "kind": "String",
+   "target": "c.ContainerLogMaxSize",
+   "defaultExpr": "c.ContainerLogMaxSize",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 475
+  },
+  {
+   "name": "container-runtime-endpoint",
+   "kind": "String",
+   "target": "c.ContainerRuntimeEndpoint",
+   "defaultExpr": "c.ContainerRuntimeEndpoint",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 379
+  },
+  {
+   "name": "contention-profiling",
+   "kind": "Bool",
+   "target": "o.EnableContentionProfiling",
+   "defaultExpr": "o.EnableContentionProfiling",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/feature.go",
+   "line": 56
+  },
+  {
+   "name": "cors-allowed-origins",
+   "kind": "StringSlice",
+   "target": "s.CorsAllowedOriginList",
+   "defaultExpr": "s.CorsAllowedOriginList",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 359
+  },
+  {
+   "name": "cpu-cfs-quota",
+   "kind": "Bool",
+   "target": "c.CPUCFSQuota",
+   "defaultExpr": "c.CPUCFSQuota",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 470
+  },
+  {
+   "name": "cpu-cfs-quota-period",
+   "kind": "Duration",
+   "target": "c.CPUCFSQuotaPeriod.Duration",
+   "defaultExpr": "c.CPUCFSQuotaPeriod.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 471
+  },
+  {
+   "name": "cpu-manager-policy",
+   "kind": "String",
+   "target": "c.CPUManagerPolicy",
+   "defaultExpr": "c.CPUManagerPolicy",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 454
+  },
+  {
+   "name": "cpu-manager-reconcile-period",
+   "kind": "Duration",
+   "target": "c.CPUManagerReconcilePeriod.Duration",
+   "defaultExpr": "c.CPUManagerReconcilePeriod.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 456
+  },
+  {
+   "name": "debug-socket-path",
+   "kind": "String",
+   "target": "o.DebugSocketPath",
+   "defaultExpr": "o.DebugSocketPath",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/feature.go",
+   "line": 58
+  },
+  {
+   "name": "default-watch-cache-size",
+   "kind": "Int",
+   "target": "defaultWatchCacheSize",
+   "defaultExpr": "defaultWatchCacheSize",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 161
+  },
+  {
+   "name": "delete-collection-workers",
+   "kind": "Int",
+   "target": "s.DeleteCollectionWorkers",
+   "defaultExpr": "s.DeleteCollectionWorkers",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 150
+  },
+  {
+   "name": "detect-local-mode",
+   "kind": "Var",
+   "target": "o.config.DetectLocalMode",
+   "defaultExpr": "（自定义类型，默认值见实现）",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 149
+  },
+  {
+   "name": "disable-admission-plugins",
+   "kind": "StringSlice",
+   "target": "a.DisablePlugins",
+   "defaultExpr": "a.DisablePlugins",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/admission.go",
+   "line": 115
+  },
+  {
+   "name": "disable-http2-serving",
+   "kind": "Bool",
+   "target": "s.DisableHTTP2Serving",
+   "defaultExpr": "s.DisableHTTP2Serving",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 176
+  },
+  {
+   "name": "disable-pod-subresources",
+   "kind": "StringSlice",
+   "target": "s.DisablePodSubresources",
+   "defaultExpr": "s.DisablePodSubresources",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 163
+  },
+  {
+   "name": "emulation-forward-compatible",
+   "kind": "Bool",
+   "target": "s.EmulationForwardCompatible",
+   "defaultExpr": "s.EmulationForwardCompatible",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 420
+  },
+  {
+   "name": "enable-admission-plugins",
+   "kind": "StringSlice",
+   "target": "a.EnablePlugins",
+   "defaultExpr": "a.EnablePlugins",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/admission.go",
+   "line": 110
+  },
+  {
+   "name": "enable-controller-attach-detach",
+   "kind": "Bool",
+   "target": "c.EnableControllerAttachDetach",
+   "defaultExpr": "c.EnableControllerAttachDetach",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 473
+  },
+  {
+   "name": "enable-debugging-handlers",
+   "kind": "Bool",
+   "target": "c.EnableDebuggingHandlers",
+   "defaultExpr": "c.EnableDebuggingHandlers",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 429
+  },
+  {
+   "name": "enable-endpoint-load-metrics",
+   "kind": "Bool",
+   "target": "s.EnableEndpointLoadMetrics",
+   "defaultExpr": "s.EnableEndpointLoadMetrics",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 428
+  },
+  {
+   "name": "enable-garbage-collector",
+   "kind": "Bool",
+   "target": "s.EnableGarbageCollection",
+   "defaultExpr": "s.EnableGarbageCollection",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 153
+  },
+  {
+   "name": "enable-priority-and-fairness",
+   "kind": "Bool",
+   "target": "o.EnablePriorityAndFairness",
+   "defaultExpr": "o.EnablePriorityAndFairness",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/feature.go",
+   "line": 60
+  },
+  {
+   "name": "enable-server",
+   "kind": "Bool",
+   "target": "c.EnableServer",
+   "defaultExpr": "c.EnableServer",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 364
+  },
+  {
+   "name": "encryption-provider-config",
+   "kind": "String",
+   "target": "s.EncryptionProviderConfigFilepath",
+   "defaultExpr": "s.EncryptionProviderConfigFilepath",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 200
+  },
+  {
+   "name": "encryption-provider-config-automatic-reload",
+   "kind": "Bool",
+   "target": "s.EncryptionProviderConfigAutomaticReload",
+   "defaultExpr": "s.EncryptionProviderConfigAutomaticReload",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 203
+  },
+  {
+   "name": "endpoint-reconciler-type",
+   "kind": "String",
+   "target": "s.EndpointReconcilerType",
+   "defaultExpr": "s.EndpointReconcilerType",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 117
+  },
+  {
+   "name": "enforce-node-allocatable",
+   "kind": "StringSlice",
+   "target": "c.EnforceNodeAllocatable",
+   "defaultExpr": "c.EnforceNodeAllocatable",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 505
+  },
+  {
+   "name": "etcd-cafile",
+   "kind": "String",
+   "target": "s.StorageConfig.Transport.TrustedCAFile",
+   "defaultExpr": "s.StorageConfig.Transport.TrustedCAFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 197
+  },
+  {
+   "name": "etcd-certfile",
+   "kind": "String",
+   "target": "s.StorageConfig.Transport.CertFile",
+   "defaultExpr": "s.StorageConfig.Transport.CertFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 194
+  },
+  {
+   "name": "etcd-compaction-interval",
+   "kind": "Duration",
+   "target": "s.StorageConfig.CompactionInterval",
+   "defaultExpr": "s.StorageConfig.CompactionInterval",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 210
+  },
+  {
+   "name": "etcd-count-metric-poll-period",
+   "kind": "Duration",
+   "target": "s.StorageConfig.CountMetricPollPeriod",
+   "defaultExpr": "s.StorageConfig.CountMetricPollPeriod",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 213
+  },
+  {
+   "name": "etcd-db-metric-poll-interval",
+   "kind": "Duration",
+   "target": "s.StorageConfig.DBMetricPollInterval",
+   "defaultExpr": "s.StorageConfig.DBMetricPollInterval",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 216
+  },
+  {
+   "name": "etcd-healthcheck-timeout",
+   "kind": "Duration",
+   "target": "s.StorageConfig.HealthcheckTimeout",
+   "defaultExpr": "s.StorageConfig.HealthcheckTimeout",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 219
+  },
+  {
+   "name": "etcd-keyfile",
+   "kind": "String",
+   "target": "s.StorageConfig.Transport.KeyFile",
+   "defaultExpr": "s.StorageConfig.Transport.KeyFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 191
+  },
+  {
+   "name": "etcd-prefix",
+   "kind": "String",
+   "target": "s.StorageConfig.Prefix",
+   "defaultExpr": "s.StorageConfig.Prefix",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 188
+  },
+  {
+   "name": "etcd-readycheck-timeout",
+   "kind": "Duration",
+   "target": "s.StorageConfig.ReadycheckTimeout",
+   "defaultExpr": "s.StorageConfig.ReadycheckTimeout",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 222
+  },
+  {
+   "name": "etcd-servers",
+   "kind": "StringSlice",
+   "target": "s.StorageConfig.Transport.ServerList",
+   "defaultExpr": "s.StorageConfig.Transport.ServerList",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 185
+  },
+  {
+   "name": "etcd-servers-overrides",
+   "kind": "StringSlice",
+   "target": "s.EtcdServersOverrides",
+   "defaultExpr": "s.EtcdServersOverrides",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 140
+  },
+  {
+   "name": "event-burst",
+   "kind": "Int32",
+   "target": "c.EventBurst",
+   "defaultExpr": "c.EventBurst",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 427
+  },
+  {
+   "name": "event-qps",
+   "kind": "Int32",
+   "target": "c.EventRecordQPS",
+   "defaultExpr": "c.EventRecordQPS",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 426
+  },
+  {
+   "name": "eviction-max-pod-grace-period",
+   "kind": "Int32",
+   "target": "c.EvictionMaxPodGracePeriod",
+   "defaultExpr": "c.EvictionMaxPodGracePeriod",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 495
+  },
+  {
+   "name": "eviction-pressure-transition-period",
+   "kind": "Duration",
+   "target": "c.EvictionPressureTransitionPeriod.Duration",
+   "defaultExpr": "c.EvictionPressureTransitionPeriod.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 494
+  },
+  {
+   "name": "exit-on-lock-contention",
+   "kind": "Bool",
+   "target": "f.ExitOnLockContention",
+   "defaultExpr": "f.ExitOnLockContention",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 307
+  },
+  {
+   "name": "experimental-allocatable-ignore-eviction",
+   "kind": "Bool",
+   "target": "f.ExperimentalNodeAllocatableIgnoreEvictionThreshold",
+   "defaultExpr": "f.ExperimentalNodeAllocatableIgnoreEvictionThreshold",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 318
+  },
+  {
+   "name": "experimental-mounter-path",
+   "kind": "String",
+   "target": "f.ExperimentalMounterPath",
+   "defaultExpr": "f.ExperimentalMounterPath",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 316
+  },
+  {
+   "name": "external-hostname",
+   "kind": "String",
+   "target": "s.ExternalHost",
+   "defaultExpr": "s.ExternalHost",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 365
+  },
+  {
+   "name": "fail-cgroupv1",
+   "kind": "Bool",
+   "target": "c.FailCgroupV1",
+   "defaultExpr": "c.FailCgroupV1",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 376
+  },
+  {
+   "name": "fail-swap-on",
+   "kind": "Bool",
+   "target": "c.FailSwapOn",
+   "defaultExpr": "c.FailSwapOn",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 366
+  },
+  {
+   "name": "file-check-frequency",
+   "kind": "Duration",
+   "target": "c.FileCheckFrequency.Duration",
+   "defaultExpr": "c.FileCheckFrequency.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 369
+  },
+  {
+   "name": "goaway-chance",
+   "kind": "Float64",
+   "target": "s.GoawayChance",
+   "defaultExpr": "s.GoawayChance",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 385
+  },
+  {
+   "name": "hairpin-mode",
+   "kind": "String",
+   "target": "c.HairpinMode",
+   "defaultExpr": "c.HairpinMode",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 460
+  },
+  {
+   "name": "healthz-port",
+   "kind": "Int32",
+   "target": "c.HealthzPort",
+   "defaultExpr": "c.HealthzPort",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 431
+  },
+  {
+   "name": "hostname-override",
+   "kind": "String",
+   "target": "f.HostnameOverride",
+   "defaultExpr": "f.HostnameOverride",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 290
+  },
+  {
+   "name": "http-check-frequency",
+   "kind": "Duration",
+   "target": "c.HTTPCheckFrequency.Duration",
+   "defaultExpr": "c.HTTPCheckFrequency.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 370
+  },
+  {
+   "name": "http2-max-streams-per-connection",
+   "kind": "Int",
+   "target": "s.HTTP2MaxStreamsPerConnection",
+   "defaultExpr": "s.HTTP2MaxStreamsPerConnection",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 225
+  },
+  {
+   "name": "image-credential-provider-bin-dir",
+   "kind": "String",
+   "target": "o.ImageCredentialProviderBinDir",
+   "defaultExpr": "o.ImageCredentialProviderBinDir",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 329
+  },
+  {
+   "name": "image-credential-provider-config",
+   "kind": "String",
+   "target": "o.ImageCredentialProviderConfigPath",
+   "defaultExpr": "o.ImageCredentialProviderConfigPath",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 328
+  },
+  {
+   "name": "image-gc-high-threshold",
+   "kind": "Int32",
+   "target": "c.ImageGCHighThresholdPercent",
+   "defaultExpr": "c.ImageGCHighThresholdPercent",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 441
+  },
+  {
+   "name": "image-gc-low-threshold",
+   "kind": "Int32",
+   "target": "c.ImageGCLowThresholdPercent",
+   "defaultExpr": "c.ImageGCLowThresholdPercent",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 442
+  },
+  {
+   "name": "image-service-endpoint",
+   "kind": "String",
+   "target": "c.ImageServiceEndpoint",
+   "defaultExpr": "c.ImageServiceEndpoint",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 380
+  },
+  {
+   "name": "init-only",
+   "kind": "Bool",
+   "target": "o.InitAndExit",
+   "defaultExpr": "o.InitAndExit",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 130
+  },
+  {
+   "name": "iptables-localhost-nodeports",
+   "kind": "Bool",
+   "target": "o.config.IPTables.LocalhostNodePorts",
+   "defaultExpr": "ptr.Deref(o.config.IPTables.LocalhostNodePorts",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 136
+  },
+  {
+   "name": "iptables-masquerade-bit",
+   "kind": "Int32",
+   "target": "o.config.IPTables.MasqueradeBit",
+   "defaultExpr": "ptr.Deref(o.config.IPTables.MasqueradeBit",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 134
+  },
+  {
+   "name": "iptables-min-sync-period",
+   "kind": "Duration",
+   "target": "o.iptablesMinSyncPeriod",
+   "defaultExpr": "o.config.MinSyncPeriod.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 138
+  },
+  {
+   "name": "iptables-sync-period",
+   "kind": "Duration",
+   "target": "o.iptablesSyncPeriod",
+   "defaultExpr": "o.config.SyncPeriod.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 137
+  },
+  {
+   "name": "ipvs-exclude-cidrs",
+   "kind": "StringSlice",
+   "target": "o.config.IPVS.ExcludeCIDRs",
+   "defaultExpr": "o.config.IPVS.ExcludeCIDRs",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 143
+  },
+  {
+   "name": "ipvs-min-sync-period",
+   "kind": "Duration",
+   "target": "o.ipvsMinSyncPeriod",
+   "defaultExpr": "o.config.MinSyncPeriod.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 141
+  },
+  {
+   "name": "ipvs-scheduler",
+   "kind": "String",
+   "target": "o.config.IPVS.Scheduler",
+   "defaultExpr": "o.config.IPVS.Scheduler",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 142
+  },
+  {
+   "name": "ipvs-strict-arp",
+   "kind": "Bool",
+   "target": "o.config.IPVS.StrictARP",
+   "defaultExpr": "o.config.IPVS.StrictARP",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 144
+  },
+  {
+   "name": "ipvs-sync-period",
+   "kind": "Duration",
+   "target": "o.ipvsSyncPeriod",
+   "defaultExpr": "o.config.SyncPeriod.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 140
+  },
+  {
+   "name": "ipvs-tcp-timeout",
+   "kind": "Duration",
+   "target": "o.config.IPVS.TCPTimeout.Duration",
+   "defaultExpr": "o.config.IPVS.TCPTimeout.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 145
+  },
+  {
+   "name": "ipvs-tcpfin-timeout",
+   "kind": "Duration",
+   "target": "o.config.IPVS.TCPFinTimeout.Duration",
+   "defaultExpr": "o.config.IPVS.TCPFinTimeout.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 146
+  },
+  {
+   "name": "ipvs-udp-timeout",
+   "kind": "Duration",
+   "target": "o.config.IPVS.UDPTimeout.Duration",
+   "defaultExpr": "o.config.IPVS.UDPTimeout.Duration",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 147
+  },
+  {
+   "name": "kernel-memcg-notification",
+   "kind": "Bool",
+   "target": "c.KernelMemcgNotification",
+   "defaultExpr": "c.KernelMemcgNotification",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 480
+  },
+  {
+   "name": "kube-api-burst",
+   "kind": "Int32",
+   "target": "c.KubeAPIBurst",
+   "defaultExpr": "c.KubeAPIBurst",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 488
+  },
+  {
+   "name": "kube-api-content-type",
+   "kind": "String",
+   "target": "c.ContentType",
+   "defaultExpr": "c.ContentType",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 486
+  },
+  {
+   "name": "kube-api-qps",
+   "kind": "Int32",
+   "target": "c.KubeAPIQPS",
+   "defaultExpr": "c.KubeAPIQPS",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 487
+  },
+  {
+   "name": "kube-reserved-cgroup",
+   "kind": "String",
+   "target": "c.KubeReservedCgroup",
+   "defaultExpr": "c.KubeReservedCgroup",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 507
+  },
+  {
+   "name": "kubeconfig",
+   "kind": "String",
+   "target": "f.KubeConfig",
+   "defaultExpr": "f.KubeConfig",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 283
+  },
+  {
+   "name": "kubelet-certificate-authority",
+   "kind": "String",
+   "target": "s.KubeletConfig.TLSClientConfig.CAFile",
+   "defaultExpr": "s.KubeletConfig.TLSClientConfig.CAFile",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 156
+  },
+  {
+   "name": "kubelet-cgroups",
+   "kind": "String",
+   "target": "c.KubeletCgroups",
+   "defaultExpr": "c.KubeletCgroups",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 446
+  },
+  {
+   "name": "kubelet-client-certificate",
+   "kind": "String",
+   "target": "s.KubeletConfig.TLSClientConfig.CertFile",
+   "defaultExpr": "s.KubeletConfig.TLSClientConfig.CertFile",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 150
+  },
+  {
+   "name": "kubelet-client-key",
+   "kind": "String",
+   "target": "s.KubeletConfig.TLSClientConfig.KeyFile",
+   "defaultExpr": "s.KubeletConfig.TLSClientConfig.KeyFile",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 153
+  },
+  {
+   "name": "kubelet-port",
+   "kind": "Uint",
+   "target": "s.KubeletConfig.Port",
+   "defaultExpr": "s.KubeletConfig.Port",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 139
+  },
+  {
+   "name": "kubelet-preferred-address-types",
+   "kind": "StringSlice",
+   "target": "s.KubeletConfig.PreferredAddressTypes",
+   "defaultExpr": "s.KubeletConfig.PreferredAddressTypes",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 136
+  },
+  {
+   "name": "kubelet-read-only-port",
+   "kind": "Uint",
+   "target": "s.KubeletConfig.ReadOnlyPort",
+   "defaultExpr": "s.KubeletConfig.ReadOnlyPort",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 143
+  },
+  {
+   "name": "kubelet-timeout",
+   "kind": "Duration",
+   "target": "s.KubeletConfig.HTTPTimeout",
+   "defaultExpr": "s.KubeletConfig.HTTPTimeout",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 147
+  },
+  {
+   "name": "kubernetes-service-node-port",
+   "kind": "Int",
+   "target": "s.KubernetesServiceNodePort",
+   "defaultExpr": "s.KubernetesServiceNodePort",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 122
+  },
+  {
+   "name": "lease-reuse-duration-seconds",
+   "kind": "Int64",
+   "target": "s.StorageConfig.LeaseManagerConfig.ReuseDurationSeconds",
+   "defaultExpr": "s.StorageConfig.LeaseManagerConfig.ReuseDurationSeconds",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 225
+  },
+  {
+   "name": "livez-grace-period",
+   "kind": "Duration",
+   "target": "s.LivezGracePeriod",
+   "defaultExpr": "s.LivezGracePeriod",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 391
+  },
+  {
+   "name": "local-storage-capacity-isolation",
+   "kind": "Bool",
+   "target": "c.LocalStorageCapacityIsolation",
+   "defaultExpr": "c.LocalStorageCapacityIsolation",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 481
+  },
+  {
+   "name": "lock-file",
+   "kind": "String",
+   "target": "f.LockFilePath",
+   "defaultExpr": "f.LockFilePath",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 306
+  },
+  {
+   "name": "make-iptables-util-chains",
+   "kind": "Bool",
+   "target": "c.MakeIPTablesUtilChains",
+   "defaultExpr": "c.MakeIPTablesUtilChains",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 474
+  },
+  {
+   "name": "manifest-url",
+   "kind": "String",
+   "target": "c.StaticPodURL",
+   "defaultExpr": "c.StaticPodURL",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 371
+  },
+  {
+   "name": "masquerade-all",
+   "kind": "Bool",
+   "target": "o.config.Linux.MasqueradeAll",
+   "defaultExpr": "o.config.Linux.MasqueradeAll",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 135
+  },
+  {
+   "name": "master",
+   "kind": "String",
+   "target": "o.Master",
+   "defaultExpr": "o.Master",
+   "file": "cmd/kube-scheduler/app/options/options.go",
+   "line": 211
+  },
+  {
+   "name": "max-mutating-requests-inflight",
+   "kind": "Int",
+   "target": "s.MaxMutatingRequestsInFlight",
+   "defaultExpr": "s.MaxMutatingRequestsInFlight",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 374
+  },
+  {
+   "name": "max-open-files",
+   "kind": "Int64",
+   "target": "c.MaxOpenFiles",
+   "defaultExpr": "c.MaxOpenFiles",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 484
+  },
+  {
+   "name": "max-pods",
+   "kind": "Int32",
+   "target": "c.MaxPods",
+   "defaultExpr": "c.MaxPods",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 461
+  },
+  {
+   "name": "max-requests-inflight",
+   "kind": "Int",
+   "target": "s.MaxRequestsInFlight",
+   "defaultExpr": "s.MaxRequestsInFlight",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 368
+  },
+  {
+   "name": "maximum-dead-containers",
+   "kind": "Int32",
+   "target": "f.MaxContainerCount",
+   "defaultExpr": "f.MaxContainerCount",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 314
+  },
+  {
+   "name": "maximum-dead-containers-per-container",
+   "kind": "Int32",
+   "target": "f.MaxPerPodContainerCount",
+   "defaultExpr": "f.MaxPerPodContainerCount",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 312
+  },
+  {
+   "name": "memory-manager-policy",
+   "kind": "String",
+   "target": "c.MemoryManagerPolicy",
+   "defaultExpr": "c.MemoryManagerPolicy",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 511
+  },
+  {
+   "name": "metrics-port",
+   "kind": "Int32",
+   "target": "o.metricsPort",
+   "defaultExpr": "o.metricsPort",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 176
+  },
+  {
+   "name": "min-request-timeout",
+   "kind": "Int",
+   "target": "s.MinRequestTimeout",
+   "defaultExpr": "s.MinRequestTimeout",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 396
+  },
+  {
+   "name": "minimum-container-ttl-duration",
+   "kind": "Duration",
+   "target": "f.MinimumGCAge.Duration",
+   "defaultExpr": "f.MinimumGCAge.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 310
+  },
+  {
+   "name": "minimum-image-ttl-duration",
+   "kind": "Duration",
+   "target": "c.ImageMinimumGCAge.Duration",
+   "defaultExpr": "c.ImageMinimumGCAge.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 440
+  },
+  {
+   "name": "node-ip",
+   "kind": "String",
+   "target": "f.NodeIP",
+   "defaultExpr": "f.NodeIP",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 292
+  },
+  {
+   "name": "node-labels",
+   "kind": "Var",
+   "target": "bindableNodeLabels",
+   "defaultExpr": "（自定义类型，默认值见实现）",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 303
+  },
+  {
+   "name": "node-status-max-images",
+   "kind": "Int32",
+   "target": "c.NodeStatusMaxImages",
+   "defaultExpr": "c.NodeStatusMaxImages",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 479
+  },
+  {
+   "name": "node-status-update-frequency",
+   "kind": "Duration",
+   "target": "c.NodeStatusUpdateFrequency.Duration",
+   "defaultExpr": "c.NodeStatusUpdateFrequency.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 439
+  },
+  {
+   "name": "nodeport-addresses",
+   "kind": "StringSlice",
+   "target": "o.config.NodePortAddresses",
+   "defaultExpr": "o.config.NodePortAddresses",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 155
+  },
+  {
+   "name": "oom-score-adj",
+   "kind": "Int32",
+   "target": "c.OOMScoreAdj",
+   "defaultExpr": "c.OOMScoreAdj",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 433
+  },
+  {
+   "name": "permit-address-sharing",
+   "kind": "Bool",
+   "target": "s.PermitAddressSharing",
+   "defaultExpr": "s.PermitAddressSharing",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 234
+  },
+  {
+   "name": "permit-port-sharing",
+   "kind": "Bool",
+   "target": "s.PermitPortSharing",
+   "defaultExpr": "s.PermitPortSharing",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 230
+  },
+  {
+   "name": "pod-bridge-interface",
+   "kind": "String",
+   "target": "o.config.DetectLocal.BridgeInterface",
+   "defaultExpr": "o.config.DetectLocal.BridgeInterface",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 150
+  },
+  {
+   "name": "pod-cidr",
+   "kind": "String",
+   "target": "c.PodCIDR",
+   "defaultExpr": "c.PodCIDR",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 463
+  },
+  {
+   "name": "pod-interface-name-prefix",
+   "kind": "String",
+   "target": "o.config.DetectLocal.InterfaceNamePrefix",
+   "defaultExpr": "o.config.DetectLocal.InterfaceNamePrefix",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 151
+  },
+  {
+   "name": "pod-manifest-path",
+   "kind": "String",
+   "target": "c.StaticPodPath",
+   "defaultExpr": "c.StaticPodPath",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 367
+  },
+  {
+   "name": "pod-max-pids",
+   "kind": "Int64",
+   "target": "c.PodPidsLimit",
+   "defaultExpr": "c.PodPidsLimit",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 464
+  },
+  {
+   "name": "pods-per-core",
+   "kind": "Int32",
+   "target": "c.PodsPerCore",
+   "defaultExpr": "c.PodsPerCore",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 497
+  },
+  {
+   "name": "port",
+   "kind": "Int32",
+   "target": "c.Port",
+   "defaultExpr": "c.Port",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 374
+  },
+  {
+   "name": "profiling",
+   "kind": "Bool",
+   "target": "o.EnableProfiling",
+   "defaultExpr": "o.EnableProfiling",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/feature.go",
+   "line": 54
+  },
+  {
+   "name": "protect-kernel-defaults",
+   "kind": "Bool",
+   "target": "c.ProtectKernelDefaults",
+   "defaultExpr": "c.ProtectKernelDefaults",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 498
+  },
+  {
+   "name": "provider-id",
+   "kind": "String",
+   "target": "c.ProviderID",
+   "defaultExpr": "c.ProviderID",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 449
+  },
+  {
+   "name": "proxy-mode",
+   "kind": "Var",
+   "target": "o.config.Mode",
+   "defaultExpr": "（自定义类型，默认值见实现）",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 131
+  },
+  {
+   "name": "read-only-port",
+   "kind": "Int32",
+   "target": "c.ReadOnlyPort",
+   "defaultExpr": "c.ReadOnlyPort",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 375
+  },
+  {
+   "name": "register-node",
+   "kind": "Bool",
+   "target": "c.RegisterNode",
+   "defaultExpr": "c.RegisterNode",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 514
+  },
+  {
+   "name": "registry-burst",
+   "kind": "Int32",
+   "target": "c.RegistryBurst",
+   "defaultExpr": "c.RegistryBurst",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 425
+  },
+  {
+   "name": "registry-qps",
+   "kind": "Int32",
+   "target": "c.RegistryPullQPS",
+   "defaultExpr": "c.RegistryPullQPS",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 424
+  },
+  {
+   "name": "request-timeout",
+   "kind": "Duration",
+   "target": "s.RequestTimeout",
+   "defaultExpr": "s.RequestTimeout",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 380
+  },
+  {
+   "name": "requestheader-allowed-names",
+   "kind": "StringSlice",
+   "target": "s.AllowedNames",
+   "defaultExpr": "s.AllowedNames",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 151
+  },
+  {
+   "name": "requestheader-client-ca-file",
+   "kind": "String",
+   "target": "s.ClientCAFile",
+   "defaultExpr": "s.ClientCAFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 146
+  },
+  {
+   "name": "requestheader-extra-headers-prefix",
+   "kind": "StringSlice",
+   "target": "s.ExtraHeaderPrefixes",
+   "defaultExpr": "s.ExtraHeaderPrefixes",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 143
+  },
+  {
+   "name": "requestheader-group-headers",
+   "kind": "StringSlice",
+   "target": "s.GroupHeaders",
+   "defaultExpr": "s.GroupHeaders",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 140
+  },
+  {
+   "name": "requestheader-uid-headers",
+   "kind": "StringSlice",
+   "target": "s.UIDHeaders",
+   "defaultExpr": "s.UIDHeaders",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 137
+  },
+  {
+   "name": "requestheader-username-headers",
+   "kind": "StringSlice",
+   "target": "s.UsernameHeaders",
+   "defaultExpr": "s.UsernameHeaders",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/authentication.go",
+   "line": 134
+  },
+  {
+   "name": "reserved-cpus",
+   "kind": "String",
+   "target": "c.ReservedSystemCPUs",
+   "defaultExpr": "c.ReservedSystemCPUs",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 499
+  },
+  {
+   "name": "resolv-conf",
+   "kind": "String",
+   "target": "c.ResolverConfig",
+   "defaultExpr": "c.ResolverConfig",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 466
+  },
+  {
+   "name": "root-dir",
+   "kind": "String",
+   "target": "f.RootDirectory",
+   "defaultExpr": "f.RootDirectory",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 299
+  },
+  {
+   "name": "rotate-certificates",
+   "kind": "Bool",
+   "target": "c.RotateCertificates",
+   "defaultExpr": "c.RotateCertificates",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 422
+  },
+  {
+   "name": "rotate-server-certificates",
+   "kind": "Bool",
+   "target": "c.ServerTLSBootstrap",
+   "defaultExpr": "c.ServerTLSBootstrap",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 409
+  },
+  {
+   "name": "runonce",
+   "kind": "Bool",
+   "target": "c.RunOnce",
+   "defaultExpr": "c.RunOnce",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 468
+  },
+  {
+   "name": "runtime-cgroups",
+   "kind": "String",
+   "target": "o.RuntimeCgroups",
+   "defaultExpr": "o.RuntimeCgroups",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 325
+  },
+  {
+   "name": "runtime-config-emulation-forward-compatible",
+   "kind": "Bool",
+   "target": "s.RuntimeConfigEmulationForwardCompatible",
+   "defaultExpr": "s.RuntimeConfigEmulationForwardCompatible",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 423
+  },
+  {
+   "name": "runtime-request-timeout",
+   "kind": "Duration",
+   "target": "c.RuntimeRequestTimeout.Duration",
+   "defaultExpr": "c.RuntimeRequestTimeout.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 459
+  },
+  {
+   "name": "seccomp-default",
+   "kind": "Bool",
+   "target": "f.SeccompDefault",
+   "defaultExpr": "f.SeccompDefault",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 300
+  },
+  {
+   "name": "secure-port",
+   "kind": "Int",
+   "target": "s.BindPort",
+   "defaultExpr": "s.BindPort",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 174
+  },
+  {
+   "name": "serialize-image-pulls",
+   "kind": "Bool",
+   "target": "c.SerializeImagePulls",
+   "defaultExpr": "c.SerializeImagePulls",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 489
+  },
+  {
+   "name": "service-cluster-ip-range",
+   "kind": "String",
+   "target": "s.ServiceClusterIPRanges",
+   "defaultExpr": "s.ServiceClusterIPRanges",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 127
+  },
+  {
+   "name": "service-node-port-range",
+   "kind": "Var",
+   "target": "s.ServiceNodePortRange",
+   "defaultExpr": "（自定义类型，默认值见实现）",
+   "file": "cmd/kube-apiserver/app/options/options.go",
+   "line": 131
+  },
+  {
+   "name": "show-hidden-metrics-for-version",
+   "kind": "String",
+   "target": "o.config.ShowHiddenMetricsForVersion",
+   "defaultExpr": "o.config.ShowHiddenMetricsForVersion",
+   "file": "cmd/kube-proxy/app/options.go",
+   "line": 123
+  },
+  {
+   "name": "shutdown-delay-duration",
+   "kind": "Duration",
+   "target": "s.ShutdownDelayDuration",
+   "defaultExpr": "s.ShutdownDelayDuration",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 405
+  },
+  {
+   "name": "shutdown-send-retry-after",
+   "kind": "Bool",
+   "target": "s.ShutdownSendRetryAfter",
+   "defaultExpr": "s.ShutdownSendRetryAfter",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 410
+  },
+  {
+   "name": "shutdown-watch-termination-grace-period",
+   "kind": "Duration",
+   "target": "s.ShutdownWatchTerminationGracePeriod",
+   "defaultExpr": "s.ShutdownWatchTerminationGracePeriod",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 415
+  },
+  {
+   "name": "storage-backend",
+   "kind": "String",
+   "target": "s.StorageConfig.Type",
+   "defaultExpr": "s.StorageConfig.Type",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 182
+  },
+  {
+   "name": "storage-compression-config",
+   "kind": "String",
+   "target": "s.StorageCompressionConfigFilepath",
+   "defaultExpr": "s.StorageCompressionConfigFilepath",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 207
+  },
+  {
+   "name": "storage-initialization-timeout",
+   "kind": "Duration",
+   "target": "s.StorageInitializationTimeout",
+   "defaultExpr": "s.StorageInitializationTimeout",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 402
+  },
+  {
+   "name": "storage-media-type",
+   "kind": "String",
+   "target": "s.DefaultStorageMediaType",
+   "defaultExpr": "s.DefaultStorageMediaType",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 146
+  },
+  {
+   "name": "streaming-connection-idle-timeout",
+   "kind": "Duration",
+   "target": "c.StreamingConnectionIdleTimeout.Duration",
+   "defaultExpr": "c.StreamingConnectionIdleTimeout.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 438
+  },
+  {
+   "name": "strict-transport-security-directives",
+   "kind": "StringSlice",
+   "target": "s.HSTSDirectives",
+   "defaultExpr": "s.HSTSDirectives",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/server_run_options.go",
+   "line": 361
+  },
+  {
+   "name": "sync-frequency",
+   "kind": "Duration",
+   "target": "c.SyncFrequency.Duration",
+   "defaultExpr": "c.SyncFrequency.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 368
+  },
+  {
+   "name": "system-cgroups",
+   "kind": "String",
+   "target": "c.SystemCgroups",
+   "defaultExpr": "c.SystemCgroups",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 447
+  },
+  {
+   "name": "system-reserved-cgroup",
+   "kind": "String",
+   "target": "c.SystemReservedCgroup",
+   "defaultExpr": "c.SystemReservedCgroup",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 506
+  },
+  {
+   "name": "tls-cert-file",
+   "kind": "String",
+   "target": "s.ServerCert.CertKey.CertFile",
+   "defaultExpr": "s.ServerCert.CertKey.CertFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 183
+  },
+  {
+   "name": "tls-cipher-suites",
+   "kind": "StringSlice",
+   "target": "s.CipherSuites",
+   "defaultExpr": "s.CipherSuites",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 194
+  },
+  {
+   "name": "tls-min-version",
+   "kind": "String",
+   "target": "s.MinTLSVersion",
+   "defaultExpr": "s.MinTLSVersion",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 210
+  },
+  {
+   "name": "tls-private-key-file",
+   "kind": "String",
+   "target": "s.ServerCert.CertKey.KeyFile",
+   "defaultExpr": "s.ServerCert.CertKey.KeyFile",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/serving.go",
+   "line": 189
+  },
+  {
+   "name": "topology-manager-policy",
+   "kind": "String",
+   "target": "c.TopologyManagerPolicy",
+   "defaultExpr": "c.TopologyManagerPolicy",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 458
+  },
+  {
+   "name": "topology-manager-scope",
+   "kind": "String",
+   "target": "c.TopologyManagerScope",
+   "defaultExpr": "c.TopologyManagerScope",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 500
+  },
+  {
+   "name": "volume-plugin-dir",
+   "kind": "String",
+   "target": "c.VolumePluginDir",
+   "defaultExpr": "c.VolumePluginDir",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 436
+  },
+  {
+   "name": "volume-stats-agg-period",
+   "kind": "Duration",
+   "target": "c.VolumeStatsAggPeriod.Duration",
+   "defaultExpr": "c.VolumeStatsAggPeriod.Duration",
+   "file": "cmd/kubelet/app/options/options.go",
+   "line": 443
+  },
+  {
+   "name": "watch-cache",
+   "kind": "Bool",
+   "target": "s.EnableWatchCache",
+   "defaultExpr": "s.EnableWatchCache",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 157
+  },
+  {
+   "name": "watch-cache-max-events",
+   "kind": "Int",
+   "target": "s.StorageConfig.WatchCacheMaxEvents",
+   "defaultExpr": "s.StorageConfig.WatchCacheMaxEvents",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 177
+  },
+  {
+   "name": "watch-cache-sizes",
+   "kind": "StringSlice",
+   "target": "s.WatchCacheSizes",
+   "defaultExpr": "s.WatchCacheSizes",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/options/etcd.go",
+   "line": 167
+  },
+  {
+   "name": "write-config-to",
+   "kind": "String",
+   "target": "o.WriteConfigTo",
+   "defaultExpr": "o.WriteConfigTo",
+   "file": "cmd/kube-scheduler/app/options/options.go",
+   "line": 210
+  }
+ ],
+ "defaults": [
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 74,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnableServer",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 77,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "SyncFrequency",
+   "value": "metav1.Duration{Duration: 1 * time.Minute}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 80,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "FileCheckFrequency",
+   "value": "metav1.Duration{Duration: 20 * time.Second}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 83,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "HTTPCheckFrequency",
+   "value": "metav1.Duration{Duration: 20 * time.Second}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 86,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "Address",
+   "value": "\"0.0.0.0\""
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 89,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "Port",
+   "value": "ports.KubeletPort"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 110,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "RegistryPullQPS",
+   "value": "ptr.To[int32](5)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 113,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "RegistryBurst",
+   "value": "10"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 116,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EventRecordQPS",
+   "value": "ptr.To[int32](50)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 119,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EventBurst",
+   "value": "100"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 122,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnableDebuggingHandlers",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 125,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "HealthzPort",
+   "value": "ptr.To[int32](10248)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 128,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "HealthzBindAddress",
+   "value": "\"127.0.0.1\""
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 131,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "OOMScoreAdj",
+   "value": "ptr.To(int32(qos.KubeletOOMScoreAdj))"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 134,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "StreamingConnectionIdleTimeout",
+   "value": "metav1.Duration{Duration: 4 * time.Hour}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 141,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "NodeStatusReportFrequency",
+   "value": "metav1.Duration{Duration: 5 * time.Minute}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 143,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "NodeStatusReportFrequency",
+   "value": "obj.NodeStatusUpdateFrequency"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 147,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "NodeStatusUpdateFrequency",
+   "value": "metav1.Duration{Duration: 10 * time.Second}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 150,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "NodeLeaseDurationSeconds",
+   "value": "40"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 153,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ImageMinimumGCAge",
+   "value": "metav1.Duration{Duration: 2 * time.Minute}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 157,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ImageGCHighThresholdPercent",
+   "value": "ptr.To[int32](85)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 160,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ImageGCLowThresholdPercent",
+   "value": "ptr.To[int32](80)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 163,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "VolumeStatsAggPeriod",
+   "value": "metav1.Duration{Duration: time.Minute}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 166,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "CgroupsPerQOS",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 169,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "CgroupDriver",
+   "value": "\"cgroupfs\""
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 172,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "CPUManagerPolicy",
+   "value": "\"none\""
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 176,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "CPUManagerReconcilePeriod",
+   "value": "metav1.Duration{Duration: 10 * time.Second}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 179,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "MemoryManagerPolicy",
+   "value": "kubeletconfigv1beta1.NoneMemoryManagerPolicy"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 182,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "TopologyManagerPolicy",
+   "value": "kubeletconfigv1beta1.NoneTopologyManagerPolicy"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 185,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "TopologyManagerScope",
+   "value": "kubeletconfigv1beta1.ContainerTopologyManagerScope"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 188,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "RuntimeRequestTimeout",
+   "value": "metav1.Duration{Duration: 2 * time.Minute}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 191,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "HairpinMode",
+   "value": "kubeletconfigv1beta1.PromiscuousBridge"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 194,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "MaxPods",
+   "value": "110"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 198,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "PodPidsLimit",
+   "value": "ptr.To[int64](-1)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 202,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ResolverConfig",
+   "value": "ptr.To(kubetypes.ResolvConfDefault)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 205,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "CPUCFSQuota",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 208,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "CPUCFSQuotaPeriod",
+   "value": "&metav1.Duration{Duration: 100 * time.Millisecond}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 211,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "NodeStatusMaxImages",
+   "value": "ptr.To[int32](50)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 214,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "MaxOpenFiles",
+   "value": "1000000"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 217,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ContentType",
+   "value": "\"application/vnd.kubernetes.protobuf\""
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 220,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "KubeAPIQPS",
+   "value": "ptr.To[int32](50)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 223,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "KubeAPIBurst",
+   "value": "100"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 230,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "SerializeImagePulls",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 232,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "SerializeImagePulls",
+   "value": "ptr.To(false)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 236,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EvictionPressureTransitionPeriod",
+   "value": "metav1.Duration{Duration: 5 * time.Minute}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 239,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "MergeDefaultEvictionSettings",
+   "value": "ptr.To(false)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 242,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnableControllerAttachDetach",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 245,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "MakeIPTablesUtilChains",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 248,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "IPTablesMasqueradeBit",
+   "value": "ptr.To[int32](DefaultIPTablesMasqueradeBit)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 251,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "IPTablesDropBit",
+   "value": "ptr.To[int32](DefaultIPTablesDropBit)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 254,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "FailSwapOn",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 257,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ContainerLogMaxSize",
+   "value": "\"10Mi\""
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 260,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ContainerLogMaxFiles",
+   "value": "ptr.To[int32](5)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 263,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ContainerLogMaxWorkers",
+   "value": "ptr.To[int32](1)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 266,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ContainerLogMonitorInterval",
+   "value": "&metav1.Duration{Duration: 10 * time.Second}"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 269,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ConfigMapAndSecretChangeDetectionStrategy",
+   "value": "kubeletconfigv1beta1.WatchChangeDetectionStrategy"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 272,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnforceNodeAllocatable",
+   "value": "DefaultNodeAllocatableEnforcement"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 275,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "VolumePluginDir",
+   "value": "DefaultVolumePluginDir"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 280,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnableSystemLogHandler",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 283,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnableProfilingHandler",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 286,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "EnableDebugFlagsHandler",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 289,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "SeccompDefault",
+   "value": "ptr.To(false)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 292,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "FailCgroupV1",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 295,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "MemoryReservationPolicy",
+   "value": "DefaultMemoryReservationPolicy"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 298,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "RegisterNode",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 301,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "LocalStorageCapacityIsolation",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 304,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ContainerRuntimeEndpoint",
+   "value": "\"unix:"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 307,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "PodLogsDir",
+   "value": "DefaultPodLogsDir"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 317,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ClientCertificateKeyAlgorithm",
+   "value": "ptr.To(kubeletconfigv1beta1.CertificateKeyAlgorithmDefault)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 320,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ServerCertificateKeyAlgorithm",
+   "value": "ptr.To(kubeletconfigv1beta1.CertificateKeyAlgorithmDefault)"
+  },
+  {
+   "file": "pkg/kubelet/apis/config/v1beta1/defaults.go",
+   "line": 325,
+   "func": "SetDefaults_KubeletConfiguration",
+   "field": "ImagePullCredentialsVerificationPolicy",
+   "value": "kubeletconfigv1beta1.NeverVerifyPreloadedImages"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 113,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "Parallelism",
+   "value": "ptr.To[int32](16)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 117,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "Profiles",
+   "value": "append(obj.Profiles, configv1.KubeSchedulerProfile{})"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 132,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "PercentageOfNodesToScore",
+   "value": "ptr.To[int32](config.DefaultPercentageOfNodesToScore)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 136,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "PercentageOfPlacementsToScore",
+   "value": "ptr.To[int32](config.DefaultPercentageOfPlacementsToScore)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 167,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "PodInitialBackoffSeconds",
+   "value": "ptr.To[int64](1)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 171,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "PodMaxBackoffSeconds",
+   "value": "ptr.To[int64](10)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 176,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "EnableProfiling",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 181,
+   "func": "SetDefaults_KubeSchedulerConfiguration",
+   "field": "EnableContentionProfiling",
+   "value": "ptr.To(true)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 187,
+   "func": "SetDefaults_DefaultPreemptionArgs",
+   "field": "MinCandidateNodesPercentage",
+   "value": "ptr.To[int32](10)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 190,
+   "func": "SetDefaults_DefaultPreemptionArgs",
+   "field": "MinCandidateNodesAbsolute",
+   "value": "ptr.To[int32](100)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 196,
+   "func": "SetDefaults_InterPodAffinityArgs",
+   "field": "HardPodAffinityWeight",
+   "value": "ptr.To[int32](1)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 202,
+   "func": "SetDefaults_VolumeBindingArgs",
+   "field": "BindTimeoutSeconds",
+   "value": "ptr.To[int64](600)"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 205,
+   "func": "SetDefaults_VolumeBindingArgs",
+   "field": "Shape",
+   "value": "[]configv1.UtilizationShapePoint{"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 220,
+   "func": "SetDefaults_NodeResourcesBalancedAllocationArgs",
+   "field": "Resources",
+   "value": "defaultResourceSpec"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 233,
+   "func": "SetDefaults_PodTopologySpreadArgs",
+   "field": "DefaultingType",
+   "value": "configv1.SystemDefaulting"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 239,
+   "func": "SetDefaults_NodeResourcesFitArgs",
+   "field": "ScoringStrategy",
+   "value": "&configv1.ScoringStrategy{"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 257,
+   "func": "SetDefaults_DynamicResourcesArgs",
+   "field": "FilterTimeout",
+   "value": "&metav1.Duration{Duration: configv1.DynamicResourcesFilterTimeoutDefault}"
+  },
+  {
+   "file": "pkg/scheduler/apis/config/v1/defaults.go",
+   "line": 263,
+   "func": "SetDefaults_DynamicResourcesArgs",
+   "field": "BindingTimeout",
+   "value": "&metav1.Duration{Duration: configv1.DynamicResourcesBindingTimeoutDefault}"
+  }
+ ],
+ "featureGates": [
+  {
+   "name": "AllowDNSOnlyNodeCSR",
+   "file": "pkg/features/kube_features.go",
+   "line": 1350,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "AllowInsecureKubeletCertificateSigningRequests",
+   "file": "pkg/features/kube_features.go",
+   "line": 1355,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "AllowServiceExternalIPs",
+   "file": "pkg/features/kube_features.go",
+   "line": 1360,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "AtomicWriteVolumeUserFields",
+   "file": "pkg/features/kube_features.go",
+   "line": 1364,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "AuthorizePodWebsocketUpgradeCreatePermission",
+   "file": "pkg/features/kube_features.go",
+   "line": 1369,
+   "since": "1.35",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "CPUCFSQuotaPeriod",
+   "file": "pkg/features/kube_features.go",
+   "line": 1374,
+   "since": "1.12",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CPUManagerPolicyAlphaOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 1380,
+   "since": "1.23",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CPUManagerPolicyBetaOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 1384,
+   "since": "1.23",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "CPUManagerPolicyOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 1388,
+   "since": "1.22",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CRIListStreaming",
+   "file": "pkg/features/kube_features.go",
+   "line": 1394,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CSIControllerGetNodeInfo",
+   "file": "pkg/features/kube_features.go",
+   "line": 1399,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CSIGlobalMountReconstruction",
+   "file": "pkg/features/kube_features.go",
+   "line": 1403,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CSIServiceAccountTokenSecrets",
+   "file": "pkg/features/kube_features.go",
+   "line": 1407,
+   "since": "1.35",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "CSIVolumeHealth",
+   "file": "pkg/features/kube_features.go",
+   "line": 1412,
+   "since": "1.21",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CertificateSigningRequestMLDSA",
+   "file": "pkg/features/kube_features.go",
+   "line": 1416,
+   "since": "1.38",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "CgroupNamespacesSupport",
+   "file": "pkg/features/kube_features.go",
+   "line": 1421,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CgroupOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 1425,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ChangeContainerStatusOnKubeletRestart",
+   "file": "pkg/features/kube_features.go",
+   "line": 1429,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "ClearingNominatedNodeNameAfterBinding",
+   "file": "pkg/features/kube_features.go",
+   "line": 1434,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ClusterTrustBundle",
+   "file": "pkg/features/kube_features.go",
+   "line": 1439,
+   "since": "1.27",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ClusterTrustBundleProjection",
+   "file": "pkg/features/kube_features.go",
+   "line": 1445,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CompositePodGroup",
+   "file": "pkg/features/kube_features.go",
+   "line": 1451,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ContainerCheckpoint",
+   "file": "pkg/features/kube_features.go",
+   "line": 1456,
+   "since": "1.25",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ContainerRestartRules",
+   "file": "pkg/features/kube_features.go",
+   "line": 1461,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ContainerScopedProbes",
+   "file": "pkg/features/kube_features.go",
+   "line": 1466,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ContainerStopSignals",
+   "file": "pkg/features/kube_features.go",
+   "line": 1470,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CrossNamespaceVolumeDataSource",
+   "file": "pkg/features/kube_features.go",
+   "line": 1475,
+   "since": "1.26",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAAdminAccess",
+   "file": "pkg/features/kube_features.go",
+   "line": 1479,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAConsumableCapacity",
+   "file": "pkg/features/kube_features.go",
+   "line": 1485,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRADerivedAttributes",
+   "file": "pkg/features/kube_features.go",
+   "line": 1491,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRADeviceBindingConditions",
+   "file": "pkg/features/kube_features.go",
+   "line": 1495,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRADeviceCompatibilityGroups",
+   "file": "pkg/features/kube_features.go",
+   "line": 1501,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRADeviceTaintRules",
+   "file": "pkg/features/kube_features.go",
+   "line": 1505,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRADeviceTaints",
+   "file": "pkg/features/kube_features.go",
+   "line": 1512,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAExtendedResource",
+   "file": "pkg/features/kube_features.go",
+   "line": 1519,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAExtendedResourceCapacity",
+   "file": "pkg/features/kube_features.go",
+   "line": 1525,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAFractionalCapacityRange",
+   "file": "pkg/features/kube_features.go",
+   "line": 1529,
+   "since": "1.37",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "DRAListTypeAttributes",
+   "file": "pkg/features/kube_features.go",
+   "line": 1535,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRANodeAllocatableResources",
+   "file": "pkg/features/kube_features.go",
+   "line": 1540,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAOptionalNodeOperations",
+   "file": "pkg/features/kube_features.go",
+   "line": 1546,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAPartitionableDevices",
+   "file": "pkg/features/kube_features.go",
+   "line": 1551,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAPartitionableDevicesType",
+   "file": "pkg/features/kube_features.go",
+   "line": 1557,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAPreemption",
+   "file": "pkg/features/kube_features.go",
+   "line": 1561,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAPrioritizedList",
+   "file": "pkg/features/kube_features.go",
+   "line": 1565,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAResourceClaimDeviceStatus",
+   "file": "pkg/features/kube_features.go",
+   "line": 1573,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAResourceClaimGranularStatusAuthorization",
+   "file": "pkg/features/kube_features.go",
+   "line": 1579,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "DRAResourcePoolStatus",
+   "file": "pkg/features/kube_features.go",
+   "line": 1583,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRASchedulerFilterTimeout",
+   "file": "pkg/features/kube_features.go",
+   "line": 1587,
+   "since": "1.34",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "DRASharedConsumableCapacity",
+   "file": "pkg/features/kube_features.go",
+   "line": 1591,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DRAWorkloadResourceClaims",
+   "file": "pkg/features/kube_features.go",
+   "line": 1595,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DefaultPodSysctls",
+   "file": "pkg/features/kube_features.go",
+   "line": 1600,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DeploymentReplicaSetTerminatingReplicas",
+   "file": "pkg/features/kube_features.go",
+   "line": 1605,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DisableCPUQuotaWithExclusiveCPUs",
+   "file": "pkg/features/kube_features.go",
+   "line": 1610,
+   "since": "1.33",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "DisableNodeKubeProxyVersion",
+   "file": "pkg/features/kube_features.go",
+   "line": 1616,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DynamicContainers",
+   "file": "pkg/features/kube_features.go",
+   "line": 1623,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DynamicNodeLocalEphemeralVolumes",
+   "file": "pkg/features/kube_features.go",
+   "line": 1627,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "EmptyDirVolumeMode",
+   "file": "pkg/features/kube_features.go",
+   "line": 1631,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "EnvFiles",
+   "file": "pkg/features/kube_features.go",
+   "line": 1636,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "EventedPLEG",
+   "file": "pkg/features/kube_features.go",
+   "line": 1640,
+   "since": "1.26",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "EvictionRequestAPI",
+   "file": "pkg/features/kube_features.go",
+   "line": 1644,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ExtendWebSocketsToKubelet",
+   "file": "pkg/features/kube_features.go",
+   "line": 1648,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ExternalServiceAccountTokenSigner",
+   "file": "pkg/features/kube_features.go",
+   "line": 1653,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "GRPCContainerProbeTLS",
+   "file": "pkg/features/kube_features.go",
+   "line": 1659,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "GenericWorkload",
+   "file": "pkg/features/kube_features.go",
+   "line": 1664,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "GitRepoVolumeDriver",
+   "file": "pkg/features/kube_features.go",
+   "line": 1669,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "GracefulNodeShutdown",
+   "file": "pkg/features/kube_features.go",
+   "line": 1675,
+   "since": "1.20",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "GracefulNodeShutdownBasedOnPodPriority",
+   "file": "pkg/features/kube_features.go",
+   "line": 1680,
+   "since": "1.23",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "H2CContainerProbe",
+   "file": "pkg/features/kube_features.go",
+   "line": 1685,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "HPAConfigurableTolerance",
+   "file": "pkg/features/kube_features.go",
+   "line": 1690,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "HPAGeneration",
+   "file": "pkg/features/kube_features.go",
+   "line": 1696,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "HPAOptimizedSelectorStore",
+   "file": "pkg/features/kube_features.go",
+   "line": 1701,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "HPAScaleToZero",
+   "file": "pkg/features/kube_features.go",
+   "line": 1705,
+   "since": "1.16",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "HostnameOverride",
+   "file": "pkg/features/kube_features.go",
+   "line": 1710,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "HugepageAwareEviction",
+   "file": "pkg/features/kube_features.go",
+   "line": 1716,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ImageMaximumGCAge",
+   "file": "pkg/features/kube_features.go",
+   "line": 1720,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ImageVolume",
+   "file": "pkg/features/kube_features.go",
+   "line": 1726,
+   "since": "1.31",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ImageVolumeWithDigest",
+   "file": "pkg/features/kube_features.go",
+   "line": 1733,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InPlaceNodeResourceResize",
+   "file": "pkg/features/kube_features.go",
+   "line": 1737,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InPlacePodLevelResourcesVerticalScaling",
+   "file": "pkg/features/kube_features.go",
+   "line": 1741,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InPlacePodVerticalScalingExclusiveCPUs",
+   "file": "pkg/features/kube_features.go",
+   "line": 1747,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InPlacePodVerticalScalingExclusiveMemory",
+   "file": "pkg/features/kube_features.go",
+   "line": 1751,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InPlacePodVerticalScalingInitContainers",
+   "file": "pkg/features/kube_features.go",
+   "line": 1755,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "InPlacePodVerticalScalingMemoryBackedVolumes",
+   "file": "pkg/features/kube_features.go",
+   "line": 1760,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InPlacePodVerticalScalingSchedulerPreemption",
+   "file": "pkg/features/kube_features.go",
+   "line": 1765,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "InterPodAffinityHostnameFastPath",
+   "file": "pkg/features/kube_features.go",
+   "line": 1770,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeAPIServerWorkloadsTrust",
+   "file": "pkg/features/kube_features.go",
+   "line": 1774,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeProxyIPVS",
+   "file": "pkg/features/kube_features.go",
+   "line": 1778,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "KubeProxyNFTablesLocalhostNodePorts",
+   "file": "pkg/features/kube_features.go",
+   "line": 1783,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeServingCertificatesSigner",
+   "file": "pkg/features/kube_features.go",
+   "line": 1788,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletAllocatedPodsEndpoint",
+   "file": "pkg/features/kube_features.go",
+   "line": 1792,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletCgroupDriverFromCRI",
+   "file": "pkg/features/kube_features.go",
+   "line": 1796,
+   "since": "1.28",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletCrashLoopBackOffMax",
+   "file": "pkg/features/kube_features.go",
+   "line": 1802,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletEnsureSecretPulledImages",
+   "file": "pkg/features/kube_features.go",
+   "line": 1807,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletFineGrainedAuthz",
+   "file": "pkg/features/kube_features.go",
+   "line": 1812,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletInUserNamespace",
+   "file": "pkg/features/kube_features.go",
+   "line": 1818,
+   "since": "1.22",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletPSI",
+   "file": "pkg/features/kube_features.go",
+   "line": 1823,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletPodResourcesDynamicResources",
+   "file": "pkg/features/kube_features.go",
+   "line": 1829,
+   "since": "1.27",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletPodResourcesGet",
+   "file": "pkg/features/kube_features.go",
+   "line": 1835,
+   "since": "1.27",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletPodResourcesListUseActivePods",
+   "file": "pkg/features/kube_features.go",
+   "line": 1841,
+   "since": "1.0",
+   "default": false,
+   "stage": "GA"
+  },
+  {
+   "name": "KubeletRegistrationGetOnExistsOnly",
+   "file": "pkg/features/kube_features.go",
+   "line": 1846,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "KubeletSeparateDiskGC",
+   "file": "pkg/features/kube_features.go",
+   "line": 1851,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "KubeletServiceAccountTokenForCredentialProviders",
+   "file": "pkg/features/kube_features.go",
+   "line": 1856,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "LocalStorageCapacityIsolationFSQuotaMonitoring",
+   "file": "pkg/features/kube_features.go",
+   "line": 1861,
+   "since": "1.15",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MatchLabelKeysInPodTopologySpread",
+   "file": "pkg/features/kube_features.go",
+   "line": 1866,
+   "since": "1.25",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MatchLabelKeysInPodTopologySpreadSelectorMerge",
+   "file": "pkg/features/kube_features.go",
+   "line": 1871,
+   "since": "1.34",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "MaxUnavailableStatefulSet",
+   "file": "pkg/features/kube_features.go",
+   "line": 1875,
+   "since": "1.24",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MemoryQoS",
+   "file": "pkg/features/kube_features.go",
+   "line": 1881,
+   "since": "1.22",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MutableCSINodeAllocatableCount",
+   "file": "pkg/features/kube_features.go",
+   "line": 1886,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MutablePVNodeAffinity",
+   "file": "pkg/features/kube_features.go",
+   "line": 1893,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MutablePodResourcesForSuspendedJobs",
+   "file": "pkg/features/kube_features.go",
+   "line": 1897,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MutableSchedulingDirectivesForSuspendedJobs",
+   "file": "pkg/features/kube_features.go",
+   "line": 1902,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NFTablesNetlink",
+   "file": "pkg/features/kube_features.go",
+   "line": 1907,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "NetworkIsolatedPods",
+   "file": "pkg/features/kube_features.go",
+   "line": 1911,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NodeControllerLeaseCircuitBreaker",
+   "file": "pkg/features/kube_features.go",
+   "line": 1915,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "NodeDeclaredFeatures",
+   "file": "pkg/features/kube_features.go",
+   "line": 1919,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NodeInclusionPolicyInPodTopologySpread",
+   "file": "pkg/features/kube_features.go",
+   "line": 1925,
+   "since": "1.25",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NodeLifecycleConditions",
+   "file": "pkg/features/kube_features.go",
+   "line": 1931,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NodeLogQuery",
+   "file": "pkg/features/kube_features.go",
+   "line": 1935,
+   "since": "1.27",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NodeMemoryReservationPolicy",
+   "file": "pkg/features/kube_features.go",
+   "line": 1941,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "NominatedNodeNameForExpectation",
+   "file": "pkg/features/kube_features.go",
+   "line": 1945,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "OpportunisticBatching",
+   "file": "pkg/features/kube_features.go",
+   "line": 1950,
+   "since": "1.35",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "PLEGOnDemandRelist",
+   "file": "pkg/features/kube_features.go",
+   "line": 1954,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "PerPodPIDLimit",
+   "file": "pkg/features/kube_features.go",
+   "line": 1959,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PersistentVolumeClaimUnusedSinceTime",
+   "file": "pkg/features/kube_features.go",
+   "line": 1963,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodAndContainerStatsFromCRI",
+   "file": "pkg/features/kube_features.go",
+   "line": 1968,
+   "since": "1.23",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodCertificateMLDSA",
+   "file": "pkg/features/kube_features.go",
+   "line": 1973,
+   "since": "1.38",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "PodCertificateRequest",
+   "file": "pkg/features/kube_features.go",
+   "line": 1978,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodDeletionCost",
+   "file": "pkg/features/kube_features.go",
+   "line": 1985,
+   "since": "1.21",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodFailurePolicyName",
+   "file": "pkg/features/kube_features.go",
+   "line": 1990,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodLevelResourceManagers",
+   "file": "pkg/features/kube_features.go",
+   "line": 1994,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodLevelResources",
+   "file": "pkg/features/kube_features.go",
+   "line": 1999,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodLevelResourcesFixDefaulting",
+   "file": "pkg/features/kube_features.go",
+   "line": 2005,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "PodLevelResourcesFixInitContainerLimits",
+   "file": "pkg/features/kube_features.go",
+   "line": 2010,
+   "since": "1.38",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "PodLevelResourcesFixKubeletQOSClass",
+   "file": "pkg/features/kube_features.go",
+   "line": 2014,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "PodLogsQuerySplitStreams",
+   "file": "pkg/features/kube_features.go",
+   "line": 2019,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodObservedGenerationTracking",
+   "file": "pkg/features/kube_features.go",
+   "line": 2023,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodReadyToStartContainersCondition",
+   "file": "pkg/features/kube_features.go",
+   "line": 2029,
+   "since": "1.28",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodTopologyLabelsAdmission",
+   "file": "pkg/features/kube_features.go",
+   "line": 2035,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PodsAPI",
+   "file": "pkg/features/kube_features.go",
+   "line": 2040,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "PortForwardWebsockets",
+   "file": "pkg/features/kube_features.go",
+   "line": 2045,
+   "since": "1.30",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ProcMountType",
+   "file": "pkg/features/kube_features.go",
+   "line": 2051,
+   "since": "1.12",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "QOSReserved",
+   "file": "pkg/features/kube_features.go",
+   "line": 2058,
+   "since": "1.11",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ReduceDefaultCrashLoopBackOffDecay",
+   "file": "pkg/features/kube_features.go",
+   "line": 2062,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "RelaxedServiceNameValidation",
+   "file": "pkg/features/kube_features.go",
+   "line": 2066,
+   "since": "1.34",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ReloadKubeletClientCAFile",
+   "file": "pkg/features/kube_features.go",
+   "line": 2072,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ReloadKubeletServerCertificateFile",
+   "file": "pkg/features/kube_features.go",
+   "line": 2076,
+   "since": "1.31",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ResourceHealthStatus",
+   "file": "pkg/features/kube_features.go",
+   "line": 2080,
+   "since": "1.31",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ResourceHealthStatusMessage",
+   "file": "pkg/features/kube_features.go",
+   "line": 2085,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "RestartAllContainersOnContainerExits",
+   "file": "pkg/features/kube_features.go",
+   "line": 2089,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "RotateKubeletServerCertificate",
+   "file": "pkg/features/kube_features.go",
+   "line": 2094,
+   "since": "1.7",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "RuntimeClassInImageCriAPI",
+   "file": "pkg/features/kube_features.go",
+   "line": 2099,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SELinuxChangePolicy",
+   "file": "pkg/features/kube_features.go",
+   "line": 2103,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SELinuxMount",
+   "file": "pkg/features/kube_features.go",
+   "line": 2109,
+   "since": "1.30",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SELinuxMountReadWriteOncePod",
+   "file": "pkg/features/kube_features.go",
+   "line": 2115,
+   "since": "1.25",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SchedulerAsyncAPICalls",
+   "file": "pkg/features/kube_features.go",
+   "line": 2122,
+   "since": "1.34",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "SchedulerAsyncPreemption",
+   "file": "pkg/features/kube_features.go",
+   "line": 2126,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SchedulerPopFromBackoffQ",
+   "file": "pkg/features/kube_features.go",
+   "line": 2131,
+   "since": "1.33",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "SchedulerPreQueueingHints",
+   "file": "pkg/features/kube_features.go",
+   "line": 2134,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SecurityProfileOCI",
+   "file": "pkg/features/kube_features.go",
+   "line": 2139,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ServiceAccountNodeAudienceRestriction",
+   "file": "pkg/features/kube_features.go",
+   "line": 2143,
+   "since": "1.32",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "ServiceAccountTokenMLDSA",
+   "file": "pkg/features/kube_features.go",
+   "line": 2148,
+   "since": "1.38",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "ServiceCIDRStatusFieldWiping",
+   "file": "pkg/features/kube_features.go",
+   "line": 2153,
+   "since": "1.0",
+   "default": false,
+   "stage": "GA"
+  },
+  {
+   "name": "StaleControllerConsistencyDaemonSet",
+   "file": "pkg/features/kube_features.go",
+   "line": 2158,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StaleControllerConsistencyHPA",
+   "file": "pkg/features/kube_features.go",
+   "line": 2162,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StaleControllerConsistencyJob",
+   "file": "pkg/features/kube_features.go",
+   "line": 2166,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StaleControllerConsistencyReplicaSet",
+   "file": "pkg/features/kube_features.go",
+   "line": 2170,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StaleControllerConsistencyStatefulSet",
+   "file": "pkg/features/kube_features.go",
+   "line": 2174,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StatefulSetRecreateStrategy",
+   "file": "pkg/features/kube_features.go",
+   "line": 2178,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "StatefulSetSemanticRevisionComparison",
+   "file": "pkg/features/kube_features.go",
+   "line": 2185,
+   "since": "1.0",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StorageCapacityScoring",
+   "file": "pkg/features/kube_features.go",
+   "line": 2189,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "StorageNamespaceIndex",
+   "file": "pkg/features/kube_features.go",
+   "line": 2194,
+   "since": "1.30",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StorageVersionMigrator",
+   "file": "pkg/features/kube_features.go",
+   "line": 2199,
+   "since": "1.30",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "StrictIPCIDRValidation",
+   "file": "pkg/features/kube_features.go",
+   "line": 2205,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "TaintTolerationComparisonOperators",
+   "file": "pkg/features/kube_features.go",
+   "line": 2211,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "TopologyAwareWorkloadScheduling",
+   "file": "pkg/features/kube_features.go",
+   "line": 2215,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "TopologyManagerPolicyAlphaOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 2220,
+   "since": "1.26",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "TopologyManagerPolicyBetaOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 2224,
+   "since": "1.26",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "TopologyManagerPolicyOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 2229,
+   "since": "1.26",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "TranslateStreamCloseWebsocketRequests",
+   "file": "pkg/features/kube_features.go",
+   "line": 2235,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "UserNamespacesHostNetworkSupport",
+   "file": "pkg/features/kube_features.go",
+   "line": 2241,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "UserNamespacesSupport",
+   "file": "pkg/features/kube_features.go",
+   "line": 2245,
+   "since": "1.25",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "VolumeAttributesClass",
+   "file": "pkg/features/kube_features.go",
+   "line": 2252,
+   "since": "1.29",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "VolumeBindMountOptions",
+   "file": "pkg/features/kube_features.go",
+   "line": 2259,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "VolumeLimitScaling",
+   "file": "pkg/features/kube_features.go",
+   "line": 2263,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WindowsCPUAndMemoryAffinity",
+   "file": "pkg/features/kube_features.go",
+   "line": 2268,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WindowsGracefulNodeShutdown",
+   "file": "pkg/features/kube_features.go",
+   "line": 2273,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WorkloadControlledSwap",
+   "file": "pkg/features/kube_features.go",
+   "line": 2278,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WorkloadWithDeployment",
+   "file": "pkg/features/kube_features.go",
+   "line": 2282,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WorkloadWithJob",
+   "file": "pkg/features/kube_features.go",
+   "line": 2286,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "APIResponseCompression",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 377,
+   "since": "1.8",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "APIServerIdentity",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 382,
+   "since": "1.20",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "APIServerWebhookAuthenticationToken",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 387,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "APIServingWithRoutine",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 391,
+   "since": "1.30",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "AllocatorPoolBufferCap",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 395,
+   "since": "1.38",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "AllowParsingUserUIDFromCertAuth",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 399,
+   "since": "1.33",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "AllowUnsafeMalformedObjectDeletion",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 403,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CBORServingAndStorage",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 408,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ConcurrentWatchObjectDecode",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 412,
+   "since": "1.31",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "ConditionalAuthorization",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 417,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ConsistentGetFromCache",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 421,
+   "since": "1.38",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ConsistentListFromCacheSkipTimeoutFallback",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 425,
+   "since": "1.37",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ConstrainedImpersonation",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 429,
+   "since": "1.35",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "CoordinatedLeaderElection",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 434,
+   "since": "1.31",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "DeclarativeValidation",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 439,
+   "since": "1.33",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "DeclarativeValidationBeta",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 444,
+   "since": "1.36",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "DeclarativeValidationTakeover",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 448,
+   "since": "1.33",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "DetectCacheInconsistency",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 454,
+   "since": "1.34",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "EtcdRangeStream",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 458,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ExcludeAdmissionWebhookVirtualResources",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 462,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "KMSv1",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 466,
+   "since": "1.0",
+   "default": true,
+   "stage": "GA"
+  },
+  {
+   "name": "ListFromCacheSnapshot",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 472,
+   "since": "1.33",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ManagedFieldsOptOut",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 477,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "ManifestBasedAdmissionControlConfig",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 481,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "MutatingAdmissionPolicy",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 486,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "OpenAPIEnums",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 492,
+   "since": "1.23",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "OpenAPIV2LazyBuild",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 497,
+   "since": "1.38",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "RemoteRequestHeaderUID",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 501,
+   "since": "1.32",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "RequestCostAggregation",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 506,
+   "since": "1.38",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SeparateCacheWatchRPC",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 510,
+   "since": "1.28",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "ShardedListAndWatch",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 516,
+   "since": "1.36",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "SizeBasedListCostEstimate",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 521,
+   "since": "1.34",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StorageVersionAPI",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 525,
+   "since": "1.20",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "StorageVersionHash",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 529,
+   "since": "1.14",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "StructuredAuthenticationConfigurationEgressSelector",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 534,
+   "since": "1.34",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "StructuredAuthenticationConfigurationJWKSMetrics",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 538,
+   "since": "1.35",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "TokenRequestServiceAccountUIDValidation",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 542,
+   "since": "1.34",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "UnauthenticatedHTTP2DOSMitigation",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 546,
+   "since": "1.25",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "UnknownVersionInteroperabilityProxy",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 551,
+   "since": "1.28",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WatchCacheInitializationPostStartHook",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 556,
+   "since": "1.31",
+   "default": false,
+   "stage": "Beta"
+  },
+  {
+   "name": "WatchCacheStallResume",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 562,
+   "since": "1.38",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "WatchFromStorageWithoutPrevKV",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 566,
+   "since": "1.38",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "WatchList",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 570,
+   "since": "1.27",
+   "default": false,
+   "stage": "Alpha"
+  },
+  {
+   "name": "WatchListCompression",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 579,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  },
+  {
+   "name": "WebhookRoundTripLoadBalancing",
+   "file": "staging/src/k8s.io/apiserver/pkg/features/kube_features.go",
+   "line": 583,
+   "since": "1.37",
+   "default": true,
+   "stage": "Beta"
+  }
+ ],
+ "structs": [
+  {
+   "type": "store",
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go",
+   "line": 79,
+   "fields": [
+    {
+     "name": "client",
+     "type": "*kubernetes.Client",
+     "line": 80
+    },
+    {
+     "name": "codec",
+     "type": "runtime.Codec",
+     "line": 81
+    },
+    {
+     "name": "versioner",
+     "type": "storage.Versioner",
+     "line": 82
+    },
+    {
+     "name": "transformer",
+     "type": "value.Transformer",
+     "line": 83
+    },
+    {
+     "name": "pathPrefix",
+     "type": "string",
+     "line": 86
+    },
+    {
+     "name": "groupResource",
+     "type": "schema.GroupResource",
+     "line": 87
+    },
+    {
+     "name": "watcher",
+     "type": "*watcher",
+     "line": 88
+    },
+    {
+     "name": "leaseManager",
+     "type": "*leaseManager",
+     "line": 89
+    },
+    {
+     "name": "decoder",
+     "type": "Decoder",
+     "line": 90
+    },
+    {
+     "name": "listErrAggrFactory",
+     "type": "func()",
+     "line": 91
+    },
+    {
+     "name": "resourcePrefix",
+     "type": "string",
+     "line": 93
+    },
+    {
+     "name": "newListFunc",
+     "type": "func()",
+     "line": 94
+    },
+    {
+     "name": "compactor",
+     "type": "Compactor",
+     "line": 95
+    },
+    {
+     "name": "collectorMux",
+     "type": "sync.RWMutex",
+     "line": 97
+    },
+    {
+     "name": "resourceSizeEstimator",
+     "type": "*resourceSizeEstimator",
+     "line": 98
+    },
+    {
+     "name": "metricsTracker",
+     "type": "*metrics.EtcdMetricsTracker",
+     "line": 100
+    }
+   ]
+  },
+  {
+   "type": "Cacher",
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "line": 292,
+   "fields": [
+    {
+     "name": "incomingHWM",
+     "type": "storage.HighWaterMark",
+     "line": 296
+    },
+    {
+     "name": "incoming",
+     "type": "chan",
+     "line": 298
+    },
+    {
+     "name": "resourcePrefix",
+     "type": "string",
+     "line": 300
+    },
+    {
+     "name": "ready",
+     "type": "*ready",
+     "line": 310
+    },
+    {
+     "name": "storage",
+     "type": "storage.Interface",
+     "line": 313
+    },
+    {
+     "name": "objectType",
+     "type": "reflect.Type",
+     "line": 316
+    },
+    {
+     "name": "groupResource",
+     "type": "schema.GroupResource",
+     "line": 318
+    },
+    {
+     "name": "watchCache",
+     "type": "*watchCache",
+     "line": 321
+    },
+    {
+     "name": "reflector",
+     "type": "*cache.Reflector",
+     "line": 322
+    },
+    {
+     "name": "versioner",
+     "type": "storage.Versioner",
+     "line": 325
+    },
+    {
+     "name": "codec",
+     "type": "runtime.Codec",
+     "line": 327
+    },
+    {
+     "name": "newFunc",
+     "type": "func()",
+     "line": 330
+    },
+    {
+     "name": "newListFunc",
+     "type": "func()",
+     "line": 333
+    },
+    {
+     "name": "indexedTrigger",
+     "type": "*indexedTriggerFunc",
+     "line": 337
+    },
+    {
+     "name": "watcherIdx",
+     "type": "int",
+     "line": 340
+    },
+    {
+     "name": "watchers",
+     "type": "indexedWatchers",
+     "line": 341
+    },
+    {
+     "name": "dispatchTimeoutBudget",
+     "type": "timeBudget",
+     "line": 345
+    },
+    {
+     "name": "stopLock",
+     "type": "sync.RWMutex",
+     "line": 348
+    },
+    {
+     "name": "stopped",
+     "type": "bool",
+     "line": 349
+    },
+    {
+     "name": "stopCh",
+     "type": "chan",
+     "line": 350
+    },
+    {
+     "name": "stopWg",
+     "type": "sync.WaitGroup",
+     "line": 351
+    },
+    {
+     "name": "clock",
+     "type": "clock.WithTicker",
+     "line": 353
+    },
+    {
+     "name": "timer",
+     "type": "*time.Timer",
+     "line": 355
+    },
+    {
+     "name": "dispatching",
+     "type": "bool",
+     "line": 359
+    },
+    {
+     "name": "watchersBuffer",
+     "type": "[]*cacheWatcher",
+     "line": 362
+    },
+    {
+     "name": "unsyncedWatchers",
+     "type": "watchersMap",
+     "line": 364
+    },
+    {
+     "name": "stalledResyncCh",
+     "type": "chan",
+     "line": 367
+    },
+    {
+     "name": "nextResyncResourceVersion",
+     "type": "uint64",
+     "line": 371
+    },
+    {
+     "name": "maxResyncEvents",
+     "type": "int",
+     "line": 372
+    },
+    {
+     "name": "blockedWatchers",
+     "type": "[]*cacheWatcher",
+     "line": 374
+    },
+    {
+     "name": "watchersToStop",
+     "type": "[]watcherToStop",
+     "line": 378
+    },
+    {
+     "name": "bookmarkWatchers",
+     "type": "*watcherBookmarkTimeBuckets",
+     "line": 381
+    },
+    {
+     "name": "expiredBookmarkWatchers",
+     "type": "[]*cacheWatcher",
+     "line": 383
+    },
+    {
+     "name": "compactor",
+     "type": "*compactor",
+     "line": 384
+    },
+    {
+     "name": "watcherMetrics",
+     "type": "*metrics.WatcherMetricsObservers",
+     "line": 385
+    },
+    {
+     "name": "resyncMetrics",
+     "type": "metrics.ResyncMetrics",
+     "line": 386
+    },
+    {
+     "name": "disableConsistentGetFromCache",
+     "type": "bool",
+     "line": 387
+    }
+   ]
+  },
+  {
+   "type": "Store",
+   "file": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go",
+   "line": 101,
+   "fields": [
+    {
+     "name": "NewFunc",
+     "type": "func()",
+     "line": 106
+    },
+    {
+     "name": "NewListFunc",
+     "type": "func()",
+     "line": 112
+    },
+    {
+     "name": "DefaultQualifiedResource",
+     "type": "schema.GroupResource",
+     "line": 117
+    },
+    {
+     "name": "SingularQualifiedResource",
+     "type": "schema.GroupResource",
+     "line": 120
+    },
+    {
+     "name": "KeyRootFunc",
+     "type": "func(ctx",
+     "line": 129
+    },
+    {
+     "name": "KeyFunc",
+     "type": "func(ctx",
+     "line": 137
+    },
+    {
+     "name": "ReverseKeyFunc",
+     "type": "storage.ReverseKeyFunc",
+     "line": 148
+    },
+    {
+     "name": "ObjectNameFunc",
+     "type": "func(obj",
+     "line": 151
+    },
+    {
+     "name": "TTLFunc",
+     "type": "func(obj",
+     "line": 159
+    },
+    {
+     "name": "PredicateFunc",
+     "type": "func(label",
+     "line": 164
+    },
+    {
+     "name": "EnableGarbageCollection",
+     "type": "bool",
+     "line": 172
+    },
+    {
+     "name": "DeleteCollectionWorkers",
+     "type": "int",
+     "line": 177
+    },
+    {
+     "name": "CreateStrategy",
+     "type": "rest.RESTCreateStrategy",
+     "line": 180
+    },
+    {
+     "name": "BeginCreate",
+     "type": "BeginCreateFunc",
+     "line": 186
+    },
+    {
+     "name": "AfterCreate",
+     "type": "AfterCreateFunc",
+     "line": 189
+    },
+    {
+     "name": "UpdateStrategy",
+     "type": "rest.RESTUpdateStrategy",
+     "line": 192
+    },
+    {
+     "name": "BeginUpdate",
+     "type": "BeginUpdateFunc",
+     "line": 198
+    },
+    {
+     "name": "AfterUpdate",
+     "type": "AfterUpdateFunc",
+     "line": 201
+    },
+    {
+     "name": "DeleteStrategy",
+     "type": "rest.RESTDeleteStrategy",
+     "line": 204
+    },
+    {
+     "name": "AfterDelete",
+     "type": "AfterDeleteFunc",
+     "line": 207
+    },
+    {
+     "name": "ReturnDeletedObject",
+     "type": "bool",
+     "line": 210
+    },
+    {
+     "name": "ShouldDeleteDuringUpdate",
+     "type": "func(ctx",
+     "line": 215
+    },
+    {
+     "name": "TableConvertor",
+     "type": "rest.TableConvertor",
+     "line": 219
+    },
+    {
+     "name": "ResetFieldsStrategy",
+     "type": "rest.ResetFieldsStrategy",
+     "line": 223
+    },
+    {
+     "name": "Storage",
+     "type": "DryRunnableStorage",
+     "line": 228
+    },
+    {
+     "name": "StorageVersioner",
+     "type": "runtime.GroupVersioner",
+     "line": 234
+    },
+    {
+     "name": "ReadinessCheckFunc",
+     "type": "func()",
+     "line": 238
+    },
+    {
+     "name": "DestroyFunc",
+     "type": "func()",
+     "line": 243
+    },
+    {
+     "name": "corruptObjDeleter",
+     "type": "rest.GracefulDeleter",
+     "line": 255
+    }
+   ]
+  },
+  {
+   "type": "frameworkImpl",
+   "file": "pkg/scheduler/framework/runtime/framework.go",
+   "line": 59,
+   "fields": [
+    {
+     "name": "registry",
+     "type": "Registry",
+     "line": 60
+    },
+    {
+     "name": "snapshotSharedLister",
+     "type": "fwk.SharedLister",
+     "line": 61
+    },
+    {
+     "name": "mutableSnapshotLister",
+     "type": "fwk.MutableSnapshotSharedLister",
+     "line": 62
+    },
+    {
+     "name": "waitingPods",
+     "type": "*waitingPodsMap",
+     "line": 63
+    },
+    {
+     "name": "podsInPreBind",
+     "type": "*podsInPreBindMap",
+     "line": 64
+    },
+    {
+     "name": "scorePluginWeight",
+     "type": "map[string]int",
+     "line": 65
+    },
+    {
+     "name": "preEnqueuePlugins",
+     "type": "[]fwk.PreEnqueuePlugin",
+     "line": 66
+    },
+    {
+     "name": "enqueueExtensions",
+     "type": "[]fwk.EnqueueExtensions",
+     "line": 67
+    },
+    {
+     "name": "queueSortPlugins",
+     "type": "[]fwk.QueueSortPlugin",
+     "line": 68
+    },
+    {
+     "name": "preFilterPlugins",
+     "type": "[]fwk.PreFilterPlugin",
+     "line": 69
+    },
+    {
+     "name": "filterPlugins",
+     "type": "[]fwk.FilterPlugin",
+     "line": 70
+    },
+    {
+     "name": "postFilterPlugins",
+     "type": "[]fwk.PostFilterPlugin",
+     "line": 71
+    },
+    {
+     "name": "preScorePlugins",
+     "type": "[]fwk.PreScorePlugin",
+     "line": 72
+    },
+    {
+     "name": "scorePlugins",
+     "type": "[]fwk.ScorePlugin",
+     "line": 73
+    },
+    {
+     "name": "reservePlugins",
+     "type": "[]fwk.ReservePlugin",
+     "line": 74
+    },
+    {
+     "name": "preBindPlugins",
+     "type": "[]fwk.PreBindPlugin",
+     "line": 75
+    },
+    {
+     "name": "bindPlugins",
+     "type": "[]fwk.BindPlugin",
+     "line": 76
+    },
+    {
+     "name": "postBindPlugins",
+     "type": "[]fwk.PostBindPlugin",
+     "line": 77
+    },
+    {
+     "name": "permitPlugins",
+     "type": "[]fwk.PermitPlugin",
+     "line": 78
+    },
+    {
+     "name": "batchablePlugins",
+     "type": "[]fwk.SignPlugin",
+     "line": 79
+    },
+    {
+     "name": "podGroupPostFilterPlugins",
+     "type": "[]fwk.PodGroupPostFilterPlugin",
+     "line": 80
+    },
+    {
+     "name": "rankNodesPlugins",
+     "type": "[]framework.RankNodesPlugin",
+     "line": 81
+    },
+    {
+     "name": "nominationExtensions",
+     "type": "[]framework.NominationExtensions",
+     "line": 82
+    },
+    {
+     "name": "victimExtensions",
+     "type": "[]framework.VictimExtensions",
+     "line": 83
+    },
+    {
+     "name": "pendingNominations",
+     "type": "*pendingNominations",
+     "line": 84
+    },
+    {
+     "name": "genericWorkloadEnabled",
+     "type": "bool",
+     "line": 87
+    },
+    {
+     "name": "placementGeneratePlugins",
+     "type": "[]fwk.PlacementGeneratePlugin",
+     "line": 89
+    },
+    {
+     "name": "placementFeasiblePlugins",
+     "type": "[]fwk.PlacementFeasiblePlugin",
+     "line": 90
+    },
+    {
+     "name": "placementScorePlugins",
+     "type": "[]fwk.PlacementScorePlugin",
+     "line": 91
+    },
+    {
+     "name": "placementScorePluginWeight",
+     "type": "map[string]int",
+     "line": 92
+    },
+    {
+     "name": "pluginsMap",
+     "type": "map[string]fwk.Plugin",
+     "line": 95
+    },
+    {
+     "name": "resizePreFilterPlugins",
+     "type": "[]fwk.PreFilterPlugin",
+     "line": 97
+    },
+    {
+     "name": "resizeFilterPlugins",
+     "type": "[]fwk.FilterPlugin",
+     "line": 98
+    },
+    {
+     "name": "resizePostFilterPlugins",
+     "type": "[]fwk.PostFilterPlugin",
+     "line": 99
+    },
+    {
+     "name": "resizePreScorePlugins",
+     "type": "[]fwk.PreScorePlugin",
+     "line": 100
+    },
+    {
+     "name": "resizeScorePlugins",
+     "type": "[]fwk.ScorePlugin",
+     "line": 101
+    },
+    {
+     "name": "resizeReservePlugins",
+     "type": "[]fwk.ReservePlugin",
+     "line": 102
+    },
+    {
+     "name": "resizePreBindPlugins",
+     "type": "[]fwk.PreBindPlugin",
+     "line": 103
+    },
+    {
+     "name": "resizeBindPlugins",
+     "type": "[]fwk.BindPlugin",
+     "line": 104
+    },
+    {
+     "name": "resizePostBindPlugins",
+     "type": "[]fwk.PostBindPlugin",
+     "line": 105
+    }
+   ]
+  },
+  {
+   "type": "PriorityQueue",
+   "file": "pkg/scheduler/backend/queue/scheduling_queue.go",
+   "line": 204,
+   "fields": [
+    {
+     "name": "nominationChangeHandler",
+     "type": "NominationChangeHandler",
+     "line": 207
+    },
+    {
+     "name": "stop",
+     "type": "chan",
+     "line": 209
+    },
+    {
+     "name": "clock",
+     "type": "clock.WithTicker",
+     "line": 210
+    },
+    {
+     "name": "lock",
+     "type": "sync.RWMutex",
+     "line": 215
+    },
+    {
+     "name": "podMaxInUnschedulablePodsDuration",
+     "type": "time.Duration",
+     "line": 218
+    },
+    {
+     "name": "activeQ",
+     "type": "activeQueuer",
+     "line": 220
+    },
+    {
+     "name": "backoffQ",
+     "type": "backoffQueuer",
+     "line": 221
+    },
+    {
+     "name": "unschedulableEntities",
+     "type": "*unschedulableEntities",
+     "line": 223
+    },
+    {
+     "name": "pendingPodGroupPods",
+     "type": "*podGroupMemberPods",
+     "line": 226
+    },
+    {
+     "name": "incompletePodGroupPods",
+     "type": "*podGroupMemberPods",
+     "line": 229
+    },
+    {
+     "name": "workloadForest",
+     "type": "*workloadForest",
+     "line": 236
+    },
+    {
+     "name": "preEnqueuePluginMap",
+     "type": "map[string]map[string]fwk.PreEnqueuePlugin",
+     "line": 239
+    },
+    {
+     "name": "resizePreEnqueuePluginMap",
+     "type": "map[string]map[string]fwk.PreEnqueuePlugin",
+     "line": 241
+    },
+    {
+     "name": "queueingHintMap",
+     "type": "QueueingHintMapPerProfile",
+     "line": 243
+    },
+    {
+     "name": "pluginToEventsMap",
+     "type": "map[string][]fwk.ClusterEvent",
+     "line": 245
+    },
+    {
+     "name": "nsLister",
+     "type": "listersv1.NamespaceLister",
+     "line": 247
+    },
+    {
+     "name": "metricsRecorder",
+     "type": "*metrics.MetricAsyncRecorder",
+     "line": 249
+    },
+    {
+     "name": "pluginMetricsSamplePercent",
+     "type": "int",
+     "line": 251
+    },
+    {
+     "name": "apiDispatcher",
+     "type": "fwk.APIDispatcher",
+     "line": 255
+    },
+    {
+     "name": "podSigners",
+     "type": "map[string]PodSigner",
+     "line": 258
+    },
+    {
+     "name": "isPopFromBackoffQEnabled",
+     "type": "bool",
+     "line": 261
+    },
+    {
+     "name": "isGenericWorkloadEnabled",
+     "type": "bool",
+     "line": 263
+    },
+    {
+     "name": "isOpportunisticBatchingEnabled",
+     "type": "bool",
+     "line": 265
+    },
+    {
+     "name": "isInPlacePodVerticalScalingSchedulerPreemptionEnabled",
+     "type": "bool",
+     "line": 267
+    },
+    {
+     "name": "isPreQueueingHintsEnabled",
+     "type": "bool",
+     "line": 269
+    }
+   ]
+  },
+  {
+   "type": "Kubelet",
+   "file": "pkg/kubelet/kubelet.go",
+   "line": 1324,
+   "fields": [
+    {
+     "name": "kubeletConfiguration",
+     "type": "kubeletconfiginternal.KubeletConfiguration",
+     "line": 1325
+    },
+    {
+     "name": "hostname",
+     "type": "string",
+     "line": 1328
+    },
+    {
+     "name": "nodeName",
+     "type": "types.NodeName",
+     "line": 1330
+    },
+    {
+     "name": "cachedNode",
+     "type": "*v1.Node",
+     "line": 1331
+    },
+    {
+     "name": "runtimeCache",
+     "type": "kubecontainer.RuntimeCache",
+     "line": 1332
+    },
+    {
+     "name": "kubeClient",
+     "type": "clientset.Interface",
+     "line": 1333
+    },
+    {
+     "name": "heartbeatClient",
+     "type": "clientset.Interface",
+     "line": 1334
+    },
+    {
+     "name": "mirrorPodClient",
+     "type": "kubepod.MirrorClient",
+     "line": 1337
+    },
+    {
+     "name": "rootDirectory",
+     "type": "string",
+     "line": 1339
+    },
+    {
+     "name": "podLogsDirectory",
+     "type": "string",
+     "line": 1340
+    },
+    {
+     "name": "onRepeatedHeartbeatFailure",
+     "type": "func()",
+     "line": 1343
+    },
+    {
+     "name": "podManager",
+     "type": "kubepod.Manager",
+     "line": 1361
+    },
+    {
+     "name": "podWorkers",
+     "type": "PodWorkers",
+     "line": 1388
+    },
+    {
+     "name": "evictionManager",
+     "type": "eviction.Manager",
+     "line": 1394
+    },
+    {
+     "name": "probeManager",
+     "type": "prober.Manager",
+     "line": 1401
+    },
+    {
+     "name": "secretManager",
+     "type": "secret.Manager",
+     "line": 1406
+    },
+    {
+     "name": "configMapManager",
+     "type": "configmap.Manager",
+     "line": 1411
+    },
+    {
+     "name": "volumeManager",
+     "type": "volumemanager.VolumeManager",
+     "line": 1418
+    },
+    {
+     "name": "statusManager",
+     "type": "status.Manager",
+     "line": 1427
+    },
+    {
+     "name": "allocationManager",
+     "type": "allocation.Manager",
+     "line": 1430
+    },
+    {
+     "name": "actuatedState",
+     "type": "state.State",
+     "line": 1433
+    },
+    {
+     "name": "podCertificateManager",
+     "type": "podcertificate.Manager",
+     "line": 1438
+    },
+    {
+     "name": "resyncInterval",
+     "type": "time.Duration",
+     "line": 1442
+    },
+    {
+     "name": "sourcesReady",
+     "type": "config.SourcesReady",
+     "line": 1445
+    },
+    {
+     "name": "logServer",
+     "type": "http.Handler",
+     "line": 1448
+    },
+    {
+     "name": "runner",
+     "type": "kubecontainer.CommandRunner",
+     "line": 1450
+    },
+    {
+     "name": "cadvisor",
+     "type": "cadvisor.Interface",
+     "line": 1453
+    },
+    {
+     "name": "registerNode",
+     "type": "bool",
+     "line": 1456
+    },
+    {
+     "name": "registerWithTaints",
+     "type": "[]v1.Taint",
+     "line": 1458
+    },
+    {
+     "name": "registrationCompleted",
+     "type": "bool",
+     "line": 1460
+    },
+    {
+     "name": "dnsConfigurer",
+     "type": "*dns.Configurer",
+     "line": 1463
+    },
+    {
+     "name": "serviceLister",
+     "type": "serviceLister",
+     "line": 1466
+    },
+    {
+     "name": "serviceHasSynced",
+     "type": "cache.InformerSynced",
+     "line": 1469
+    },
+    {
+     "name": "nodeLister",
+     "type": "corelisters.NodeLister",
+     "line": 1471
+    },
+    {
+     "name": "nodeHasSynced",
+     "type": "cache.InformerSynced",
+     "line": 1474
+    },
+    {
+     "name": "nodeLabels",
+     "type": "map[string]string",
+     "line": 1476
+    },
+    {
+     "name": "nodeDeclaredFeatures",
+     "type": "[]string",
+     "line": 1479
+    },
+    {
+     "name": "nodeDeclaredFeaturesSet",
+     "type": "ndf.FeatureSet",
+     "line": 1481
+    },
+    {
+     "name": "nodeDeclaredFeaturesFramework",
+     "type": "*ndf.Framework",
+     "line": 1483
+    },
+    {
+     "name": "version",
+     "type": "*versionutil.Version",
+     "line": 1486
+    }
+   ]
+  },
+  {
+   "type": "Config",
+   "file": "staging/src/k8s.io/apiserver/pkg/server/config.go",
+   "line": 116,
+   "fields": [
+    {
+     "name": "SecureServing",
+     "type": "*SecureServingInfo",
+     "line": 118
+    },
+    {
+     "name": "Authentication",
+     "type": "AuthenticationInfo",
+     "line": 121
+    },
+    {
+     "name": "Authorization",
+     "type": "AuthorizationInfo",
+     "line": 124
+    },
+    {
+     "name": "LoopbackClientConfig",
+     "type": "*restclient.Config",
+     "line": 129
+    },
+    {
+     "name": "EgressSelector",
+     "type": "*egressselector.EgressSelector",
+     "line": 133
+    },
+    {
+     "name": "RuleResolver",
+     "type": "authorizer.RuleResolver",
+     "line": 137
+    },
+    {
+     "name": "AdmissionControl",
+     "type": "admission.Interface",
+     "line": 140
+    },
+    {
+     "name": "CorsAllowedOriginList",
+     "type": "[]string",
+     "line": 141
+    },
+    {
+     "name": "HSTSDirectives",
+     "type": "[]string",
+     "line": 142
+    },
+    {
+     "name": "FlowControl",
+     "type": "utilflowcontrol.Interface",
+     "line": 144
+    },
+    {
+     "name": "EnableIndex",
+     "type": "bool",
+     "line": 146
+    },
+    {
+     "name": "EnableProfiling",
+     "type": "bool",
+     "line": 147
+    },
+    {
+     "name": "DebugSocketPath",
+     "type": "string",
+     "line": 148
+    },
+    {
+     "name": "EnableDiscovery",
+     "type": "bool",
+     "line": 149
+    },
+    {
+     "name": "EnableContentionProfiling",
+     "type": "bool",
+     "line": 152
+    },
+    {
+     "name": "EnableMetrics",
+     "type": "bool",
+     "line": 153
+    },
+    {
+     "name": "DisabledPostStartHooks",
+     "type": "sets.String",
+     "line": 155
+    },
+    {
+     "name": "PostStartHooks",
+     "type": "map[string]PostStartHookConfigEntry",
+     "line": 157
+    },
+    {
+     "name": "EffectiveVersion",
+     "type": "basecompatibility.EffectiveVersion",
+     "line": 161
+    },
+    {
+     "name": "EmulationForwardCompatible",
+     "type": "bool",
+     "line": 167
+    },
+    {
+     "name": "RuntimeConfigEmulationForwardCompatible",
+     "type": "bool",
+     "line": 171
+    },
+    {
+     "name": "FeatureGate",
+     "type": "featuregate.FeatureGate",
+     "line": 173
+    },
+    {
+     "name": "AuditBackend",
+     "type": "audit.Backend",
+     "line": 175
+    },
+    {
+     "name": "AuditPolicyRuleEvaluator",
+     "type": "audit.PolicyRuleEvaluator",
+     "line": 177
+    },
+    {
+     "name": "ExternalAddress",
+     "type": "string",
+     "line": 180
+    },
+    {
+     "name": "TracerProvider",
+     "type": "tracing.TracerProvider",
+     "line": 183
+    },
+    {
+     "name": "BuildHandlerChainFunc",
+     "type": "func(apiHandler",
+     "line": 190
+    },
+    {
+     "name": "NonLongRunningRequestWaitGroup",
+     "type": "*utilwaitgroup.SafeWaitGroup",
+     "line": 194
+    },
+    {
+     "name": "WatchRequestWaitGroup",
+     "type": "*utilwaitgroup.RateLimitedSafeWaitGroup",
+     "line": 198
+    },
+    {
+     "name": "DiscoveryAddresses",
+     "type": "discovery.Addresses",
+     "line": 201
+    },
+    {
+     "name": "HealthzChecks",
+     "type": "[]healthz.HealthChecker",
+     "line": 203
+    },
+    {
+     "name": "LivezChecks",
+     "type": "[]healthz.HealthChecker",
+     "line": 205
+    },
+    {
+     "name": "ReadyzChecks",
+     "type": "[]healthz.HealthChecker",
+     "line": 207
+    },
+    {
+     "name": "Flagz",
+     "type": "flagz.Reader",
+     "line": 208
+    },
+    {
+     "name": "LegacyAPIGroupPrefixes",
+     "type": "sets.String",
+     "line": 211
+    },
+    {
+     "name": "RequestInfoResolver",
+     "type": "apirequest.RequestInfoResolver",
+     "line": 214
+    },
+    {
+     "name": "Serializer",
+     "type": "runtime.NegotiatedSerializer",
+     "line": 217
+    },
+    {
+     "name": "OpenAPIConfig",
+     "type": "*openapicommon.Config",
+     "line": 219
+    },
+    {
+     "name": "OpenAPIV3Config",
+     "type": "*openapicommon.OpenAPIV3Config",
+     "line": 221
+    },
+    {
+     "name": "SkipOpenAPIInstallation",
+     "type": "bool",
+     "line": 223
+    }
+   ]
+  }
+ ],
+ "handlerChain": {
+  "assignments": 38,
+  "latency": 11,
+  "filters": 27,
+  "ifBlocks": 7,
+  "elseBlocks": 3,
+  "first": 1081,
+  "last": 1174
+ },
+ "quotes": [
+  {
+   "file": "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go",
+   "line": 287,
+   "text": "// Cacher is responsible for serving WATCH and LIST requests for a given\n// resource from its internal cache and updating its cache in the background\n// based on the underlying storage contents.\n// Cacher implements storage.Interface (although most of the calls are just\n// delegated to the underlying storage)."
+  },
+  {
+   "file": "pkg/scheduler/schedule_one.go",
+   "line": 66,
+   "text": "// ScheduleOne does the entire scheduling workflow for a single scheduling entity (either a pod or a pod group).\n// It is serialized on the scheduling algorithm's host fitting."
+  }
+ ]
+}

@@ -1,0 +1,1854 @@
+{
+ "repo": "karpathy/nanoGPT",
+ "commit": "3adf61e 2025-11-12",
+ "stats": {
+  "py_files": [
+   {
+    "path": "train.py",
+    "lines": 336
+   },
+   {
+    "path": "model.py",
+    "lines": 330
+   },
+   {
+    "path": "bench.py",
+    "lines": 117
+   },
+   {
+    "path": "sample.py",
+    "lines": 89
+   },
+   {
+    "path": "data/openwebtext/prepare.py",
+    "lines": 81
+   },
+   {
+    "path": "data/shakespeare_char/prepare.py",
+    "lines": 68
+   },
+   {
+    "path": "configurator.py",
+    "lines": 47
+   },
+   {
+    "path": "config/train_shakespeare_char.py",
+    "lines": 37
+   },
+   {
+    "path": "data/shakespeare/prepare.py",
+    "lines": 33
+   },
+   {
+    "path": "config/train_gpt2.py",
+    "lines": 25
+   },
+   {
+    "path": "config/finetune_shakespeare.py",
+    "lines": 25
+   },
+   {
+    "path": "config/eval_gpt2_xl.py",
+    "lines": 8
+   },
+   {
+    "path": "config/eval_gpt2_large.py",
+    "lines": 8
+   },
+   {
+    "path": "config/eval_gpt2_medium.py",
+    "lines": 8
+   },
+   {
+    "path": "config/eval_gpt2.py",
+    "lines": 8
+   }
+  ],
+  "py_total_lines": 1220,
+  "py_file_count": 15
+ },
+ "classes": {
+  "model.py": [
+   {
+    "name": "LayerNorm",
+    "line": 18,
+    "end": 27,
+    "bases": [
+     "nn.Module"
+    ],
+    "doc": "LayerNorm but with an optional bias. PyTorch doesn't support simply bias=False ",
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 21,
+      "end": 24,
+      "doc": null,
+      "args": [
+       "self",
+       "ndim",
+       "bias"
+      ]
+     },
+     {
+      "name": "forward",
+      "line": 26,
+      "end": 27,
+      "doc": null,
+      "args": [
+       "self",
+       "input"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "CausalSelfAttention",
+    "line": 29,
+    "end": 76,
+    "bases": [
+     "nn.Module"
+    ],
+    "doc": null,
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 31,
+      "end": 50,
+      "doc": null,
+      "args": [
+       "self",
+       "config"
+      ]
+     },
+     {
+      "name": "forward",
+      "line": 52,
+      "end": 76,
+      "doc": null,
+      "args": [
+       "self",
+       "x"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "MLP",
+    "line": 78,
+    "end": 92,
+    "bases": [
+     "nn.Module"
+    ],
+    "doc": null,
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 80,
+      "end": 85,
+      "doc": null,
+      "args": [
+       "self",
+       "config"
+      ]
+     },
+     {
+      "name": "forward",
+      "line": 87,
+      "end": 92,
+      "doc": null,
+      "args": [
+       "self",
+       "x"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Block",
+    "line": 94,
+    "end": 106,
+    "bases": [
+     "nn.Module"
+    ],
+    "doc": null,
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 96,
+      "end": 101,
+      "doc": null,
+      "args": [
+       "self",
+       "config"
+      ]
+     },
+     {
+      "name": "forward",
+      "line": 103,
+      "end": 106,
+      "doc": null,
+      "args": [
+       "self",
+       "x"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "GPTConfig",
+    "line": 109,
+    "end": 116,
+    "bases": [],
+    "doc": null,
+    "methods": []
+   },
+   {
+    "name": "GPT",
+    "line": 118,
+    "end": 330,
+    "bases": [
+     "nn.Module"
+    ],
+    "doc": null,
+    "methods": [
+     {
+      "name": "__init__",
+      "line": 120,
+      "end": 148,
+      "doc": null,
+      "args": [
+       "self",
+       "config"
+      ]
+     },
+     {
+      "name": "get_num_params",
+      "line": 150,
+      "end": 160,
+      "doc": "Return the number of parameters in the model.",
+      "args": [
+       "self",
+       "non_embedding"
+      ]
+     },
+     {
+      "name": "_init_weights",
+      "line": 162,
+      "end": 168,
+      "doc": null,
+      "args": [
+       "self",
+       "module"
+      ]
+     },
+     {
+      "name": "forward",
+      "line": 170,
+      "end": 193,
+      "doc": null,
+      "args": [
+       "self",
+       "idx",
+       "targets"
+      ]
+     },
+     {
+      "name": "crop_block_size",
+      "line": 195,
+      "end": 204,
+      "doc": null,
+      "args": [
+       "self",
+       "block_size"
+      ]
+     },
+     {
+      "name": "from_pretrained",
+      "line": 207,
+      "end": 261,
+      "doc": null,
+      "args": [
+       "cls",
+       "model_type",
+       "override_args"
+      ]
+     },
+     {
+      "name": "configure_optimizers",
+      "line": 263,
+      "end": 287,
+      "doc": null,
+      "args": [
+       "self",
+       "weight_decay",
+       "learning_rate",
+       "betas",
+       "device_type"
+      ]
+     },
+     {
+      "name": "estimate_mfu",
+      "line": 289,
+      "end": 303,
+      "doc": "estimate model flops utilization (MFU) in units of A100 bfloat16 peak FLOPS ",
+      "args": [
+       "self",
+       "fwdbwd_per_iter",
+       "dt"
+      ]
+     },
+     {
+      "name": "generate",
+      "line": 306,
+      "end": 330,
+      "doc": "Take a conditioning sequence of indices idx (LongTensor of shape (b,t)) and complete",
+      "args": [
+       "self",
+       "idx",
+       "max_new_tokens",
+       "temperature",
+       "top_k"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "functions": {
+  "train.py": [
+   {
+    "name": "get_batch",
+    "line": 116,
+    "end": 131,
+    "doc": null
+   },
+   {
+    "name": "estimate_loss",
+    "line": 216,
+    "end": 228,
+    "doc": null
+   },
+   {
+    "name": "get_lr",
+    "line": 231,
+    "end": 242,
+    "doc": null
+   }
+  ],
+  "sample.py": [],
+  "bench.py": [],
+  "configurator.py": []
+ },
+ "gptconfig_fields": [
+  {
+   "name": "block_size",
+   "type": "int",
+   "default": "1024",
+   "line": 110,
+   "comment": null
+  },
+  {
+   "name": "vocab_size",
+   "type": "int",
+   "default": "50304",
+   "line": 111,
+   "comment": "GPT-2 vocab_size of 50257, padded up to nearest multiple of 64 for efficiency"
+  },
+  {
+   "name": "n_layer",
+   "type": "int",
+   "default": "12",
+   "line": 112,
+   "comment": null
+  },
+  {
+   "name": "n_head",
+   "type": "int",
+   "default": "12",
+   "line": 113,
+   "comment": null
+  },
+  {
+   "name": "n_embd",
+   "type": "int",
+   "default": "768",
+   "line": 114,
+   "comment": null
+  },
+  {
+   "name": "dropout",
+   "type": "float",
+   "default": "0.0",
+   "line": 115,
+   "comment": null
+  },
+  {
+   "name": "bias",
+   "type": "bool",
+   "default": "True",
+   "line": 116,
+   "comment": "True: bias in Linears and LayerNorms, like GPT-2. False: a bit better and faster"
+  }
+ ],
+ "init_members": {
+  "LayerNorm": [
+   {
+    "name": "weight",
+    "rhs": "nn.Parameter(torch.ones(ndim))",
+    "line": 23,
+    "comment": null
+   },
+   {
+    "name": "bias",
+    "rhs": "nn.Parameter(torch.zeros(ndim)) if bias else None",
+    "line": 24,
+    "comment": null
+   }
+  ],
+  "CausalSelfAttention": [
+   {
+    "name": "c_attn",
+    "rhs": "nn.Linear(config.n_embd, 3 * config.n_embd, bias=config.bias)",
+    "line": 35,
+    "comment": null
+   },
+   {
+    "name": "c_proj",
+    "rhs": "nn.Linear(config.n_embd, config.n_embd, bias=config.bias)",
+    "line": 37,
+    "comment": null
+   },
+   {
+    "name": "attn_dropout",
+    "rhs": "nn.Dropout(config.dropout)",
+    "line": 39,
+    "comment": null
+   },
+   {
+    "name": "resid_dropout",
+    "rhs": "nn.Dropout(config.dropout)",
+    "line": 40,
+    "comment": null
+   },
+   {
+    "name": "n_head",
+    "rhs": "config.n_head",
+    "line": 41,
+    "comment": null
+   },
+   {
+    "name": "n_embd",
+    "rhs": "config.n_embd",
+    "line": 42,
+    "comment": null
+   },
+   {
+    "name": "dropout",
+    "rhs": "config.dropout",
+    "line": 43,
+    "comment": null
+   },
+   {
+    "name": "flash",
+    "rhs": "hasattr(torch.nn.functional, 'scaled_dot_product_attention')",
+    "line": 45,
+    "comment": null
+   }
+  ],
+  "MLP": [
+   {
+    "name": "c_fc",
+    "rhs": "nn.Linear(config.n_embd, 4 * config.n_embd, bias=config.bias)",
+    "line": 82,
+    "comment": null
+   },
+   {
+    "name": "gelu",
+    "rhs": "nn.GELU()",
+    "line": 83,
+    "comment": null
+   },
+   {
+    "name": "c_proj",
+    "rhs": "nn.Linear(4 * config.n_embd, config.n_embd, bias=config.bias)",
+    "line": 84,
+    "comment": null
+   },
+   {
+    "name": "dropout",
+    "rhs": "nn.Dropout(config.dropout)",
+    "line": 85,
+    "comment": null
+   }
+  ],
+  "Block": [
+   {
+    "name": "ln_1",
+    "rhs": "LayerNorm(config.n_embd, bias=config.bias)",
+    "line": 98,
+    "comment": null
+   },
+   {
+    "name": "attn",
+    "rhs": "CausalSelfAttention(config)",
+    "line": 99,
+    "comment": null
+   },
+   {
+    "name": "ln_2",
+    "rhs": "LayerNorm(config.n_embd, bias=config.bias)",
+    "line": 100,
+    "comment": null
+   },
+   {
+    "name": "mlp",
+    "rhs": "MLP(config)",
+    "line": 101,
+    "comment": null
+   }
+  ],
+  "GPT": [
+   {
+    "name": "config",
+    "rhs": "config",
+    "line": 124,
+    "comment": null
+   },
+   {
+    "name": "transformer",
+    "rhs": "nn.ModuleDict(dict(wte=nn.Embedding(config.vocab_size, config.n_embd), wpe=nn.Embedding(config.block_size, config.n_embd), drop=nn.Dropout(config.dropout), h=nn.ModuleList([Block(config) for _ in range(config.n_layer)]), ln_f=LayerNorm(config.n_embd, bias=config.bias)))",
+    "line": 126,
+    "comment": null
+   },
+   {
+    "name": "lm_head",
+    "rhs": "nn.Linear(config.n_embd, config.vocab_size, bias=False)",
+    "line": 133,
+    "comment": null
+   }
+  ]
+ },
+ "checkpoint_keys": [
+  {
+   "key": "model",
+   "value_expr": "raw_model.state_dict()",
+   "line": 278
+  },
+  {
+   "key": "optimizer",
+   "value_expr": "optimizer.state_dict()",
+   "line": 279
+  },
+  {
+   "key": "model_args",
+   "value_expr": "model_args",
+   "line": 280
+  },
+  {
+   "key": "iter_num",
+   "value_expr": "iter_num",
+   "line": 281
+  },
+  {
+   "key": "best_val_loss",
+   "value_expr": "best_val_loss",
+   "line": 282
+  },
+  {
+   "key": "config",
+   "value_expr": "config",
+   "line": 283
+  }
+ ],
+ "meta_keys": [
+  {
+   "key": "vocab_size",
+   "value_expr": "vocab_size",
+   "line": 56
+  },
+  {
+   "key": "itos",
+   "value_expr": "itos",
+   "line": 57
+  },
+  {
+   "key": "stoi",
+   "value_expr": "stoi",
+   "line": 58
+  }
+ ],
+ "train_globals": [
+  {
+   "name": "out_dir",
+   "default_expr": "'out'",
+   "line": 35,
+   "comment": null
+  },
+  {
+   "name": "eval_interval",
+   "default_expr": "2000",
+   "line": 36,
+   "comment": null
+  },
+  {
+   "name": "log_interval",
+   "default_expr": "1",
+   "line": 37,
+   "comment": null
+  },
+  {
+   "name": "eval_iters",
+   "default_expr": "200",
+   "line": 38,
+   "comment": null
+  },
+  {
+   "name": "eval_only",
+   "default_expr": "False",
+   "line": 39,
+   "comment": "if True, script exits right after the first eval"
+  },
+  {
+   "name": "always_save_checkpoint",
+   "default_expr": "True",
+   "line": 40,
+   "comment": "if True, always save a checkpoint after each eval"
+  },
+  {
+   "name": "init_from",
+   "default_expr": "'scratch'",
+   "line": 41,
+   "comment": "'scratch' or 'resume' or 'gpt2*'"
+  },
+  {
+   "name": "wandb_log",
+   "default_expr": "False",
+   "line": 43,
+   "comment": "disabled by default"
+  },
+  {
+   "name": "wandb_project",
+   "default_expr": "'owt'",
+   "line": 44,
+   "comment": null
+  },
+  {
+   "name": "wandb_run_name",
+   "default_expr": "'gpt2'",
+   "line": 45,
+   "comment": "'run' + str(time.time())"
+  },
+  {
+   "name": "dataset",
+   "default_expr": "'openwebtext'",
+   "line": 47,
+   "comment": null
+  },
+  {
+   "name": "gradient_accumulation_steps",
+   "default_expr": "5 * 8",
+   "line": 48,
+   "comment": "used to simulate larger batch sizes"
+  },
+  {
+   "name": "batch_size",
+   "default_expr": "12",
+   "line": 49,
+   "comment": "if gradient_accumulation_steps > 1, this is the micro-batch size"
+  },
+  {
+   "name": "block_size",
+   "default_expr": "1024",
+   "line": 50,
+   "comment": null
+  },
+  {
+   "name": "n_layer",
+   "default_expr": "12",
+   "line": 52,
+   "comment": null
+  },
+  {
+   "name": "n_head",
+   "default_expr": "12",
+   "line": 53,
+   "comment": null
+  },
+  {
+   "name": "n_embd",
+   "default_expr": "768",
+   "line": 54,
+   "comment": null
+  },
+  {
+   "name": "dropout",
+   "default_expr": "0.0",
+   "line": 55,
+   "comment": "for pretraining 0 is good, for finetuning try 0.1+"
+  },
+  {
+   "name": "bias",
+   "default_expr": "False",
+   "line": 56,
+   "comment": "do we use bias inside LayerNorm and Linear layers?"
+  },
+  {
+   "name": "learning_rate",
+   "default_expr": "0.0006",
+   "line": 58,
+   "comment": "max learning rate"
+  },
+  {
+   "name": "max_iters",
+   "default_expr": "600000",
+   "line": 59,
+   "comment": "total number of training iterations"
+  },
+  {
+   "name": "weight_decay",
+   "default_expr": "0.1",
+   "line": 60,
+   "comment": null
+  },
+  {
+   "name": "beta1",
+   "default_expr": "0.9",
+   "line": 61,
+   "comment": null
+  },
+  {
+   "name": "beta2",
+   "default_expr": "0.95",
+   "line": 62,
+   "comment": null
+  },
+  {
+   "name": "grad_clip",
+   "default_expr": "1.0",
+   "line": 63,
+   "comment": "clip gradients at this value, or disable if == 0.0"
+  },
+  {
+   "name": "decay_lr",
+   "default_expr": "True",
+   "line": 65,
+   "comment": "whether to decay the learning rate"
+  },
+  {
+   "name": "warmup_iters",
+   "default_expr": "2000",
+   "line": 66,
+   "comment": "how many steps to warm up for"
+  },
+  {
+   "name": "lr_decay_iters",
+   "default_expr": "600000",
+   "line": 67,
+   "comment": "should be ~= max_iters per Chinchilla"
+  },
+  {
+   "name": "min_lr",
+   "default_expr": "6e-05",
+   "line": 68,
+   "comment": "minimum learning rate, should be ~= learning_rate/10 per Chinchilla"
+  },
+  {
+   "name": "backend",
+   "default_expr": "'nccl'",
+   "line": 70,
+   "comment": "'nccl', 'gloo', etc."
+  },
+  {
+   "name": "device",
+   "default_expr": "'cuda'",
+   "line": 72,
+   "comment": "examples: 'cpu', 'cuda', 'cuda:0', 'cuda:1' etc., or try 'mps' on macbooks"
+  },
+  {
+   "name": "dtype",
+   "default_expr": "'bfloat16' if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else 'float16'",
+   "line": 73,
+   "comment": "'float32', 'bfloat16', or 'float16', the latter will auto implement a GradScaler"
+  },
+  {
+   "name": "compile",
+   "default_expr": "True",
+   "line": 74,
+   "comment": "use PyTorch 2.0 to compile the model to be faster"
+  },
+  {
+   "name": "tokens_per_iter",
+   "default_expr": "gradient_accumulation_steps * ddp_world_size * batch_size * block_size",
+   "line": 101,
+   "comment": null
+  },
+  {
+   "name": "device_type",
+   "default_expr": "'cuda' if 'cuda' in device else 'cpu'",
+   "line": 109,
+   "comment": "for later use in torch.autocast"
+  },
+  {
+   "name": "ctx",
+   "default_expr": "nullcontext() if device_type == 'cpu' else torch.amp.autocast(device_type=device_type, dtype=ptdtype)",
+   "line": 112,
+   "comment": null
+  },
+  {
+   "name": "iter_num",
+   "default_expr": "0",
+   "line": 134,
+   "comment": null
+  },
+  {
+   "name": "best_val_loss",
+   "default_expr": "1000000000.0",
+   "line": 135,
+   "comment": null
+  },
+  {
+   "name": "meta_vocab_size",
+   "default_expr": "None",
+   "line": 139,
+   "comment": null
+  },
+  {
+   "name": "checkpoint",
+   "default_expr": "None",
+   "line": 202,
+   "comment": "free up memory"
+  },
+  {
+   "name": "local_iter_num",
+   "default_expr": "0",
+   "line": 252,
+   "comment": "number of iterations in the lifetime of this process"
+  },
+  {
+   "name": "raw_model",
+   "default_expr": "model.module if ddp else model",
+   "line": 253,
+   "comment": "unwrap DDP container if needed"
+  }
+ ],
+ "sample_globals": [
+  {
+   "name": "init_from",
+   "default_expr": "'resume'",
+   "line": 12,
+   "comment": "either 'resume' (from an out_dir) or a gpt2 variant (e.g. 'gpt2-xl')"
+  },
+  {
+   "name": "out_dir",
+   "default_expr": "'out'",
+   "line": 13,
+   "comment": "ignored if init_from is not 'resume'"
+  },
+  {
+   "name": "start",
+   "default_expr": "'\\n'",
+   "line": 14,
+   "comment": "or \"<|endoftext|>\" or etc. Can also specify a file, use as: \"FILE:prompt.txt\""
+  },
+  {
+   "name": "num_samples",
+   "default_expr": "10",
+   "line": 15,
+   "comment": "number of samples to draw"
+  },
+  {
+   "name": "max_new_tokens",
+   "default_expr": "500",
+   "line": 16,
+   "comment": "number of tokens generated in each sample"
+  },
+  {
+   "name": "temperature",
+   "default_expr": "0.8",
+   "line": 17,
+   "comment": "1.0 = no change, < 1.0 = less random, > 1.0 = more random, in predictions"
+  },
+  {
+   "name": "top_k",
+   "default_expr": "200",
+   "line": 18,
+   "comment": "retain only the top_k most likely tokens, clamp others to have 0 probability"
+  },
+  {
+   "name": "seed",
+   "default_expr": "1337",
+   "line": 19,
+   "comment": null
+  },
+  {
+   "name": "device",
+   "default_expr": "'cuda'",
+   "line": 20,
+   "comment": "examples: 'cpu', 'cuda', 'cuda:0', 'cuda:1', etc."
+  },
+  {
+   "name": "dtype",
+   "default_expr": "'bfloat16' if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else 'float16'",
+   "line": 21,
+   "comment": "'float32' or 'bfloat16' or 'float16'"
+  },
+  {
+   "name": "compile",
+   "default_expr": "False",
+   "line": 22,
+   "comment": "use PyTorch 2.0 to compile the model to be faster"
+  },
+  {
+   "name": "device_type",
+   "default_expr": "'cuda' if 'cuda' in device else 'cpu'",
+   "line": 30,
+   "comment": "for later use in torch.autocast"
+  },
+  {
+   "name": "ctx",
+   "default_expr": "nullcontext() if device_type == 'cpu' else torch.amp.autocast(device_type=device_type, dtype=ptdtype)",
+   "line": 32,
+   "comment": null
+  },
+  {
+   "name": "load_meta",
+   "default_expr": "False",
+   "line": 57,
+   "comment": null
+  }
+ ],
+ "bench_globals": [
+  {
+   "name": "batch_size",
+   "default_expr": "12",
+   "line": 12,
+   "comment": null
+  },
+  {
+   "name": "block_size",
+   "default_expr": "1024",
+   "line": 13,
+   "comment": null
+  },
+  {
+   "name": "bias",
+   "default_expr": "False",
+   "line": 14,
+   "comment": null
+  },
+  {
+   "name": "real_data",
+   "default_expr": "True",
+   "line": 15,
+   "comment": null
+  },
+  {
+   "name": "seed",
+   "default_expr": "1337",
+   "line": 16,
+   "comment": null
+  },
+  {
+   "name": "device",
+   "default_expr": "'cuda'",
+   "line": 17,
+   "comment": "examples: 'cpu', 'cuda', 'cuda:0', 'cuda:1', etc."
+  },
+  {
+   "name": "dtype",
+   "default_expr": "'bfloat16' if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else 'float16'",
+   "line": 18,
+   "comment": "'float32' or 'bfloat16' or 'float16'"
+  },
+  {
+   "name": "compile",
+   "default_expr": "True",
+   "line": 19,
+   "comment": "use PyTorch 2.0 to compile the model to be faster"
+  },
+  {
+   "name": "profile",
+   "default_expr": "False",
+   "line": 20,
+   "comment": "use pytorch profiler, or just simple benchmarking?"
+  },
+  {
+   "name": "device_type",
+   "default_expr": "'cuda' if 'cuda' in device else 'cpu'",
+   "line": 28,
+   "comment": "for later use in torch.autocast"
+  },
+  {
+   "name": "ctx",
+   "default_expr": "nullcontext() if device_type == 'cpu' else torch.amp.autocast(device_type=device_type, dtype=ptdtype)",
+   "line": 30,
+   "comment": null
+  }
+ ],
+ "config_files": [
+  {
+   "file": "config/eval_gpt2.py",
+   "overrides": [
+    {
+     "name": "batch_size",
+     "value": "8",
+     "line": 4,
+     "comment": null
+    },
+    {
+     "name": "eval_iters",
+     "value": "500",
+     "line": 5,
+     "comment": "use more iterations to get good estimate"
+    },
+    {
+     "name": "eval_only",
+     "value": "True",
+     "line": 6,
+     "comment": null
+    },
+    {
+     "name": "wandb_log",
+     "value": "False",
+     "line": 7,
+     "comment": null
+    },
+    {
+     "name": "init_from",
+     "value": "'gpt2'",
+     "line": 8,
+     "comment": null
+    }
+   ]
+  },
+  {
+   "file": "config/eval_gpt2_large.py",
+   "overrides": [
+    {
+     "name": "batch_size",
+     "value": "8",
+     "line": 4,
+     "comment": null
+    },
+    {
+     "name": "eval_iters",
+     "value": "500",
+     "line": 5,
+     "comment": "use more iterations to get good estimate"
+    },
+    {
+     "name": "eval_only",
+     "value": "True",
+     "line": 6,
+     "comment": null
+    },
+    {
+     "name": "wandb_log",
+     "value": "False",
+     "line": 7,
+     "comment": null
+    },
+    {
+     "name": "init_from",
+     "value": "'gpt2-large'",
+     "line": 8,
+     "comment": null
+    }
+   ]
+  },
+  {
+   "file": "config/eval_gpt2_medium.py",
+   "overrides": [
+    {
+     "name": "batch_size",
+     "value": "8",
+     "line": 4,
+     "comment": null
+    },
+    {
+     "name": "eval_iters",
+     "value": "500",
+     "line": 5,
+     "comment": "use more iterations to get good estimate"
+    },
+    {
+     "name": "eval_only",
+     "value": "True",
+     "line": 6,
+     "comment": null
+    },
+    {
+     "name": "wandb_log",
+     "value": "False",
+     "line": 7,
+     "comment": null
+    },
+    {
+     "name": "init_from",
+     "value": "'gpt2-medium'",
+     "line": 8,
+     "comment": null
+    }
+   ]
+  },
+  {
+   "file": "config/eval_gpt2_xl.py",
+   "overrides": [
+    {
+     "name": "batch_size",
+     "value": "8",
+     "line": 4,
+     "comment": null
+    },
+    {
+     "name": "eval_iters",
+     "value": "500",
+     "line": 5,
+     "comment": "use more iterations to get good estimate"
+    },
+    {
+     "name": "eval_only",
+     "value": "True",
+     "line": 6,
+     "comment": null
+    },
+    {
+     "name": "wandb_log",
+     "value": "False",
+     "line": 7,
+     "comment": null
+    },
+    {
+     "name": "init_from",
+     "value": "'gpt2-xl'",
+     "line": 8,
+     "comment": null
+    }
+   ]
+  },
+  {
+   "file": "config/finetune_shakespeare.py",
+   "overrides": [
+    {
+     "name": "out_dir",
+     "value": "'out-shakespeare'",
+     "line": 3,
+     "comment": null
+    },
+    {
+     "name": "eval_interval",
+     "value": "5",
+     "line": 4,
+     "comment": null
+    },
+    {
+     "name": "eval_iters",
+     "value": "40",
+     "line": 5,
+     "comment": null
+    },
+    {
+     "name": "wandb_log",
+     "value": "False",
+     "line": 6,
+     "comment": "feel free to turn on"
+    },
+    {
+     "name": "wandb_project",
+     "value": "'shakespeare'",
+     "line": 7,
+     "comment": null
+    },
+    {
+     "name": "wandb_run_name",
+     "value": "'ft-' + str(time.time())",
+     "line": 8,
+     "comment": null
+    },
+    {
+     "name": "dataset",
+     "value": "'shakespeare'",
+     "line": 10,
+     "comment": null
+    },
+    {
+     "name": "init_from",
+     "value": "'gpt2-xl'",
+     "line": 11,
+     "comment": "this is the largest GPT-2 model"
+    },
+    {
+     "name": "always_save_checkpoint",
+     "value": "False",
+     "line": 14,
+     "comment": null
+    },
+    {
+     "name": "batch_size",
+     "value": "1",
+     "line": 19,
+     "comment": null
+    },
+    {
+     "name": "gradient_accumulation_steps",
+     "value": "32",
+     "line": 20,
+     "comment": null
+    },
+    {
+     "name": "max_iters",
+     "value": "20",
+     "line": 21,
+     "comment": null
+    },
+    {
+     "name": "learning_rate",
+     "value": "3e-05",
+     "line": 24,
+     "comment": null
+    },
+    {
+     "name": "decay_lr",
+     "value": "False",
+     "line": 25,
+     "comment": null
+    }
+   ]
+  },
+  {
+   "file": "config/train_gpt2.py",
+   "overrides": [
+    {
+     "name": "wandb_log",
+     "value": "True",
+     "line": 5,
+     "comment": null
+    },
+    {
+     "name": "wandb_project",
+     "value": "'owt'",
+     "line": 6,
+     "comment": null
+    },
+    {
+     "name": "wandb_run_name",
+     "value": "'gpt2-124M'",
+     "line": 7,
+     "comment": null
+    },
+    {
+     "name": "batch_size",
+     "value": "12",
+     "line": 11,
+     "comment": null
+    },
+    {
+     "name": "block_size",
+     "value": "1024",
+     "line": 12,
+     "comment": null
+    },
+    {
+     "name": "gradient_accumulation_steps",
+     "value": "5 * 8",
+     "line": 13,
+     "comment": null
+    },
+    {
+     "name": "max_iters",
+     "value": "600000",
+     "line": 16,
+     "comment": null
+    },
+    {
+     "name": "lr_decay_iters",
+     "value": "600000",
+     "line": 17,
+     "comment": null
+    },
+    {
+     "name": "eval_interval",
+     "value": "1000",
+     "line": 20,
+     "comment": null
+    },
+    {
+     "name": "eval_iters",
+     "value": "200",
+     "line": 21,
+     "comment": null
+    },
+    {
+     "name": "log_interval",
+     "value": "10",
+     "line": 22,
+     "comment": null
+    },
+    {
+     "name": "weight_decay",
+     "value": "0.1",
+     "line": 25,
+     "comment": null
+    }
+   ]
+  },
+  {
+   "file": "config/train_shakespeare_char.py",
+   "overrides": [
+    {
+     "name": "out_dir",
+     "value": "'out-shakespeare-char'",
+     "line": 4,
+     "comment": null
+    },
+    {
+     "name": "eval_interval",
+     "value": "250",
+     "line": 5,
+     "comment": "keep frequent because we'll overfit"
+    },
+    {
+     "name": "eval_iters",
+     "value": "200",
+     "line": 6,
+     "comment": null
+    },
+    {
+     "name": "log_interval",
+     "value": "10",
+     "line": 7,
+     "comment": "don't print too too often"
+    },
+    {
+     "name": "always_save_checkpoint",
+     "value": "False",
+     "line": 10,
+     "comment": null
+    },
+    {
+     "name": "wandb_log",
+     "value": "False",
+     "line": 12,
+     "comment": "override via command line if you like"
+    },
+    {
+     "name": "wandb_project",
+     "value": "'shakespeare-char'",
+     "line": 13,
+     "comment": null
+    },
+    {
+     "name": "wandb_run_name",
+     "value": "'mini-gpt'",
+     "line": 14,
+     "comment": null
+    },
+    {
+     "name": "dataset",
+     "value": "'shakespeare_char'",
+     "line": 16,
+     "comment": null
+    },
+    {
+     "name": "gradient_accumulation_steps",
+     "value": "1",
+     "line": 17,
+     "comment": null
+    },
+    {
+     "name": "batch_size",
+     "value": "64",
+     "line": 18,
+     "comment": null
+    },
+    {
+     "name": "block_size",
+     "value": "256",
+     "line": 19,
+     "comment": "context of up to 256 previous characters"
+    },
+    {
+     "name": "n_layer",
+     "value": "6",
+     "line": 22,
+     "comment": null
+    },
+    {
+     "name": "n_head",
+     "value": "6",
+     "line": 23,
+     "comment": null
+    },
+    {
+     "name": "n_embd",
+     "value": "384",
+     "line": 24,
+     "comment": null
+    },
+    {
+     "name": "dropout",
+     "value": "0.2",
+     "line": 25,
+     "comment": null
+    },
+    {
+     "name": "learning_rate",
+     "value": "0.001",
+     "line": 27,
+     "comment": "with baby networks can afford to go a bit higher"
+    },
+    {
+     "name": "max_iters",
+     "value": "5000",
+     "line": 28,
+     "comment": null
+    },
+    {
+     "name": "lr_decay_iters",
+     "value": "5000",
+     "line": 29,
+     "comment": "make equal to max_iters usually"
+    },
+    {
+     "name": "min_lr",
+     "value": "0.0001",
+     "line": 30,
+     "comment": "learning_rate / 10 usually"
+    },
+    {
+     "name": "beta2",
+     "value": "0.99",
+     "line": 31,
+     "comment": "make a bit bigger because number of tokens per iter is small"
+    },
+    {
+     "name": "warmup_iters",
+     "value": "100",
+     "line": 33,
+     "comment": "not super necessary potentially"
+    }
+   ]
+  }
+ ],
+ "pretrained_variants": [
+  {
+   "variant": "gpt2",
+   "n_layer": 12,
+   "n_head": 12,
+   "n_embd": 768,
+   "line": 217,
+   "params_comment": "124M params"
+  },
+  {
+   "variant": "gpt2-medium",
+   "n_layer": 24,
+   "n_head": 16,
+   "n_embd": 1024,
+   "line": 218,
+   "params_comment": "350M params"
+  },
+  {
+   "variant": "gpt2-large",
+   "n_layer": 36,
+   "n_head": 20,
+   "n_embd": 1280,
+   "line": 219,
+   "params_comment": "774M params"
+  },
+  {
+   "variant": "gpt2-xl",
+   "n_layer": 48,
+   "n_head": 25,
+   "n_embd": 1600,
+   "line": 220,
+   "params_comment": "1558M params"
+  }
+ ],
+ "anchors": {
+  "model.py": {
+   "qkv_proj": {
+    "line": 35,
+    "text": "self.c_attn = nn.Linear(config.n_embd, 3 * config.n_embd, bias=config.bias)"
+   },
+   "qkv_split": {
+    "line": 56,
+    "text": "q, k, v  = self.c_attn(x).split(self.n_embd, dim=2)"
+   },
+   "head_reshape": {
+    "line": 57,
+    "text": "k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # (B, nh, T, hs)"
+   },
+   "flash_check": {
+    "line": 45,
+    "text": "self.flash = hasattr(torch.nn.functional, 'scaled_dot_product_attention')"
+   },
+   "flash_call": {
+    "line": 64,
+    "text": "y = torch.nn.functional.scaled_dot_product_attention(q, k, v, attn_mask=None, dropout_p=self.dropout if self.training else 0, is_causal=True)"
+   },
+   "manual_scale": {
+    "line": 67,
+    "text": "att = (q @ k.transpose(-2, -1)) * (1.0 / math.sqrt(k.size(-1)))"
+   },
+   "causal_mask": {
+    "line": 68,
+    "text": "att = att.masked_fill(self.bias[:,:,:T,:T] == 0, float('-inf'))"
+   },
+   "softmax": {
+    "line": 69,
+    "text": "att = F.softmax(att, dim=-1)"
+   },
+   "att_v": {
+    "line": 71,
+    "text": "y = att @ v # (B, nh, T, T) x (B, nh, T, hs) -> (B, nh, T, hs)"
+   },
+   "head_merge": {
+    "line": 72,
+    "text": "y = y.transpose(1, 2).contiguous().view(B, T, C) # re-assemble all head outputs side by side"
+   },
+   "out_proj": {
+    "line": 75,
+    "text": "y = self.resid_dropout(self.c_proj(y))"
+   },
+   "mlp_fc": {
+    "line": 82,
+    "text": "self.c_fc    = nn.Linear(config.n_embd, 4 * config.n_embd, bias=config.bias)"
+   },
+   "gelu": {
+    "line": 83,
+    "text": "self.gelu    = nn.GELU()"
+   },
+   "residual_attn": {
+    "line": 104,
+    "text": "x = x + self.attn(self.ln_1(x))"
+   },
+   "residual_mlp": {
+    "line": 105,
+    "text": "x = x + self.mlp(self.ln_2(x))"
+   },
+   "wte": {
+    "line": 127,
+    "text": "wte = nn.Embedding(config.vocab_size, config.n_embd),"
+   },
+   "wpe": {
+    "line": 128,
+    "text": "wpe = nn.Embedding(config.block_size, config.n_embd),"
+   },
+   "blocks": {
+    "line": 130,
+    "text": "h = nn.ModuleList([Block(config) for _ in range(config.n_layer)]),"
+   },
+   "ln_f": {
+    "line": 131,
+    "text": "ln_f = LayerNorm(config.n_embd, bias=config.bias),"
+   },
+   "lm_head": {
+    "line": 133,
+    "text": "self.lm_head = nn.Linear(config.n_embd, config.vocab_size, bias=False)"
+   },
+   "weight_tying": {
+    "line": 138,
+    "text": "self.transformer.wte.weight = self.lm_head.weight # https://paperswithcode.com/method/weight-tying"
+   },
+   "scaled_init": {
+    "line": 145,
+    "text": "torch.nn.init.normal_(p, mean=0.0, std=0.02/math.sqrt(2 * config.n_layer))"
+   },
+   "tok_emb": {
+    "line": 177,
+    "text": "tok_emb = self.transformer.wte(idx) # token embeddings of shape (b, t, n_embd)"
+   },
+   "pos_emb": {
+    "line": 178,
+    "text": "pos_emb = self.transformer.wpe(pos) # position embeddings of shape (t, n_embd)"
+   },
+   "emb_add": {
+    "line": 179,
+    "text": "x = self.transformer.drop(tok_emb + pos_emb)"
+   },
+   "block_loop": {
+    "line": 180,
+    "text": "for block in self.transformer.h:"
+   },
+   "final_norm": {
+    "line": 182,
+    "text": "x = self.transformer.ln_f(x)"
+   },
+   "loss": {
+    "line": 187,
+    "text": "loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-1)"
+   },
+   "infer_last": {
+    "line": 190,
+    "text": "logits = self.lm_head(x[:, [-1], :]) # note: using list [-1] to preserve the time dim"
+   },
+   "crop": {
+    "line": 195,
+    "text": "def crop_block_size(self, block_size):"
+   },
+   "transpose_weights": {
+    "line": 245,
+    "text": "transposed = ['attn.c_attn.weight', 'attn.c_proj.weight', 'mlp.c_fc.weight', 'mlp.c_proj.weight']"
+   },
+   "decay_split": {
+    "line": 270,
+    "text": "decay_params = [p for n, p in param_dict.items() if p.dim() >= 2]"
+   },
+   "fused_adamw": {
+    "line": 282,
+    "text": "use_fused = fused_available and device_type == 'cuda'"
+   },
+   "mfu_formula": {
+    "line": 296,
+    "text": "flops_per_token = 6*N + 12*L*H*Q*T"
+   },
+   "a100_peak": {
+    "line": 301,
+    "text": "flops_promised = 312e12 # A100 GPU bfloat16 peak flops is 312 TFLOPS"
+   },
+   "gen_crop": {
+    "line": 314,
+    "text": "idx_cond = idx if idx.size(1) <= self.config.block_size else idx[:, -self.config.block_size:]"
+   },
+   "gen_temp": {
+    "line": 318,
+    "text": "logits = logits[:, -1, :] / temperature"
+   },
+   "gen_topk": {
+    "line": 321,
+    "text": "v, _ = torch.topk(logits, min(top_k, logits.size(-1)))"
+   },
+   "gen_softmax": {
+    "line": 324,
+    "text": "probs = F.softmax(logits, dim=-1)"
+   },
+   "gen_sample": {
+    "line": 326,
+    "text": "idx_next = torch.multinomial(probs, num_samples=1)"
+   },
+   "gen_append": {
+    "line": 328,
+    "text": "idx = torch.cat((idx, idx_next), dim=1)"
+   },
+   "ln_no_bias": {
+    "line": 24,
+    "text": "self.bias = nn.Parameter(torch.zeros(ndim)) if bias else None"
+   },
+   "ln_forward": {
+    "line": 27,
+    "text": "return F.layer_norm(input, self.weight.shape, self.weight, self.bias, 1e-5)"
+   }
+  },
+  "train.py": {
+   "ddp_detect": {
+    "line": 82,
+    "text": "ddp = int(os.environ.get('RANK', -1)) != -1 # is this a ddp run?"
+   },
+   "init_pg": {
+    "line": 84,
+    "text": "init_process_group(backend=backend)"
+   },
+   "grad_accum_split": {
+    "line": 95,
+    "text": "gradient_accumulation_steps //= ddp_world_size"
+   },
+   "tokens_per_iter": {
+    "line": 101,
+    "text": "tokens_per_iter = gradient_accumulation_steps * ddp_world_size * batch_size * block_size"
+   },
+   "seed": {
+    "line": 106,
+    "text": "torch.manual_seed(1337 + seed_offset)"
+   },
+   "tf32": {
+    "line": 107,
+    "text": "torch.backends.cuda.matmul.allow_tf32 = True # allow tf32 on matmul"
+   },
+   "autocast": {
+    "line": 112,
+    "text": "ctx = nullcontext() if device_type == 'cpu' else torch.amp.autocast(device_type=device_type, dtype=ptdtype)"
+   },
+   "memmap_train": {
+    "line": 120,
+    "text": "data = np.memmap(os.path.join(data_dir, 'train.bin'), dtype=np.uint16, mode='r')"
+   },
+   "random_ix": {
+    "line": 123,
+    "text": "ix = torch.randint(len(data) - block_size, (batch_size,))"
+   },
+   "xy_shift": {
+    "line": 125,
+    "text": "y = torch.stack([torch.from_numpy((data[i+1:i+1+block_size]).astype(np.int64)) for i in ix])"
+   },
+   "pin_memory": {
+    "line": 128,
+    "text": "x, y = x.pin_memory().to(device, non_blocking=True), y.pin_memory().to(device, non_blocking=True)"
+   },
+   "meta_pickle": {
+    "line": 138,
+    "text": "meta_path = os.path.join(data_dir, 'meta.pkl')"
+   },
+   "scratch_vocab": {
+    "line": 155,
+    "text": "model_args['vocab_size'] = meta_vocab_size if meta_vocab_size is not None else 50304"
+   },
+   "resume_load": {
+    "line": 162,
+    "text": "checkpoint = torch.load(ckpt_path, map_location=device)"
+   },
+   "orig_mod_fix": {
+    "line": 174,
+    "text": "unwanted_prefix = '_orig_mod.'"
+   },
+   "crop_call": {
+    "line": 191,
+    "text": "model.crop_block_size(block_size)"
+   },
+   "grad_scaler": {
+    "line": 196,
+    "text": "scaler = torch.cuda.amp.GradScaler(enabled=(dtype == 'float16'))"
+   },
+   "configure_opt": {
+    "line": 199,
+    "text": "optimizer = model.configure_optimizers(weight_decay, learning_rate, (beta1, beta2), device_type)"
+   },
+   "compile": {
+    "line": 208,
+    "text": "model = torch.compile(model) # requires PyTorch 2.0"
+   },
+   "ddp_wrap": {
+    "line": 212,
+    "text": "model = DDP(model, device_ids=[ddp_local_rank])"
+   },
+   "estimate_loss": {
+    "line": 216,
+    "text": "def estimate_loss():"
+   },
+   "lr_warmup": {
+    "line": 234,
+    "text": "return learning_rate * (it + 1) / (warmup_iters + 1)"
+   },
+   "lr_cosine": {
+    "line": 241,
+    "text": "coeff = 0.5 * (1.0 + math.cos(math.pi * decay_ratio)) # coeff ranges 0..1"
+   },
+   "lr_set": {
+    "line": 258,
+    "text": "lr = get_lr(iter_num) if decay_lr else learning_rate"
+   },
+   "eval_trigger": {
+    "line": 263,
+    "text": "if iter_num % eval_interval == 0 and master_process:"
+   },
+   "save_ckpt": {
+    "line": 286,
+    "text": "torch.save(checkpoint, os.path.join(out_dir, 'ckpt.pt'))"
+   },
+   "micro_loop": {
+    "line": 292,
+    "text": "for micro_step in range(gradient_accumulation_steps):"
+   },
+   "no_sync": {
+    "line": 298,
+    "text": "model.require_backward_grad_sync = (micro_step == gradient_accumulation_steps - 1)"
+   },
+   "loss_scale": {
+    "line": 301,
+    "text": "loss = loss / gradient_accumulation_steps # scale the loss to account for gradient accumulation"
+   },
+   "prefetch": {
+    "line": 250,
+    "text": "X, Y = get_batch('train') # fetch the very first batch"
+   },
+   "backward": {
+    "line": 305,
+    "text": "scaler.scale(loss).backward()"
+   },
+   "clip": {
+    "line": 309,
+    "text": "torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)"
+   },
+   "opt_step": {
+    "line": 311,
+    "text": "scaler.step(optimizer)"
+   },
+   "zero_grad": {
+    "line": 314,
+    "text": "optimizer.zero_grad(set_to_none=True)"
+   },
+   "mfu_ema": {
+    "line": 326,
+    "text": "running_mfu = mfu if running_mfu == -1.0 else 0.9*running_mfu + 0.1*mfu"
+   },
+   "log_print": {
+    "line": 327,
+    "text": "print(f\"iter {iter_num}: loss {lossf:.4f}, time {dt*1000:.2f}ms, mfu {running_mfu*100:.2f}%\")"
+   },
+   "max_iters_break": {
+    "line": 332,
+    "text": "if iter_num > max_iters:"
+   },
+   "destroy_pg": {
+    "line": 336,
+    "text": "destroy_process_group()"
+   },
+   "configurator_exec": {
+    "line": 77,
+    "text": "exec(open('configurator.py').read()) # overrides from command line or config file"
+   }
+  },
+  "sample.py": {
+   "tiktoken": {
+    "line": 72,
+    "text": "enc = tiktoken.get_encoding(\"gpt2\")"
+   },
+   "meta_encode": {
+    "line": 66,
+    "text": "stoi, itos = meta['stoi'], meta['itos']"
+   },
+   "file_prompt": {
+    "line": 77,
+    "text": "if start.startswith('FILE:'):"
+   },
+   "generate_call": {
+    "line": 87,
+    "text": "y = model.generate(x, max_new_tokens, temperature=temperature, top_k=top_k)"
+   },
+   "eval_mode": {
+    "line": 51,
+    "text": "model.eval()"
+   }
+  },
+  "configurator.py": {
+   "config_file": {
+    "line": 24,
+    "text": "config_file = arg"
+   },
+   "exec_file": {
+    "line": 28,
+    "text": "exec(open(config_file).read())"
+   },
+   "kv_parse": {
+    "line": 32,
+    "text": "key, val = arg.split('=')"
+   },
+   "literal_eval": {
+    "line": 37,
+    "text": "attempt = literal_eval(val)"
+   },
+   "type_check": {
+    "line": 42,
+    "text": "assert type(attempt) == type(globals()[key])"
+   },
+   "override": {
+    "line": 45,
+    "text": "globals()[key] = attempt"
+   },
+   "unknown_key": {
+    "line": 47,
+    "text": "raise ValueError(f\"Unknown config key: {key}\")"
+   }
+  }
+ },
+ "unconfirmed_anchors": []
+}

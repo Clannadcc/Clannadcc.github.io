@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 6 课 · 内存管理 | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:60%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 6 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a class="on" href="#"><span class="num">06</span>内存管理</a></li>
+    <li><a href="lesson07.html"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 06 / 10</div>
+  <h1>内存管理</h1>
+  <div class="meta">预计 <b>55 分钟</b> ｜ 难度 <b>★★★★</b> ｜ <b>mm/memory.c</b> 1225 行 + <b>mm/swap.c</b> 857 行 + <b>include/linux/mm.h</b></div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>搞清两件事——缺页之后内核怎么"凭空变出一页"，以及写时复制（COW）到底怎么实现。COW 是 <code>fork()</code> 能便宜的全部原因，也是 1.0 里最漂亮的一段代码。</p>
+  </div>
+
+  <h2>一、直觉：内存的最小货币单位是"页"</h2>
+
+  <p>386 的分页机制把 4GB 虚拟地址空间切成 <strong>4KB 一块</strong>，每一块叫一页。为什么是 4KB 而不是别的数？因为地址的最后 12 位不参与翻译（2<sup>12</sup> = 4096），剩下 20 位用来查表。</p>
+
+  <p>20 位又分成两半：高 10 位查 <strong>页目录</strong>（1024 项），低 10 位查 <strong>页表</strong>（1024 项）。所以 1024 × 1024 × 4096 = 4GB。这个数字不是巧合，是设计出来的。</p>
+
+  <figure>
+    <svg viewBox="0 0 660 240" width="100%" style="max-width:640px" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#b45309"/></marker></defs>
+
+      <text x="10" y="16" font-family="monospace" font-size="11" fill="#b45309">一个 32 位虚拟地址被拆成三段</text>
+
+      <rect x="10" y="26" width="110" height="34" fill="#fdf3e7" stroke="#e9cfab"/>
+      <text x="65" y="48" text-anchor="middle" font-family="monospace" font-size="12" fill="#b45309">31 … 22</text>
+      <rect x="120" y="26" width="110" height="34" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="175" y="48" text-anchor="middle" font-family="monospace" font-size="12" fill="#2f6f4f">21 … 12</text>
+      <rect x="230" y="26" width="100" height="34" fill="#eef3f8" stroke="#d3e0ec"/>
+      <text x="280" y="48" text-anchor="middle" font-family="monospace" font-size="12" fill="#2b5f8a">11 … 0</text>
+
+      <text x="65" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#8a6a3f">页目录索引 10 位</text>
+      <text x="175" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#2f6f4f">页表索引 10 位</text>
+      <text x="280" y="76" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#2b5f8a">页内偏移 12 位</text>
+
+      <rect x="10" y="100" width="120" height="46" rx="6" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="70" y="119" text-anchor="middle" font-family="monospace" font-size="11" fill="#1f2328">CR3</text>
+      <text x="70" y="135" text-anchor="middle" font-family="monospace" font-size="10" fill="#8b929c">页目录物理地址</text>
+
+      <rect x="170" y="100" width="120" height="46" rx="6" fill="#fdf3e7" stroke="#e9cfab"/>
+      <text x="230" y="119" text-anchor="middle" font-family="monospace" font-size="11" fill="#b45309">页目录</text>
+      <text x="230" y="135" text-anchor="middle" font-family="monospace" font-size="10" fill="#8a6a3f">1024 项 × 4 字节</text>
+
+      <rect x="330" y="100" width="120" height="46" rx="6" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="390" y="119" text-anchor="middle" font-family="monospace" font-size="11" fill="#2f6f4f">页表</text>
+      <text x="390" y="135" text-anchor="middle" font-family="monospace" font-size="10" fill="#4a8065">1024 项 × 4 字节</text>
+
+      <rect x="490" y="100" width="150" height="46" rx="6" fill="#eef3f8" stroke="#d3e0ec"/>
+      <text x="565" y="119" text-anchor="middle" font-family="monospace" font-size="11" fill="#2b5f8a">物理页</text>
+      <text x="565" y="135" text-anchor="middle" font-family="monospace" font-size="10" fill="#4a7088">4096 字节</text>
+
+      <line x1="130" y1="123" x2="166" y2="123" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="290" y1="123" x2="326" y2="123" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="450" y1="123" x2="486" y2="123" stroke="#b45309" stroke-width="1.4" marker-end="url(#ar)"/>
+
+      <text x="230" y="170" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#8b929c">取第 [31:22] 项</text>
+      <text x="390" y="170" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#8b929c">取第 [21:12] 项</text>
+
+      <text x="10" y="205" font-family="monospace" font-size="10.5" fill="#8b929c">改一个页 = 4KB；改一张页表 = 1024 页 = 4MB；</text>
+      <text x="10" y="222" font-family="monospace" font-size="10.5" fill="#8b929c">页目录一张就管整个 4GB</text>
+    </svg>
+    <figcaption>两级页表：用 4MB 的表管 4GB 空间，而且不用一次全建</figcaption>
+  </figure>
+
+  <div class="note">
+    <b>为什么必须两级？</b>如果一级页表直接管 4GB，需要 4GB/4KB = 100 万项 × 4 字节 = <strong>4MB</strong>，而且每个进程都要一份。两级的好处是：<strong>大部分页表根本不用建</strong>——一个只用了 8MB 内存的进程，只需要 2 张页表（8KB）而不是 4MB。
+  </div>
+
+  <h2>二、页表项：低 12 位是"标签"，高 20 位是地址</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/mm.h:170-183</span><span>C</span></div>
+<pre>#define PAGE_PRESENT	0x001
+#define PAGE_RW		0x002
+#define PAGE_USER	0x004
+#define PAGE_PWT	0x008	<span class="c">/* 486 only - not used currently */</span>
+#define PAGE_PCD	0x010	<span class="c">/* 486 only - not used currently */</span>
+#define PAGE_ACCESSED	0x020
+#define PAGE_DIRTY	0x040
+#define <span class="n">PAGE_COW</span>	0x200	<span class="c">/* implemented in software (one of the AVL bits) */</span>
+
+#define PAGE_PRIVATE	(PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_ACCESSED | PAGE_COW)
+#define PAGE_SHARED	(PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_ACCESSED)
+#define <span class="n">PAGE_COPY</span>	(PAGE_PRESENT | PAGE_USER | PAGE_ACCESSED | PAGE_COW)
+#define PAGE_READONLY	(PAGE_PRESENT | PAGE_USER | PAGE_ACCESSED)
+#define PAGE_TABLE	(PAGE_PRESENT | PAGE_RW | PAGE_USER | PAGE_ACCESSED)</pre>
+  </div>
+
+  <p>重点看 <code>PAGE_COPY</code>：它有 <code>PRESENT</code>、有 <code>USER</code>，<strong>但没有 <code>RW</code></strong>——所以这个页是<em>只读</em>的。同时它有一个 <code>PAGE_COW</code> 位（bit 9）。</p>
+
+  <p>bit 9 在 Intel 的手册里属于 "available for system software"（可用位），硬件完全不看。Linux 借来标记"这个只读是<em>假</em>的只读，是 COW 造成的，随时可以升级成可写"。</p>
+
+  <div class="warn">
+    <b>这个设计的关键含义：</b>当用户程序写一个 <code>PAGE_COPY</code> 的页时，CPU 会因为"只读却要写"触发缺页（<code>error_code</code> 的 bit0 = 1）。内核进来看见 <code>PAGE_COW</code> 位，就知道"哦这是自己人，复制一页给他"；如果<strong>没有</strong> <code>PAGE_COW</code> 位，那就是真的权限不够，发 <code>SIGSEGV</code>。
+  </div>
+
+  <h2>三、do_page_fault：14 号门的总入口</h2>
+
+  <div class="code">
+    <div class="cap"><span>mm/memory.c:886-924</span><span>C</span></div>
+<pre>asmlinkage void do_page_fault(struct pt_regs *regs, unsigned long error_code)
+{
+	unsigned long address;
+	unsigned long user_esp = 0;
+	unsigned int bit;
+
+	<span class="c">/* get the address */</span>
+	__asm__("movl %%cr2,%0":"=r" (<span class="n">address</span>));
+	if (address &lt; TASK_SIZE) {
+		if (error_code &amp; 4) {	<span class="c">/* user mode access? */</span>
+			if (regs-&gt;eflags &amp; VM_MASK) { ... }
+			else 
+				user_esp = regs-&gt;esp;
+		}
+		if (error_code &amp; 1)
+			<span class="n">do_wp_page</span>(error_code, address, current, user_esp);
+		else
+			<span class="n">do_no_page</span>(error_code, address, current, user_esp);
+		return;
+	}
+	address -= TASK_SIZE;
+	...
+	printk("Unable to handle kernel paging request");
+	printk(" at address %08lx\n",address);
+	die_if_kernel("Oops", regs, error_code);
+	do_exit(SIGKILL);
+}</pre>
+  </div>
+
+  <p>第一行 <code>movl %%cr2</code> 是取"出事的地址"。<strong>CR2 这个寄存器是专门为缺页设计的</strong>——CPU 在触发 14 号异常之前，会自动把出错的线性地址存进 CR2。所以内核不需要从栈上猜地址。</p>
+
+  <h3>3.1 error_code 的三个位</h3>
+
+  <p>第二个参数 <code>error_code</code> 是 CPU 自动压栈的，三位各有含义：</p>
+
+  <table>
+    <tr><th>位</th><th>值</th><th>含义</th><th>用途</th></tr>
+    <tr><td>bit 0</td><td>0 = 页不存在<br>1 = 保护错</td><td>到底是"没有"还是"不许"</td><td>决定走 <code>do_no_page</code> 还是 <code>do_wp_page</code></td></tr>
+    <tr><td>bit 1</td><td>0 = 读<br>1 = 写</td><td>访问类型</td><td>COW 只对写感兴趣</td></tr>
+    <tr><td>bit 2</td><td>0 = 内核态<br>1 = 用户态</td><td>谁触发的</td><td>决定要不要记 <code>user_esp</code></td></tr>
+  </table>
+
+  <p><code>mm/memory.c:903-906</code> 那两行就是全部的路由逻辑：</p>
+
+  <div class="code">
+    <div class="cap"><span>mm/memory.c:903-906</span><span>C</span></div>
+<pre>		if (error_code &amp; 1)
+			do_wp_page(error_code, address, current, user_esp);
+		else
+			do_no_page(error_code, address, current, user_esp);</pre>
+  </div>
+
+  <p>一位二选一。整门课里最简洁的分支。</p>
+
+  <h2>四、do_no_page：凭空变出一页</h2>
+
+  <div class="code">
+    <div class="cap"><span>mm/memory.c:822-879（节选）</span><span>C</span></div>
+<pre>void do_no_page(unsigned long error_code, unsigned long address,
+	struct task_struct *tsk, unsigned long user_esp)
+{
+	unsigned long tmp;
+	unsigned long page;
+	struct vm_area_struct * mpnt;
+
+	page = get_empty_pgtable(tsk,address);	<span class="c">/* 页表可能还不存在 */</span>
+	if (!page)
+		return;
+	page &amp;= PAGE_MASK;
+	page += PAGE_PTR(address);
+	tmp = *(unsigned long *) page;
+	if (tmp &amp; PAGE_PRESENT)
+		return;				<span class="c">/* 别人已经填好了，抢跑了 */</span>
+	++tsk-&gt;rss;
+	if (tmp) {
+		++tsk-&gt;maj_flt;
+		<span class="n">swap_in</span>((unsigned long *) page);	<span class="c">/* 在 swap 里，读回来 */</span>
+		return;
+	}
+	address &amp;= 0xfffff000;
+	tmp = 0;
+	for (mpnt = tsk-&gt;mmap; mpnt != NULL; mpnt = mpnt-&gt;vm_next) {
+		if (address &lt; mpnt-&gt;vm_start)
+			break;
+		if (address &gt;= mpnt-&gt;vm_end) {
+			tmp = mpnt-&gt;vm_end;
+			continue;
+		}
+		if (!mpnt-&gt;vm_ops || !mpnt-&gt;vm_ops-&gt;nopage) {
+			++tsk-&gt;min_flt;
+			<span class="n">get_empty_page</span>(tsk,address);	<span class="c">/* 匿名页，给个全零的 */</span>
+			return;
+		}
+		mpnt-&gt;vm_ops-&gt;nopage(error_code, mpnt, address);
+		return;
+	}
+	...
+	if (mpnt &amp;&amp; mpnt == tsk-&gt;stk_vma &amp;&amp;
+	    address - tmp &gt; mpnt-&gt;vm_start - address &amp;&amp;
+	    tsk-&gt;rlim[RLIMIT_STACK].rlim_cur &gt; mpnt-&gt;vm_end - address) {
+		mpnt-&gt;vm_start = address;	<span class="c">/* 栈自动增长 */</span>
+		goto ok_no_page;
+	}
+	...
+	send_sig(SIGSEGV,tsk,1);		<span class="c">/* 真越界了 */</span></pre>
+  </div>
+
+  <p>逻辑是三层判断：</p>
+
+  <p><strong>① 页表项非空但没 present？</strong>说明这页被换出去了，<code>swap_in</code> 读回来（<code>maj_flt</code> 加 1，因为要等磁盘）。</p>
+
+  <p><strong>② 地址落在某个 <code>vm_area_struct</code> 里？</strong>如果这个区域有 <code>vm_ops-&gt;nopage</code>（比如 mmap 的文件），就交给它去读文件；没有就是匿名映射，直接 <code>get_empty_page</code> 给一页全零的。</p>
+
+  <p><strong>③ 地址不在任何区域里？</strong>再检查两种情况：是不是在 <code>brk</code> 范围（<code>malloc</code> 扩展的堆），是不是栈往下长了。<code>mm/memory.c:864-868</code> 那个判断就是<strong>栈自动增长</strong>——如果是栈区域且只超出了不多，就把 <code>vm_start</code> 往下挪，允许。</p>
+
+  <p>三种都不是，才 <code>SIGSEGV</code>。</p>
+
+  <div class="note">
+    <b><code>min_flt</code> 和 <code>maj_flt</code> 的区别：</b><br>
+    <code>min_flt</code>（minor fault）= 不需要读磁盘，内核自己能搞定（给个零页、复制一页）。<br>
+    <code>maj_flt</code>（major fault）= 必须等磁盘 I/O（从 swap 读回来、从文件读）。<br>
+    用 <code>time</code> 命令看到的 "minor page faults / major page faults" 就是这两个数。
+  </div>
+
+  <h2>五、do_wp_page：COW 的全部秘密</h2>
+
+  <p>这是本课的核心。<code>mm/memory.c:616-649</code> 先做一轮快速检查，然后决定要不要真复制。</p>
+
+  <div class="code">
+    <div class="cap"><span>mm/memory.c:616-649（节选）</span><span>C</span></div>
+<pre>void do_wp_page(unsigned long error_code, unsigned long address,
+	struct task_struct * tsk, unsigned long user_esp)
+{
+	unsigned long page;
+	unsigned long * pg_table;
+
+	pg_table = PAGE_DIR_OFFSET(tsk-&gt;tss.cr3,address);
+	page = *pg_table;
+	if (!page)
+		return;
+	if ((page &amp; PAGE_PRESENT) &amp;&amp; page &lt; high_memory) {
+		pg_table = (unsigned long *) ((page &amp; PAGE_MASK) + PAGE_PTR(address));
+		page = *pg_table;
+		if (!(page &amp; PAGE_PRESENT))
+			return;
+		if (page &amp; PAGE_RW)
+			return;			<span class="c">/* 已经可写了，没事 */</span>
+		if (!(page &amp; <span class="n">PAGE_COW</span>)) {
+			if (user_esp &amp;&amp; tsk == current) {
+				current-&gt;tss.cr2 = address;
+				current-&gt;tss.error_code = error_code;
+				current-&gt;tss.trap_no = 14;
+				<span class="n">send_sig(SIGSEGV, tsk, 1);</span>	<span class="c">/* 真越权，杀掉 */</span>
+				return;
+			}
+		}
+		if (<span class="n">mem_map[MAP_NR(page)] == 1</span>) {
+			*pg_table |= PAGE_RW | PAGE_DIRTY;	<span class="c">/* 只有我在用，直接改权限 */</span>
+			invalidate();
+			return;
+		}
+		__do_wp_page(error_code, address, tsk, user_esp);
+		return;
+	}</pre>
+  </div>
+
+  <p>三个关键判断，按顺序：</p>
+
+  <p><strong>① 已经可写？</strong>直接返回。多核竞争或者重复触发时的兜底。</p>
+
+  <p><strong>② 没有 <code>PAGE_COW</code> 位？</strong>说明这个只读是<em>真的</em>只读（比如 <code>chmod 444</code> 的文件映射），发 <code>SIGSEGV</code>。</p>
+
+  <p><strong>③ <code>mem_map[页号] == 1</code>？</strong><em>这是整个 COW 的优化核心。</em><code>mem_map</code> 是一个数组，记录每个物理页被多少个页表项引用。如果只有 1 个引用，就没必要复制——直接把页表项的 <code>RW</code> 位打开，皆大欢喜。</p>
+
+  <p>只有引用数大于 1，才真正进 <code>__do_wp_page</code> 去复制：</p>
+
+  <div class="code">
+    <div class="cap"><span>mm/memory.c:551-584（节选）</span><span>C</span></div>
+<pre>static void __do_wp_page(unsigned long error_code, unsigned long address,
+	struct task_struct * tsk, unsigned long user_esp)
+{
+	unsigned long *pde, pte, old_page, prot;
+	unsigned long new_page;
+
+	new_page = __get_free_page(GFP_KERNEL);	<span class="c">/* 先申请，别在临界区里睡 */</span>
+	...
+	old_page = *(unsigned long *) pte;
+	...
+	prot = (old_page &amp; ~PAGE_MASK) | PAGE_RW;
+	old_page &amp;= PAGE_MASK;
+	if (mem_map[MAP_NR(old_page)] != 1) {
+		if (new_page) {
+			if (mem_map[MAP_NR(old_page)] &amp; MAP_PAGE_RESERVED)
+				++tsk-&gt;rss;
+			<span class="n">copy_page</span>(old_page,new_page);		<span class="c">/* 真复制 4KB */</span>
+			*(unsigned long *) pte = new_page | prot;
+			<span class="n">free_page(old_page);</span>			<span class="c">/* 我的引用没了 */</span>
+			invalidate();
+			return;
+		}
+		free_page(old_page);
+		<span class="n">oom(tsk);</span>				<span class="c">/* 没内存了 */</span>
+		*(unsigned long *) pte = BAD_PAGE | prot;
+		invalidate();
+		return;
+	}
+	*(unsigned long *) pte |= PAGE_RW;	<span class="c">/* 又变成只有我在用了 */</span>
+	invalidate();
+	if (new_page)
+		free_page(new_page);</pre>
+  </div>
+
+  <p>注意 <code>new_page = __get_free_page()</code> 放在了<strong>函数第一行</strong>。因为申请内存可能会睡（等别人释放页），而后面拿走 <code>pte</code> 指针之后就不能睡了——万一睡了，别人可能把页表改了，指针就悬空了。这是内核里非常常见的"提前分配、事后释放"模式。</p>
+
+  <p><code>invalidate()</code> 是什么？清 TLB。改了页表项之后，CPU 里的地址翻译缓存还是旧的，必须刷掉，否则下一次访问还是走老映射。</p>
+
+  <div class="warn">
+    <b>现在回头看 fork 为什么便宜：</b><code>fork()</code> 的时候<strong>一页数据都不复制</strong>，只是把父进程的页表项全部标成"只读 + PAGE_COW"，然后 <code>mem_map[页号]++</code>。<br>
+    父子进程谁先写，谁就触发一次 <code>do_wp_page</code>，那时才真的复制那 4KB。<br>
+    <strong>所以 <code>fork()</code> 的代价约等于"复制页表"，而不是"复制内存"。</strong>一个 100MB 的进程 fork 一次，如果子进程立刻 exec 掉，那 100MB 永远不会被复制。
+  </div>
+
+  <h2>六、空闲页链表：内存自己当链表节点</h2>
+
+  <div class="code">
+    <div class="cap"><span>mm/memory.c:1083-1098</span><span>C</span></div>
+<pre>	free_page_list = 0;
+	nr_free_pages = 0;
+	for (tmp = 0 ; tmp &lt; end_mem ; tmp += PAGE_SIZE) {
+		if (mem_map[MAP_NR(tmp)]) {
+			if (tmp &gt;= 0xA0000 &amp;&amp; tmp &lt; 0x100000)
+				reservedpages++;
+			else if (tmp &lt; (unsigned long) &amp;etext)
+				codepages++;
+			else
+				datapages++;
+			continue;
+		}
+		<span class="n">*(unsigned long *) tmp = free_page_list;</span>
+		free_page_list = tmp;
+		nr_free_pages++;
+	}</pre>
+  </div>
+
+  <p>看我高亮的两行。要建一个空闲页链表，通常需要额外的链表节点结构。但 Linux 干了件很省事的事：<strong>把"下一个节点的指针"直接写进那个空闲页的前 4 个字节。</strong></p>
+
+  <p>反正是空闲的，随便写。等到要用这一页时，<code>get_free_page</code> 会把它清零，那个野指针自然消失。</p>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/mm.h:86-103</span><span>C</span></div>
+<pre>/*
+ * This is timing-critical - most of the time in getting a new page
+ * goes to clearing the page. If you want a page without the clearing
+ * overhead, just use __get_free_page() directly..
+ */
+extern unsigned long __get_free_page(int priority);
+extern inline unsigned long get_free_page(int priority)
+{
+	unsigned long page;
+
+	page = __get_free_page(priority);
+	if (page)
+		__asm__ __volatile__("<span class="n">rep ; stosl</span>"
+			: /* no outputs */ \
+			:"a" (0),"c" (1024),"D" (page)
+			:"di","cx");
+	return page;
+}</pre>
+  </div>
+
+  <p>注释说得很直白：<strong>取页的开销主要在清零</strong>。<code>rep stosl</code> 写 1024 个 4 字节 = 4KB。想省这一步就直接调 <code>__get_free_page</code>——内核里那些"马上就要整块覆盖"的地方（比如读磁盘到缓冲区）就这么干。</p>
+
+  <p><code>mem_map</code> 数组本身也是"抢"出来的内存：<code>mm/memory.c:1065-1067</code> 把 <code>start_mem</code> 往上挪，划出 <code>页数 × 2 字节</code> 给 <code>mem_map</code> 用。所以 <code>mem_init</code> 必须排在所有 <code>*_init</code> 之后——上节课那张表的最后几行就是这个原因。</p>
+
+  <h2>七、swap：内存不够了怎么办</h2>
+
+  <p><code>mm/swap.c</code> 857 行，核心思路很简单：<strong>挑一个最久没用的页，写到交换分区，把页表项改成"非 present 但非零"</strong>。</p>
+
+  <p>这就是为什么 <code>do_no_page</code> 里要判断 <code>if (tmp)</code>——<strong>页表项非零但 present 为 0，说明这页在磁盘上</strong>。<code>swap_in</code> 把它读回来，同时顺手把别的页换出去。</p>
+
+  <p>1.0 的置换算法在 <code>mm/swap.c</code> 里，用的是简单的"时钟算法"（clock / second-chance）：给每个页一个访问位，扫一圈，访问过的清位放行，没访问过的淘汰。没有 LRU 链表，没有 active/inactive 双链表——那些都是后来的事。</p>
+
+  <div class="note">
+    <b>一个容易忽略的细节：</b>1.0 的 swap 是<strong>按页表整体换</strong>的，不是按单页（<code>swap_out</code> 一次处理一个页表 = 4MB 范围）。所以它在内存压力大时表现会比现代内核"一顿一顿"的——因为一次要扫 1024 个页表项才决定换谁。
+  </div>
+
+  <h2>八、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">手算一个地址的三级拆分</span></div>
+    <p>取虚拟地址 <code>0xC0001234</code>，按 10/10/12 拆成三段，算出页目录索引、页表索引、页内偏移各是多少。然后回答：这个地址属于内核空间还是用户空间？（对照 <code>include/linux/sched.h:38</code> 的 <code>TASK_SIZE</code>）</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">走一遍 COW 的完整流程</span></div>
+    <p>假设进程 A 有一页可写数据，现在执行 <code>fork()</code> 得到 B。请写出：<br>
+    ① fork 后这一页的页表项值变成什么（用 <code>mm.h</code> 里的宏表示）；<br>
+    ② <code>mem_map[页号]</code> 变成几；<br>
+    ③ B 第一次写这一页时，<code>error_code</code> 的低三位是什么，走哪个函数；<br>
+    ④ 如果此时 <code>mem_map</code> 还是 1（假设 A 已经退出了），会发生什么。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">找出栈自动增长的漏洞</span></div>
+    <p><code>mm/memory.c:864-868</code> 的栈增长判断里有 <code>address - tmp &gt; mpnt-&gt;vm_start - address</code>。这个条件限制了"一次最多往下长多少"。解释它为什么必须存在——如果不加这个限制，一个程序能靠不停地访问低地址干什么坏事？</p>
+  </div>
+
+  <h2>九、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li><code>PAGE_COPY</code> 和 <code>PAGE_READONLY</code> 的位有什么区别？为什么 COW 页必须额外带一个 <code>PAGE_COW</code>？</li>
+      <li>为什么 <code>do_wp_page</code> 要先检查 <code>mem_map[MAP_NR(page)] == 1</code>？省掉这一步会慢多少？</li>
+      <li><code>free_page_list</code> 的"下一个指针"存在哪里？为什么可以这么做，取出来用的时候不需要额外清理？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>第 7 课进<strong>文件系统（上）· VFS</strong>。你会看到 Linux 最成功的一个抽象层：<code>struct inode</code>、<code>struct file</code>、<code>file_operations</code>、<code>inode_operations</code>——这四个结构定义了此后三十年所有文件系统的接口。</p>
+    <p>重点跟一遍 <code>sys_open</code> → <code>do_open</code> → <code>open_namei</code> → <code>lookup</code> 的调用链，看"路径"是怎么一个字符一个字符变成 inode 的。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson05.html">← 第 5 课 · 进程与调度</a>
+    <a href="lesson07.html">第 7 课 · 文件系统（上）VFS →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>

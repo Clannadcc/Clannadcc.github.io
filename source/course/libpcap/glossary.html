@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语表 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 手册</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>术语表</h1>
+  <p class="lead">中英对照，每条都给出「在这个仓库里对应哪段代码」。术语不需要背，卡住时回来查。</p>
+
+  <div class="toolbar">
+    <input type="search" id="gSearch" placeholder="搜索术语，例如 promisc / 环形 / snaplen">
+    <span class="count" id="gCount"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:230px">术语（英 / 中）</th>
+        <th>解释</th>
+        <th style="width:190px">源码锚点</th>
+      </tr></thead>
+      <tbody id="glossBody"></tbody>
+    </table>
+  </div>
+
+  <h2>三个容易混淆的概念对</h2>
+  <div class="grid c3">
+    <div class="card">
+      <div class="card-h">snaplen vs caplen</div>
+      <p><b>snaplen</b> 是你请求的上限（句柄级）；<b>caplen</b> 是这个包实际抓了多长（包级）。<code>caplen ≤ snaplen ≤ len</code>。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">DLT vs LINKTYPE</div>
+      <p><b>DLT</b> 是平台内编号（可能各系统不同）；<b>LINKTYPE</b> 是文件里的标准编号。转换在 <code>pcap-common.c</code>。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">ps_recv vs 真实流量</div>
+      <p><b>ps_recv</b> 只统计「过了过滤器」的包，还包含应用没读走的。它与真实流量之间差着被过滤器拒掉的那部分。</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>相关：<a href="params.html">参数手册</a> · <a href="structs.html">数据结构浏览器</a></div>
+    <div class="gen">术语表由 <code>tools/gen_site_data.py</code> 生成，锚点行号对应 commit 15021c44</div>
+  </div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

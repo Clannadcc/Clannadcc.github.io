@@ -1,0 +1,95 @@
+# Hexo Configuration
+## Docs: https://hexo.io/docs/configuration.html
+## Source: https://github.com/hexojs/hexo
+
+# Site
+title: coolder's Blog
+subtitle: '源码研读 · 故障排查'
+description: '把一件小事拆成十几个环节，每个环节都小到可以单独读完。'
+keywords: 源码分析,Kubernetes,KubeVirt,虚拟化,eBPF,AI 基础设施,故障排查
+author: coolder
+language: zh-CN
+timezone: 'Asia/Shanghai'
+
+# URL
+url: https://clannadcc.github.io
+root: /
+# 保持与原站一致的固定链接，站内已有 100+ 处 /post/<slug>.html 与 /page/xxx/ 内链
+permalink: post/:title.html
+permalink_defaults:
+pretty_urls:
+  trailing_index: true # Set to false to remove trailing 'index.html' from permalinks
+  trailing_html: true # Set to false to remove trailing '.html' from permalinks
+
+# Directory
+source_dir: source
+public_dir: public
+tag_dir: tags
+archive_dir: archives
+category_dir: categories
+code_dir: downloads/code
+i18n_dir: :lang
+# 交互式课程站是独立的单页应用，原样拷贝不做渲染
+skip_render:
+  - 'course/**'
+  - 'mermaid/**'
+
+# Writing
+new_post_name: :title.md # File name of new posts
+default_layout: post
+titlecase: false # Transform title into titlecase
+external_link:
+  enable: true # Open external links in new tab
+  field: site # Apply to the whole site
+  exclude: ''
+filename_case: 0
+render_drafts: false
+post_asset_folder: false
+relative_link: false
+future: true
+
+# Home page setting
+index_generator:
+  path: ''
+  per_page: 10
+  order_by: -date
+
+# Category & Tag
+default_category: uncategorized
+category_map:
+tag_map:
+
+# Metadata elements
+meta_generator: true
+
+# Date / Time format
+date_format: YYYY-MM-DD
+time_format: HH:mm:ss
+updated_option: 'mtime'
+
+# Pagination
+per_page: 10
+pagination_dir: page
+
+# Include / Exclude file(s)
+include:
+exclude:
+ignore:
+
+# Extensions
+theme: butterfly
+
+# 本地搜索（butterfly local_search 需要 search.xml）
+search:
+  path: search.xml
+  field: post
+  content: true
+  format: html
+  limit: 10000
+
+# Deployment
+deploy:
+  type: git
+  repo: https://github.com/Clannadcc/Clannadcc.github.io.git
+  branch: main
+  message: 'deploy: {{ now("YYYY-MM-DD HH:mm:ss") }} {{ message }}'

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · 资源控制 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 7</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>7 · 资源控制</h1>
+  <p class="lead">先泼一盆冷水：<b>libpcap 没有 QoS、没有令牌桶、没有优先级调度</b>。全仓搜索不到任何限速或调度器实现。它做的只有三件事——<b>限制单个包的大小</b>、<b>限制缓冲的容量</b>、<b>控制交付的节奏</b>，然后把「丢了多少」如实报给你。</p>
+
+  <div class="analogy">
+    它像<b>水库的溢流堰</b>，不是水厂调度中心。堰的高度（buffer_size）决定能蓄多少水，堰口宽度（snaplen）决定每次放多少，闸门开合周期（timeout）决定放水节奏。水来得太猛，多余的直接漫过堰顶流走（ps_drop++），水库不会帮你「限流」，只会告诉你漫了多少。
+  </div>
+
+  <h2>四个真正的控制点</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:150px">控制点</th><th style="width:150px">参数</th><th style="width:110px">默认值</th><th>限制的是什么</th></tr></thead>
+      <tbody>
+        <tr><td>单包上限</td><td class="mono">snaplen</td><td class="mono">0 → 262144</td><td>每包拷进环的字节数。调小直接减少内存带宽与落盘体积 <span class="cite">pcap-int.h:151</span></td></tr>
+        <tr><td>缓冲容量</td><td class="mono">buffer_size</td><td class="mono">0 → 2 MiB</td><td>环能蓄多少包。这是<b>唯一能直接降低 ps_drop 的参数</b> <span class="cite">pcap-linux.c:2851</span></td></tr>
+        <tr><td>交付节奏</td><td class="mono">timeout</td><td class="mono">0（无限等）</td><td>内核攒多久交一批；V3 下即 <code>tp_retire_blk_tov</code> <span class="cite">pcap-linux.c:3367</span></td></tr>
+        <tr><td>交付时机</td><td class="mono">immediate</td><td class="mono">0（关）</td><td>关掉批量：包到即交，代价是退回 TPACKET_V2 <span class="cite">pcap-linux.c:2978</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>内存账：一个句柄到底占多少</h2>
+  <div class="stack">
+    <div class="layer"><div class="n">环形缓冲</div><div class="d"><code>buffer_size</code>，默认 2 MiB，由 <code>setsockopt(PACKET_RX_RING)</code> 向内核申请</div></div>
+    <div class="layer"><div class="n">oneshot 缓冲</div><div class="d">额外 <code>mmap</code> 一块 <code>snaplen</code> 大小的匿名内存，供 <code>pcap_next()</code> 把包拷出来用 <span class="cite">pcap-linux.c:2842</span>。默认 snaplen 即 256 KiB</div></div>
+    <div class="layer"><div class="n">句柄本身</div><div class="d"><code>sizeof(pcap_t) + sizeof(pcap_linux)</code>，单次 calloc，量级几 KB</div></div>
+  </div>
+  <p>按默认值推算：<b>每打开一个抓包句柄约 2.25 MiB</b>（2 MiB 环 + 256 KiB oneshot）。这是<span class="conf inf">推断</span>——两个数都来自源码常量，但内核实际分配可能因页对齐略有出入，且不同后端（netmap/DPDK）结构完全不同。</p>
+
+  <div class="note">
+    <b>实用含义：</b>一个进程开 100 个句柄抓 100 个网卡，光缓冲就要 225 MiB。这时候 <code>snaplen</code> 和 <code>buffer_size</code> 不是「调优项」，是「容量规划项」。
+  </div>
+
+  <h2>丢包统计：唯一可信的反馈信号</h2>
+  <p>libpcap 不能限流，但能告诉你哪里漏了。<code>pcap_stats()</code> 在 Linux 上就是把内核计数读出来：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:1552-1554 从内核取统计</span></div>
+    <pre><span class="ln">1552</span>	<span class="kw">if</span> (getsockopt(handle-&gt;fd, SOL_PACKET, PACKET_STATISTICS,
+<span class="ln">1553</span>			&amp;kstats, &amp;len) &gt; -1) {</pre>
+  </div>
+  <p>三个字段的口径差别极大，注释写得很清楚，直接引原文：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:1555-1578 统计语义</span></div>
+    <pre><span class="ln">1555</span>		<span class="cm">/* "ps_recv" counts only packets that *passed* the</span>
+<span class="ln">1556</span>		<span class="cm">		 * filter, not packets that didn't pass the filter.</span>
+<span class="ln">1557</span>		<span class="cm">		 * This includes packets later dropped because we</span>
+<span class="ln">1558</span>		<span class="cm">		 * ran out of buffer space.</span>
+<span class="ln">1560</span>		<span class="cm">		 * "ps_drop" counts packets dropped because we ran</span>
+<span class="ln">1561</span>		<span class="cm">		 * out of buffer space.  It doesn't count packets</span>
+<span class="ln">1562</span>		<span class="cm">		 * dropped by the interface driver.</span>
+<span class="ln">1565</span>		<span class="cm">		 * Both statistics include packets not yet read from</span>
+<span class="ln">1566</span>		<span class="cm">		 * the kernel by libpcap, and thus not yet seen by</span>
+<span class="ln">1567</span>		<span class="cm">		 * the application.</span></pre>
+  </div>
+  <p><span class="conf note">注释说明</span> 三句话翻译成人话：</p>
+  <ul>
+    <li><code>ps_recv</code> = 「过了过滤器」的包，<b>包含缓冲区满而丢掉的</b>，也<b>包含应用还没读走的</b>。</li>
+    <li><code>ps_drop</code> = 只算「缓冲满」这一种丢包，<b>不含网卡驱动层丢弃</b>。</li>
+    <li><code>ps_ifdrop</code> = 网卡侧丢弃，Linux 上靠读 <code>/sys/class/net/&lt;if&gt;/statistics/rx_{missed,fifo}_errors</code> 得来 <span class="cite">pcap-linux.c:pcap_stats_linux()</span>，需要混杂模式才统计。</li>
+  </ul>
+
+  <div class="note warn">
+    <b>由此得出一个反直觉结论：</b><code>ps_recv + ps_drop</code> 不等于「网卡收到的总包数」。因为被过滤器拒掉的包既不在 recv 里也不在 drop 里。想算真实流量，只能用 <code>ps_ifdrop</code> 或外部计数器。
+  </div>
+
+  <h2>环满了怎么办：5% 递减而不是砍半</h2>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:3396-3407 申请失败时的收缩</span></div>
+    <pre><span class="ln">3399</span>			 <span class="cm">/* We used to reduce this by half -- do 5% instead.</span>
+<span class="ln">3403</span>			<span class="kw">if</span> (req.tp_frame_nr &lt; 20)
+<span class="ln">3404</span>				req.tp_frame_nr -= 1;
+<span class="ln">3405</span>			<span class="kw">else</span>
+<span class="ln">3406</span>				req.tp_frame_nr -= req.tp_frame_nr/20;</pre>
+  </div>
+  <p>这是<b>启动期</b>的行为：内核说 <code>ENOMEM</code> 就缩 5% 重试，直到成功。它不是运行时限流。动机见注释：砍半会让用户拿到远小于请求值的缓冲，然后莫名丢包 <span class="cite note">pcap-linux.c:3399-3402</span>。</p>
+
+  <h2>取消与退出：breakloop 的机制</h2>
+  <p>阻塞在 <code>poll()</code> 里的线程怎么被叫醒？不是设标志轮询，而是写 eventfd：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:1078-1092 pcap_breakloop_linux()</span></div>
+    <pre><span class="ln">1085</span>	<span class="kw">if</span> (handlep-&gt;poll_breakloop_fd != -1) {
+<span class="ln">1091</span>		(<span class="kw">void</span>)write(handlep-&gt;poll_breakloop_fd, &amp;value, <span class="kw">sizeof</span>(value));</pre>
+  </div>
+  <p>配合 <code>poll()</code> 里监听两个 fd（<span class="cite">pcap-linux.c:3606-3618</span>），实现「毫秒级中断」。读循环返回 −2，<code>pcap_loop</code> 里 <code>if (n &lt;= 0) return (n)</code> 把它原样抛给你 <span class="cite">pcap.c:2941-2942</span>；−2 的定义见 <span class="cite">pcap.c:621-628</span>。</p>
+
+  <h2>被误认为「资源控制」的三个东西</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:170px">功能</th><th style="width:150px">真实行为</th><th>为什么不是限流</th></tr></thead>
+      <tbody>
+        <tr><td><code>pcap_setdirection()</code></td><td>Linux 只把值存进句柄 <span class="cite">pcap-linux.c:1942-1952</span>，用户态逐包判断 <span class="cite">pcap-linux.c:1344</span></td><td>包照样进环、照样占缓冲；只是不交给你</td></tr>
+        <tr><td><code>pcap_setnonblock()</code></td><td>让 <code>poll</code> 超时为 0 <span class="cite">pcap-linux.c:set_poll_timeout()</span></td><td>不减少进环的包，反而更容易因读得慢而丢包</td></tr>
+        <tr><td><code>pcap_setfilter()</code></td><td>能下推就下推，失败退用户态 <span class="cite">pcap-linux.c:4631</span></td><td>下推成功时确实是「源头削减」；失败时只是「事后筛选」</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>控制「每包多大、能蓄多少、多久交一批」，并通过统计接口暴露丢包，让调用方自己决策。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>pcap-linux.c</code>（create_ring / stats / breakloop）、<code>pcap.c</code>（参数校验与分发）、<code>pcap-int.h</code>（MAXIMUM_SNAPLEN）。</p></div>
+    <div class="c"><h4>关键参数</h4><p>buffer_size（2 MiB）、snaplen（上限 262144）、timeout（0=无限）、immediate（0）、非阻塞（默认关）。</p></div>
+    <div class="c"><h4>数据流</h4><p>内核收包 → BPF → 环（满则 drop）→ poll → 用户态 → 回调 → 归还块。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>库不该替应用做流控决策；只提供「可观测」与「可调容量」，把策略留给调用方——这是它作为底层库的边界。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 把 ps_recv 当总流量；② 以为 direction 能省 CPU；③ 以为 nonblock 能减少丢包；④ 以为有内置限速。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="fastpath.html">6 · 高性能路径</a> · 下一章：<a href="cli.html">8 · 命令行入口</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

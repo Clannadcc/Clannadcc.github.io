@@ -1,0 +1,75 @@
+/* ============================================================
+   custom.css —— 站点级微调（butterfly 4.13）
+   只做四件事：宽表格可滚动、表格观感统一、正文可读性、代码块横向滚动
+   ============================================================ */
+
+/* 1. 表格：源码课正文里有大量 5 列表格，窄屏必须能横向滑动，否则整页被撑破 */
+#article-container table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#article-container table tr:nth-child(2n) {
+  background-color: rgba(127, 179, 213, 0.06);
+}
+
+#article-container table th {
+  white-space: nowrap;
+  background-color: rgba(36, 198, 220, 0.10);
+}
+
+#article-container table td,
+#article-container table th {
+  padding: 8px 12px;
+  font-size: 0.9em;
+  vertical-align: top;
+}
+
+/* 2. 正文里 <code> 行内片段多，给一点底色区分，避免和正文糊在一起 */
+#article-container p code,
+#article-container li code,
+#article-container td code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(36, 198, 220, 0.12);
+  color: #0f6f80;
+  font-size: 0.88em;
+}
+
+[data-theme="dark"] #article-container p code,
+[data-theme="dark"] #article-container li code,
+[data-theme="dark"] #article-container td code {
+  background: rgba(36, 198, 220, 0.18);
+  color: #8fe3f2;
+}
+
+/* 3. 文章首段（导语）稍微放大，作为"这一篇在讲什么"的入口 */
+#article-container > p:first-of-type {
+  font-size: 1.02em;
+  line-height: 1.9;
+}
+
+/* 4. 代码块统一横向滚动，不折行 */
+#article-container figure.highlight,
+#article-container pre {
+  overflow-x: auto;
+}
+
+#article-container pre code {
+  white-space: pre;
+}
+
+/* 5. 首页副标题在移动端别挤成两行 */
+@media screen and (max-width: 768px) {
+  #subtitle {
+    font-size: 1.05rem;
+    padding: 0 12px;
+  }
+}
+
+/* 6. 知识库页（/page/wiki/）里的卡片链接，做成弱分隔，长页面更好扫 */
+#article-container li > a[href^="/course/"] {
+  font-weight: 600;
+}

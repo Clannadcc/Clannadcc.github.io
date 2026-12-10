@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智算组网全景课 · 从 8 卡服务器到万卡集群：硬件方案、三网分离与 NCCL 选路源码</title>
+<meta name="description" content="面向初学者的智算中心组网交互式导读：DGX SuperPOD / GB200 NVL72 / 华为 CloudMatrix384 硬件方案对比，计算/存储/管理三网分离，IB vs RoCE，胖树与 Rail-optimized 拓扑，NCCL 2.32 图搜索源码（railId/PXN/GDR）。18 步跨机 AllReduce 动画、可点击全景架构图、拓扑浏览器、39 个策展参数 + 240 个全量参数手册、42 条自检清单，行号构建期逐条校验。">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🕸️</text></svg>">
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <a class="home" href="/" title="返回站点首页">← COOLMSF</a>
+      <div class="kicker">course / zhisuan-network</div>
+      <h1>智算组网全景课</h1>
+      <div class="ver">NCCL 2.32.7 · 351f33f</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="btn menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+      <div class="crumb" id="crumb"><b>全景与读法</b></div>
+      <button class="btn" id="themeBtn" title="切换深浅色">◐ 深色</button>
+    </div>
+
+    <div class="wrap">
+      <section class="page active" id="p0"></section>
+      <section class="page" id="m1"></section>
+      <section class="page" id="m2"></section>
+      <section class="page" id="m3"></section>
+      <section class="page" id="m4"></section>
+      <section class="page" id="m5"></section>
+      <section class="page" id="m6"></section>
+      <section class="page" id="m7"></section>
+      <section class="page" id="m8"></section>
+      <section class="page" id="m9"></section>
+      <section class="page" id="p10"></section>
+      <section class="page" id="p11"></section>
+      <section class="page" id="p12"></section>
+      <section class="page" id="p13"></section>
+      <section class="page" id="p14"></section>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

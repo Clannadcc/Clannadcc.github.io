@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模块 4 · OpenFlow 协议栈 — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ ofproto.html · 模块 4</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>模块 4 · OpenFlow 协议栈</h1>
+  <p class="lead">这一节要拆掉一个最大的错觉：<b>“控制器下发一条流表，OVS 就把它装进内核”——错。</b>FlowMod 只改用户态流表，内核流表是包来了才生成的。</p>
+
+  <h2 id="intro">一、直觉：遥控器与电视</h2>
+
+  <div class="card">
+    <div class="card-h">OpenFlow 是遥控器，不是电源线</div>
+    <ul style="margin-bottom:0">
+      <li><b>controller</b> 拿遥控器（TCP 6653）按按钮，说"看到 A 就走 B"。</li>
+      <li><b>OVS</b> 是电视：收到指令只<b>记住规则</b>，不会因此立刻做什么。</li>
+      <li>真正"播出画面"（转发包）发生在<b>包到来时</b>，而且是在另一个地方（datapath）。</li>
+    </ul>
+  </div>
+
+  <p>这就是"控制面 / 数据面分离"的字面含义：<strong>下达指令和执行业务，是两件异步发生的事，甚至不在同一个地址空间。</strong></p>
+
+  <h2 id="stack">二、连接四层套娃</h2>
+
+  <p>从"配置里写了个 controller 地址"到"能收发 OpenFlow 消息"，中间有四层：</p>
+
+  <div class="stack">
+    <div class="layer"><div class="n">connmgr</div><div class="d">管理一个网桥的<b>所有</b>控制器连接与会话（含 in-band、fail-open、snoop 监听口）。<br><span class="badge src">connmgr.c:247 connmgr_create() · :342 connmgr_run()</span></div></div>
+    <div class="layer"><div class="n">ofconn</div><div class="d">代表<b>一条</b> OpenFlow 会话的"协议状态"：协商到的版本、角色（master/slave/equal）、packet-in 格式、异步消息开关、发送队列。<span class="badge src">connmgr.c:59 struct ofconn</span></div></div>
+    <div class="layer"><div class="n">rconn</div><div class="d">可靠连接：负责<b>重连、退避、echo 保活、消息排序</b>。它是一个 6 状态机。<span class="badge src">rconn.c:44-73</span></div></div>
+    <div class="layer"><div class="n">vconn</div><div class="d">真正的 TCP/TLS/unix socket，并在建连时完成 <b>OpenFlow 版本协商</b>。<span class="badge src">vconn.c:217-240</span></div></div>
+  </div>
+
+  <div class="note">
+    <b>为什么版本协商在 vconn 而不是 ofproto？</b>因为 HELLO 是连接建立阶段的事，属于传输层语义。你会在 <code>ofproto.c:8932</code> 看到 <code>case OFPTYPE_HELLO:</code> 被归到"忽略"分支——它压根不进 ofproto 的业务逻辑。
+  </div>
+
+  <h3>OVS 4.0 支持到 OpenFlow 1.5，不是 README 说的"1.0 + 扩展"</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">include/openvswitch/ofp-protocol.h:150-156</span></div>
+<pre><span class="ln">150</span>#define OFPUTIL_SUPPORTED_VERSIONS ((1u &lt;&lt; OFP10_VERSION) | \
+<span class="ln">151</span>                                    (1u &lt;&lt; OFP11_VERSION) | \
+<span class="ln">152</span>                                    (1u &lt;&lt; OFP12_VERSION) | \
+<span class="ln">153</span>                                    (1u &lt;&lt; OFP13_VERSION) | \
+<span class="ln">154</span>                                    (1u &lt;&lt; OFP14_VERSION) | \
+<span class="ln">155</span>                                    (1u &lt;&lt; OFP15_VERSION))
+<span class="ln">156</span>#define OFPUTIL_DEFAULT_VERSIONS OFPUTIL_SUPPORTED_VERSIONS</pre>
+  </div>
+
+  <div class="note warn">
+    <b>README 与源码不一致</b>：<code>README.rst</code> 仍写 "OpenFlow 1.0 plus numerous extensions"，但源码里 1.0–1.5 全部在默认版本位图中。以源码为准。<span class="badge src">源码</span>
+  </div>
+
+  <h3>连接状态机：控制器的"六种心情"</h3>
+
+  <div class="states">
+    <span class="st">S_VOID 未配置</span>
+    <span class="st warn">S_BACKOFF 退避中</span>
+    <span class="st warn">S_CONNECTING 连接中</span>
+    <span class="st ok">S_ACTIVE 正常</span>
+    <span class="st ok">S_IDLE 空闲（已发 echo 待回）</span>
+    <span class="st bad">S_DISCONNECTED 不可重试</span>
+  </div>
+
+  <p>注释原文解释了每个状态（<code>rconn.c:44-61</code>，<span class="badge src">注释说明</span>）。<strong>运维上最有意义的是 <code>S_IDLE</code></strong>：连接还在，但超过 <code>inactivity_probe</code> 没流量就发 echo，回不来就断开重连。所以"控制器显示连着但流表不下发"往往是 <code>S_IDLE</code> 卡住。</p>
+
+  <p><code>S_BACKOFF</code> 与 OVSDB 的 <code>Controller.max_backoff</code> 字段直接相关（<code>vswitch.ovsschema:586</code>）——重连间隔指数退避的上限。</p>
+
+  <h2 id="dispatch">三、消息总入口：一个巨大的 switch</h2>
+
+  <p>所有 OpenFlow 消息最终汇到 <code>handle_openflow()</code>：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto.c:8977-8999 · handle_openflow()</span></div>
+<pre><span class="ln">8982</span>    struct ofpbuf *msg = ofpbuf_from_list(ovs_list_front(msgs));
+<span class="ln">8983</span>    enum ofptype type;
+<span class="ln">8984</span>    enum ofperr error = ofptype_decode(&amp;type, msg->data);
+<span class="ln">8985</span>    if (!error) {
+<span class="ln">8986</span>        if (type == OFPTYPE_TABLE_FEATURES_STATS_REQUEST) {
+<span class="ln">8987</span>            handle_table_features_request(ofconn, msgs);
+<span class="ln">8988</span>        } else if (type == OFPTYPE_FLOW_MONITOR_STATS_REQUEST) {
+<span class="ln">8989</span>            handle_flow_monitor_request(ofconn, msgs);
+<span class="ln">8990</span>        } else if (!ovs_list_is_short(msgs)) {
+<span class="ln">8991</span>            error = OFPERR_OFPBRC_BAD_STAT;
+<span class="ln">8993</span>            error = handle_single_part_openflow(ofconn, msg->data, type);
+<span class="ln">8996</span>    if (error) {
+<span class="ln">8997</span>        ofconn_send_error(ofconn, msg->data, error);</pre>
+  </div>
+
+  <p>内层 <code>handle_single_part_openflow()</code> 按 <code>ofptype</code> 分派（<code>ofproto.c:8795-8830</code>）。主要分支：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>消息类型</th><th>处理函数</th><th>行号</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">OFPTYPE_FLOW_MOD</td><td class="mono">handle_flow_mod</td><td class="mono">8808</td><td>增删改流表项（最核心）</td></tr>
+        <tr><td class="mono">OFPTYPE_GROUP_MOD</td><td class="mono">handle_group_mod</td><td class="mono">8811</td><td>组表（广播/负载均衡）</td></tr>
+        <tr><td class="mono">OFPTYPE_METER_MOD</td><td class="mono">handle_meter_mod</td><td class="mono">8817</td><td>计量器（限速）</td></tr>
+        <tr><td class="mono">OFPTYPE_TABLE_MOD</td><td class="mono">handle_table_mod</td><td class="mono">8814</td><td>表级配置（table-miss 行为等）</td></tr>
+        <tr><td class="mono">OFPTYPE_PACKET_OUT</td><td class="mono">handle_packet_out</td><td class="mono">8802</td><td>控制器直接注入一个包</td></tr>
+        <tr><td class="mono">OFPTYPE_ROLE_REQUEST</td><td class="mono">handle_role_request</td><td class="mono">8824</td><td>主备角色协商</td></tr>
+        <tr><td class="mono">OFPTYPE_BARRIER_REQUEST</td><td class="mono">handle_barrier_request</td><td class="mono">8821</td><td>屏障：保证之前的消息都生效了</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="tables">四、流表：255 张表，最后一张是"内部表"</h2>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif.h:67-69</span></div>
+<pre><span class="ln">67</span>enum { N_TABLES = 255 };
+<span class="ln">68</span>enum { TBL_INTERNAL = N_TABLES - 1 };    <span class="cm">/* Used for internal hidden rules. */</span>
+<span class="ln">69</span>BUILD_ASSERT_DECL(N_TABLES &gt;= 2 &amp;&amp; N_TABLES &lt;= 255);</pre>
+  </div>
+
+  <p>即控制器可用 <strong>table 0..253</strong>，<strong>table 254 是 OVS 自用的隐藏表</strong>（放 ARP 应答、BPDU 等内部规则，<code>ofproto-dpif.c:1862</code> 标记为 <code>OFTABLE_HIDDEN | OFTABLE_READONLY</code>）。所以你写 <code>table=254</code> 的流表会报错——这是常见困惑。</p>
+
+  <h3>每张表长什么样</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-provider.h:227-286 · struct oftable（节选）</span></div>
+<pre><span class="ln">227</span>struct oftable {
+<span class="ln">228</span>    enum oftable_flags flags;
+<span class="ln">229</span>    struct classifier cls;      <span class="cm">/* 存 "struct rule"，真正干匹配活的 */</span>
+<span class="ln">230</span>    char *name;                 <span class="cm">/* OpenFlow 里能看到的表名 */</span>
+<span class="ln">235</span>    unsigned int max_flows;
+<span class="ln">238</span>    unsigned int n_flows;
+<span class="ln">249</span>    struct mf_subfield *eviction_fields;   <span class="cm">/* 表满时按什么淘汰 */</span>
+<span class="ln">263</span>    ATOMIC(enum ofputil_table_miss) miss_config;   <span class="cm">/* 未命中怎么办 */</span>
+<span class="ln">284</span>    atomic_ulong n_matched;
+<span class="ln">285</span>    atomic_ulong n_missed;</pre>
+  </div>
+
+  <p>三个字段值得单独说：</p>
+  <ul>
+    <li><code>cls</code>（classifier）：<strong>匹配引擎</strong>，在 <code>lib/classifier.c</code>。它按通配符位数分优先级，用元组空间搜索，不做线性遍历。</li>
+    <li><code>eviction_fields</code> + <code>eviction_groups_by_size</code>：表满时的淘汰策略。<b>不是随便删</b>——按 "eviction group" 里规则数量最多的那组删，保证公平（<code>:252-260</code> 注释）。</li>
+    <li><code>miss_config</code>：table-miss 的行为，默认 <code>OFPUTIL_TABLE_MISS_DEFAULT</code>（<code>ofproto.c:9288</code>），等价于"送给控制器"。</li>
+  </ul>
+
+  <h2 id="flowmod">五、最关键的一节：FlowMod 到底改了什么</h2>
+
+  <p>这是全模块最反直觉、也最容易被面试问到的地方。<code>rule_construct()</code> 是"规则被插入流表"时的回调，看它做了什么：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif.c:4931-4951 · rule_construct()</span></div>
+<pre><span class="ln">4932</span>rule_construct(struct rule *rule_)
+<span class="ln">4933</span>    OVS_NO_THREAD_SAFETY_ANALYSIS
+<span class="ln">4934</span>{
+<span class="ln">4935</span>    struct rule_dpif *rule = rule_dpif_cast(rule_);
+<span class="ln">4938</span>    error = rule_check(rule_);
+<span class="ln">4939</span>    if (error) {
+<span class="ln">4940</span>        return error;
+<span class="ln">4941</span>    }
+<span class="ln">4943</span>    ovs_mutex_init_adaptive(&amp;rule-&gt;stats_mutex);
+<span class="ln">4944</span>    rule-&gt;stats.n_packets = 0;
+<span class="ln">4945</span>    rule-&gt;stats.n_bytes = 0;
+<span class="ln">4950</span>    return 0;</pre>
+  </div>
+
+  <p><strong>没有 <code>dpif_flow_put</code>。</strong>整段只做了：校验动作合法性、初始化统计计数器。规则被放进的是<b>用户态</b>的 <code>ofproto-&gt;tables[i].cls</code>。</p>
+
+  <p>那已装的内核流表怎么失效？靠<strong>版本号 + 重验证</strong>：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif.c:2195-2210 · set_tables_version()</span></div>
+<pre><span class="ln">2195</span>set_tables_version(struct ofproto *ofproto_, ovs_version_t version)
+<span class="ln">2196</span>{
+<span class="ln">2202</span>    atomic_store_explicit(&amp;ofproto-&gt;tables_version, version,
+<span class="ln">2203</span>                          memory_order_release);
+<span class="ln">2209</span>    ofproto-&gt;backer-&gt;need_revalidate = REV_FLOW_TABLE;</pre>
+  </div>
+
+  <p>而 <code>ofproto_bump_tables_version()</code>（<code>ofproto.c:476-481</code>）在每次流表变化时被调用；<code>type_run</code> 看到 <code>need_revalidate</code> 就执行 <code>udpif_revalidate(backer-&gt;udpif)</code>（<code>ofproto-dpif.c:521</code>），revalidator 再把旧流删掉/重装。</p>
+
+  <div class="note ok">
+    <b>完整因果链（源码可追）</b><br>
+    FlowMod → <code>add_flow_start()</code>（<code>ofproto.c:5299</code>）→ 插入用户态 classifier → <code>ofproto_bump_tables_version()</code>（<code>:476</code>）→ <code>set_tables_version()</code>（<code>ofproto-dpif.c:2195</code>）→ <code>need_revalidate = REV_FLOW_TABLE</code> → <code>type_run</code> 调 <code>udpif_revalidate()</code>（<code>:521</code>）→ revalidator 重算并删除过期流。
+  </div>
+
+  <div class="note danger">
+    <b>由此可以推出三个实践结论</b>：<br>
+    ① 下发 10 万条流表，内核流表<b>不会</b>立刻多 10 万条——只有被流量触发的才会生成。<br>
+    ② 所以 <code>ovs-dpctl dump-flows</code> 行数 ≠ 你下发的规则数，这是正常的。<br>
+    ③ 反过来，改一条规则后内核流表<b>不会立即</b>变，最多等一个 revalidation 周期（500ms）。
+  </div>
+
+  <h2 id="group">六、group：三种类型，靠 dp_hash 做负载均衡</h2>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-provider.h:576-591 · struct ofgroup（节选）</span></div>
+<pre><span class="ln">576</span>struct ofgroup {
+<span class="ln">577</span>    struct cmap_node cmap_node;     <span class="cm">/* 挂在 ofproto 的 groups cmap 里 */</span>
+<span class="ln">580</span>    struct versions versions;       <span class="cm">/* 版本化，配合 xlate 缓存 */</span>
+<span class="ln">591</span>    struct ovs_refcount ref_count;  <span class="cm">/* xlate 缓存持有引用，不能提前释放 */</span></pre>
+  </div>
+
+  <p>group 的生命周期由 <code>ofproto_group_mod_start / _revert / _finish</code> 三段式管理（<code>ofproto.c:7915 / 7961 / 7995</code>），和 flow 的 <code>add_flow_start/_revert/_finish</code> 是同一套模式——<strong>"先改、再验、失败能回滚"</strong>。这是 OVS 事务化的典型写法。</p>
+
+  <p>三种类型：</p>
+  <ul>
+    <li><code>all</code>：所有桶都执行（广播/组播）</li>
+    <li><code>select</code>：按哈希选一个桶（ECMP 负载均衡）。实现上依赖 <code>dp_hash</code>，<code>xlate_ctx</code> 里有 <code>dp_hash_alg</code> / <code>dp_hash_basis</code> 两个字段（<code>ofproto-dpif-xlate.c:390-391</code>）</li>
+    <li><code>indirect</code>：只有一个桶，用于简化引用</li>
+  </ul>
+
+  <p><code>ofproto_create()</code> 里把能力直接拉满：<code>ogf.max_groups[i] = OFPG_MAX</code>、支持的 action 位图 = 全部（<code>ofproto.c:548-551</code>）。</p>
+
+  <h2 id="meter">七、meter：限速器，结构极简</h2>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto.c:6840-6849 · struct meter</span></div>
+<pre><span class="ln">6840</span>struct meter {
+<span class="ln">6841</span>    struct hmap_node node;      <span class="cm">/* 在 ofproto->meters 里 */</span>
+<span class="ln">6843</span>    struct ovs_list rules;      <span class="cm">/* 挂在它上面的规则 */</span>
+<span class="ln">6844</span>    uint32_t id;                <span class="cm">/* OpenFlow meter_id */</span>
+<span class="ln">6845</span>    ofproto_meter_id provider_meter_id;
+<span class="ln">6847</span>    uint16_t n_bands;           <span class="cm">/* 几个速率档位 */</span>
+<span class="ln">6848</span>    struct ofputil_meter_band *bands;</pre>
+  </div>
+
+  <p>一个 meter 就是"若干 band（速率档位）+ 一批引用它的规则"。特殊值 <code>OFPM13_SLOWPATH</code> 可以给<b>慢路径</b>单独限速（<code>ofproto.c:6865</code> 附近 <code>ofproto_upcall_meter_ptr()</code>）——这是防止慢路径把 CPU 打满的官方手段。</p>
+
+  <h2 id="seq">八、一次控制器握手（时序）</h2>
+
+  <div class="seq">
+    <div class="h">controller                          ovs-vswitchd</div>
+    <div>    │                                    │</div>
+    <div>    │  ← TCP connect (6653) →            │  <span class="c">rconn: S_CONNECTING</span></div>
+    <div>    │  ──── OFPT_HELLO (ver=0x06) ─────► │  <span class="c">vconn 协商版本（取双方都支持的最高）</span></div>
+    <div>    │  ◄─── OFPT_HELLO (ver=0x06) ─────  │</div>
+    <div>    │  ──── OFPT_FEATURES_REQUEST ─────► │  <span class="c">rconn: S_ACTIVE</span></div>
+    <div>    │  ◄─── OFPT_FEATURES_REPLY ───────  │  <span class="c">datapath_id / n_tables / capabilities</span></div>
+    <div>    │  ──── OFPT_SET_CONFIG ───────────► │  <span class="c">miss_send_len 等</span></div>
+    <div>    │  ──── OFPT_MULTIPART(TABLE_FEATURES) ►│  <span class="c">查每张表支持哪些匹配字段</span></div>
+    <div>    │  ◄───────────────────────────────  │</div>
+    <div>    │  ──── OFPT_ROLE_REQUEST ─────────► │  <span class="c">可选：抢 master</span></div>
+    <div>    │  ──── OFPT_FLOW_MOD ×N ──────────► │  <span class="c">只写用户态流表！</span></div>
+    <div>    │  ──── OFPT_BARRIER_REQUEST ──────► │  <span class="c">确保之前的都生效了</span></div>
+    <div>    │  ◄─── OFPT_BARRIER_REPLY ────────  │</div>
+  </div>
+
+  <p>注意倒数第三行：<code>FLOW_MOD</code> 之后控制器通常发一个 <code>BARRIER_REQUEST</code> 确认"前面的都处理完了"。但因为 OVS 的 FlowMod 只改内存，<strong>barrier 回来说明的是"流表进内存了"，不是"内核流表已就绪"</strong>。这个区别在写自动化测试时非常致命。</p>
+
+  <h2 id="pitfalls">九、参数与误区</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>配置项</th><th>位置</th><th>默认</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Bridge.protocols</td><td class="mono">ovsschema:105</td><td>空=全部</td><td>限制协商版本，如 <code>"OpenFlow13"</code>；不设可能协商到 1.0，丢掉 group/meter</td></tr>
+        <tr><td class="mono">Bridge.fail_mode</td><td class="mono">ovsschema:114</td><td>standalone</td><td><code>secure</code> 时连不上控制器就不转发</td></tr>
+        <tr><td class="mono">Controller.inactivity_probe</td><td class="mono">ovsschema:590</td><td>5s</td><td>多久没流量就发 echo；太小会误判抖动</td></tr>
+        <tr><td class="mono">Controller.max_backoff</td><td class="mono">ovsschema:586</td><td>8s</td><td>重连退避上限，<code>S_BACKOFF</code> 用</td></tr>
+        <tr><td class="mono">Bridge.flow_tables</td><td class="mono">ovsschema:137</td><td>—</td><td>给某张表配 <code>flow_limit</code> / <code>overflow_policy</code>（<code>Flow_Table</code> 表）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid c2">
+    <div class="card"><div class="card-h">① 以为 FlowMod 会写内核流表</div><p style="font-size:13px;margin-bottom:0">见第五节。FlowMod 只写用户态；内核流表按需生成，触发者是<b>第一个包</b>。</p></div>
+    <div class="card"><div class="card-h">② 以为 table 255 可用</div><p style="font-size:13px;margin-bottom:0">可用范围 0–253，<b>254 是隐藏内部表</b>（<code>ofproto-dpif.h:68</code>）。</p></div>
+    <div class="card"><div class="card-h">③ 以为 barrier 等于"已生效"</div><p style="font-size:13px;margin-bottom:0">barrier 只保证用户态处理完。要确认转发真的变了，得看 <code>ovs-dpctl dump-flows</code> 或打流量验证。</p></div>
+    <div class="card"><div class="card-h">④ 以为表满会拒绝</div><p style="font-size:13px;margin-bottom:0">取决于 <code>eviction_fields</code>：为 NULL 才报错；非 NULL 则按"规则最多的 eviction group"淘汰（<code>ofproto-provider.h:243-248</code>）。</p></div>
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90<br>
+    本页源码引用：ofproto.c · ofproto-provider.h · ofproto-dpif.c · ofproto-dpif.h · connmgr.c · rconn.c · vconn.c · ofp-protocol.h · ofp-flow.c · ofp-group.c · ofp-meter.c
+  </div>
+
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 · 构建、测试与调试 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 9</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>9 · 构建、测试与调试</h1>
+  <p class="lead">libpcap 同时维护两套构建系统（CMake 与 autoconf），因为要覆盖从 Linux 内核态旁路到 Windows 驱动库的各种平台。这一章讲：<b>哪些编译开关会改变运行时行为</b>、怎么验证你的构建没漏掉后端、以及怎么让优化器把中间代码打出来。</p>
+
+  <div class="analogy">
+    它的构建系统像<b>一台可换刀头的多功能料理机</b>：主体（API 层）永远一样，但装不装 DPDK 刀头、支不支持远程抓包、要不要 802.11 关键字，全在装配时决定。装完再看说明书（<code>pcap-config --cflags</code>）已经看不出刀头型号——<b>必须回到构建配置</b>。
+  </div>
+
+  <h2>两套构建系统</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:190px">入口</th><th style="width:120px">文件</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">CMake</td><td>CMakeLists.txt（132 KB）</td><td>主推方式，21 个 <code>option()</code>，跨平台一致</td></tr>
+        <tr><td class="mono">autoconf</td><td>configure.ac / Makefile.in</td><td>传统方式，先跑 <code>autogen.sh</code> 生成 <code>configure</code></td></tr>
+        <tr><td class="mono">便捷脚本</td><td>build.sh / build_common.sh / build_matrix.sh</td><td>开发者在多平台批量构建用</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>21 个编译开关（脚本抽取）</h2>
+  <p>下表由脚本从 <code>CMakeLists.txt</code> 的 <code>option()</code> 调用解析生成，不是手抄。注意这些是<b>编译期</b>开关，改了要重新构建。</p>
+  <div class="toolbar">
+    <input type="search" id="optSearch" placeholder="搜索开关名或说明，例如 DPDK / remote / BDEBUG">
+    <span class="count" id="optCount"></span>
+  </div>
+  <div class="table-wrap" style="max-height:420px;overflow:auto">
+    <table id="optTable">
+      <thead><tr><th style="width:230px">选项</th><th style="width:420px">说明</th><th style="width:100px">默认</th></tr></thead>
+      <tbody id="optBody"></tbody>
+    </table>
+  </div>
+
+  <h3>会改变运行时行为的四个开关</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:170px">开关</th><th style="width:90px">默认</th><th>影响（可在运行期观察到）</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ENABLE_REMOTE</td><td class="mono">ON</td><td>关掉后 <code>pcap-rpcap.c</code> 不参与编译，<code>rpcap://</code> 设备名直接报「不支持」，<code>struct pcap</code> 里的 <code>rmt_samp</code> 字段也随 <code>#ifdef</code> 消失 <span class="cite">pcap-int.h:250</span></td></tr>
+        <tr><td class="mono">DISABLE_NETMAP</td><td class="mono">OFF</td><td>关掉后 <code>pcap_netmap_create</code> 不进 <code>capture_source_types[]</code>，<code>netmap:</code> 前缀失灵 <span class="cite">pcap.c:670-672</span></td></tr>
+        <tr><td class="mono">DISABLE_DPDK</td><td class="mono">OFF</td><td>同上，<code>dpdk:</code> 前缀失灵 <span class="cite">pcap.c:679-681</span></td></tr>
+        <tr><td class="mono">NO_PROTOCHAIN</td><td class="mono">OFF</td><td>关掉后过滤表达式里的 <code>ip protochain</code> 类语法不可用（关键字在词法层被裁掉）</td></tr>
+        <tr><td class="mono">INET6</td><td class="mono">ON</td><td>关掉后 IPv6 相关关键字与解析分支消失</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>验证方法：</b>构建完成后跑 <code>findalldevstest</code> 看设备列表，或 <code>filtertest</code> 试一个 <code>ip6</code> 表达式。如果编译期裁剪了 IPv6，错误会出现在<b>编译过滤器</b>时，而不是打开设备时——这个先后顺序常让人误判为「网卡问题」。
+  </div>
+
+  <h2>条件编译在结构体上的实际结果</h2>
+  <p>「宏展开成什么」在结构体层面最直观：同一个 <code>struct pcap</code>，不同平台的字段数量不同。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-int.h:232-253 条件字段</span></div>
+    <pre><span class="ln">232</span>#<span class="kw">ifdef</span> _WIN32
+<span class="ln">233</span>	HANDLE handle;
+<span class="ln">234</span>#<span class="kw">else</span>
+<span class="ln">235</span>	<span class="kw">int</span> fd;
+<span class="ln">236</span>#<span class="kw">endif</span>
+<span class="ln">250</span>#<span class="kw">ifdef</span> ENABLE_REMOTE
+<span class="ln">251</span>	<span class="kw">struct</span> pcap_samp rmt_samp;</pre>
+  </div>
+  <p>所以「<code>pcap_t</code> 有多大」没有唯一答案。这也解释了为什么 libpcap <b>不</b>把 <code>struct pcap</code> 放进公开头文件：它是私有 ABI，随编译选项变化。</p>
+
+  <h2>测试：6 个畸形样本 + fuzz</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:330px">tests/ 下的样本</th><th>它守的是什么</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pcap-invalid-version-1.pcap</td><td>版本号非法时拒绝打开，而不是按未知格式硬读</td></tr>
+        <tr><td class="mono">pcap-invalid-version-2.pcap</td><td>另一个非法版本组合</td></tr>
+        <tr><td class="mono">pcapng-invalid-vers-1.pcapng</td><td>pcapng 版本不匹配</td></tr>
+        <tr><td class="mono">pcapng-invalid-vers-2.pcapng</td><td>同上，边界值</td></tr>
+        <tr><td class="mono">shb-option-too-long.pcapng</td><td>SHB 选项长度字段溢出——直接对应 <code>sf-pcapng.c</code> 里的块大小上限防护</td></tr>
+        <tr><td class="mono">linktype-reserved-field-not-zero.pcap</td><td>链路类型保留位非零时的容错</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>这批样本的共同特征：<b>都是「恶意/损坏输入」</b>。libpcap 每年处理大量来自网络的抓包文件，解析器必须假设输入是敌对的。<code>testprogs/fuzz</code> 是同一思路的自动化版本，用 libFuzzer 持续喂随机字节。</p>
+
+  <h2>调试：把优化器的中间代码打出来</h2>
+  <p>排查「过滤器结果和预期不符」时，光看最终字节码不够——你要看优化前后差异。这套能力由 <code>BDEBUG</code> 控制：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">optimize.c:46-56 / 2167 调试输出开关</span></div>
+    <pre><span class="ln">46</span>#<span class="kw">ifdef</span> BDEBUG
+<span class="ln">53</span><span class="kw">static int</span> pcap_optimizer_debug;
+<span class="ln">2167</span>	<span class="kw">if</span> (pcap_optimizer_debug &gt; 1 || pcap_print_dot_graph) {</pre>
+  </div>
+
+  <div class="note warn">
+    <b>一个重要细节：</b>这两个开关函数 <code>pcap_set_optimizer_debug()</code> / <code>pcap_set_print_dot_graph()</code> <b>不在任何头文件里声明</b>。源码注释原话：<i>“it's not declared in any header file, and won't be declared in any header file provided by libpcap.”</i> <span class="cite note">optimize.c:58-63</span> <span class="conf note">注释说明</span>
+  </div>
+  <p>想用只能自己 <code>extern</code> 声明：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">optimize.c:64 / 89 需要自行声明</span></div>
+    <pre><span class="ln">64</span>PCAP_API <span class="kw">void</span> pcap_set_optimizer_debug(<span class="kw">int</span> value);
+<span class="ln">89</span>PCAP_API <span class="kw">void</span> pcap_set_print_dot_graph(<span class="kw">int</span> value);</pre>
+  </div>
+  <p><code>pcap_print_dot_graph</code> 打开后输出的是 Graphviz dot 格式，可以直接画成控制流图——这是理解「一条表达式怎么变成跳转网络」的最快路径。</p>
+
+  <h2>CI 与静态分析</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:280px">文件</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">.cirrus.yml</td><td>Cirrus CI：FreeBSD/macOS 等非 Linux 平台构建</td></tr>
+        <tr><td class="mono">.appveyor.yml</td><td>Windows（MSVC/MinGW）构建</td></tr>
+        <tr><td class="mono">.ci-coverity-scan-build.sh</td><td>Coverity 静态扫描专用构建脚本</td></tr>
+        <tr><td class="mono">build_matrix.sh</td><td>本地批量跑多种配置的编译组合</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>为什么需要这么多套：libpcap 的代码路径<b>按平台分叉</b>，Linux 上编译通过不代表 Windows 能过（<code>_WIN32</code> 分支里有 <code>HANDLE</code>、OID 请求、sendqueue 等完全不同的 API）。</p>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>在 20+ 平台上产出一致 API 的库，并通过畸形样本与 fuzz 保证解析器对敌对输入安全。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>CMakeLists.txt</code>、<code>configure.ac</code>、<code>tests/</code>、<code>testprogs/fuzz</code>、<code>.cirrus.yml</code>、<code>.appveyor.yml</code>。</p></div>
+    <div class="c"><h4>关键参数</h4><p>21 个 CMake option；对行为影响最大的是 <code>ENABLE_REMOTE</code>、<code>DISABLE_NETMAP/DPDK</code>、<code>INET6</code>、<code>NO_PROTOCHAIN</code>、<code>BDEBUG</code>。</p></div>
+    <div class="c"><h4>调用链</h4><p>CMake → 平台探测 → 生成 <code>config.h</code> → 条件编译裁剪源码 → 链接出 <code>libpcap</code> + <code>testprogs</code>。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>用编译期裁剪代替运行期判断，避免为不存在的后端付出代码体积与分支开销；两套构建系统是为兼容既有下游打包流程。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 以为装好库就有全部后端；② 以为调试开关是公开 API（其实不在头文件里）；③ 在 Linux 编译通过就以为 Windows 也能过。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="cli.html">8 · 命令行入口</a> · 手册：<a href="params.html">参数手册</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script>
+(function () {
+  var body = document.getElementById('optBody');
+  var q = document.getElementById('optSearch');
+  var cnt = document.getElementById('optCount');
+  if (!body || !window.PCAP) return;
+  var all = window.PCAP.buildOptions;
+  function render() {
+    var kw = (q && q.value || '').trim().toLowerCase();
+    var rows = all.filter(function (o) {
+      return !kw || (o.option + ' ' + o.desc).toLowerCase().indexOf(kw) >= 0;
+    });
+    body.innerHTML = rows.map(function (o) {
+      return '<tr><td class="mono"><b>' + o.option + '</b></td><td>' + o.desc +
+        '</td><td class="mono">' + o.default + '</td></tr>';
+    }).join('');
+    if (cnt) cnt.textContent = rows.length + ' / ' + all.length + ' 项';
+  }
+  if (q) q.addEventListener('input', render);
+  render();
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · 整体架构与进程/线程模型 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 1</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>1 · 整体架构与进程/线程模型</h1>
+  <p class="lead">先回答一个最基础的问题：libpcap 到底是什么进程？答案可能反直觉——<b>它没有进程</b>。它是一个被链进你程序的库，所有状态都活在你进程的堆里。</p>
+
+  <div class="analogy">
+    libpcap 像一栋写字楼里的<b>前台代收点</b>。快递员（内核）把包裹（数据包）放进柜子，前台（libpcap）只做三件事：帮你办一张「取件卡」（<code>pcap_t</code>）、告诉快递员你只收哪类包裹（过滤器）、你来了就把包裹递给你（回调）。前台自己不生产包裹，也没有自己的办公室——它就站在你的大厅里。
+  </div>
+
+  <h2>作用是什么</h2>
+  <p>技术定义：libpcap 是一个<b>用户态抓包库</b>（user-space packet capture library），对上提供统一的 <code>pcap_*</code> C API，对下把 25 个平台各异的抓包机制（Linux 的 <code>AF_PACKET</code>、BSD 的 <code>/dev/bpf</code>、Windows 的 Npcap 驱动、netmap、DPDK、远程 rpcap……）统一成一个叫 <code>pcap_t</code> 的句柄。</p>
+  <p>它<b>不</b>负责：解析协议（那是 tcpdump/Wireshark 的活）、管理配置（没有配置文件）、常驻运行（没有守护进程）。唯一独立运行的进程是 <code>rpcapd</code>，而且只在「远程抓包」这个场景才需要。</p>
+
+  <h2>关键文件与结构体</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:210px">文件 / 结构</th><th style="width:90px">行数</th><th>职责</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pcap-int.h · struct pcap</td><td>—</td><td>唯一的会话对象。65 个字段，其中 27 个是函数指针 <span class="cite">pcap-int.h:220</span></td></tr>
+        <tr><td class="mono">pcap.c</td><td>5,076</td><td>平台无关的 API 外壳：分发、校验、错误码</td></tr>
+        <tr><td class="mono">pcap-linux.c</td><td>5,898</td><td>Linux 后端：socket、环形缓冲、过滤器下推</td></tr>
+        <tr><td class="mono">pcap-linux.c · struct pcap_linux</td><td>23 字段</td><td>Linux 私有状态，挂在 <code>p-&gt;priv</code> 上 <span class="cite">pcap-linux.c:186</span></td></tr>
+        <tr><td class="mono">pcap-rpcap.c</td><td>3,720</td><td>远程抓包客户端（走 TCP 到 rpcapd）</td></tr>
+        <tr><td class="mono">rpcapd/</td><td>—</td><td>唯一独立进程：远程抓包服务端</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>为什么是「一个巨型结构体 + 一堆函数指针」</h3>
+  <p>C 没有虚函数，多态只能手写。libpcap 的做法是：<code>struct pcap</code> 里塞满函数指针，创建时先全部指向「未初始化」版本，激活时由具体后端覆盖成真实实现。这就是手写 vtable（虚函数表）。</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:2401 initialize_ops()</span></div>
+    <pre><span class="ln">2401</span>initialize_ops(pcap_t *p)
+<span class="ln">2402</span>{
+<span class="ln">2403</span>	<span class="cm">/*</span>
+<span class="ln">2404</span>	<span class="cm">	 * Set operation pointers for operations that only work on</span>
+<span class="ln">2405</span>	<span class="cm">	 * an activated pcap_t to point to a routine that returns</span>
+<span class="ln">2406</span>	<span class="cm">	 * a "this isn't activated" error.</span>
+<span class="ln">2407</span>	<span class="cm">	 */</span>
+<span class="ln">2408</span>	p-&gt;read_op = pcap_read_not_initialized;
+<span class="ln">2409</span>	p-&gt;inject_op = pcap_inject_not_initialized;
+<span class="ln">2410</span>	p-&gt;setfilter_op = pcap_setfilter_not_initialized;
+<span class="ln">2411</span>	p-&gt;setdirection_op = pcap_setdirection_not_initialized;</pre>
+  </div>
+
+  <p>这叫<b>「空对象模式」</b>：没激活就调 <code>pcap_next_ex()</code>，你不会段错误，而是收到一句明确的 <code>PCAP_ERROR_NOT_ACTIVATED</code>。实际写法见 <code>pcap_read_not_initialized</code> <span class="cite">pcap.c:326</span>。</p>
+
+  <p>激活时后端会覆盖这一批指针，Linux 后端的覆盖点集中在 <code>pcap_activate_linux()</code> 尾部：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:1294-1316 激活后绑定真实实现</span></div>
+    <pre><span class="ln">1294</span>	handle-&gt;inject_op = pcap_inject_linux;
+<span class="ln">1295</span>	handle-&gt;setfilter_op = pcap_setfilter_linux;
+<span class="ln">1296</span>	handle-&gt;setdirection_op = pcap_setdirection_linux;
+<span class="ln">1297</span>	handle-&gt;set_datalink_op = pcap_set_datalink_linux;
+<span class="ln">1298</span>	handle-&gt;setnonblock_op = pcap_setnonblock_linux;
+<span class="ln">1299</span>	handle-&gt;getnonblock_op = pcap_getnonblock_linux;
+<span class="ln">1300</span>	handle-&gt;cleanup_op = pcap_cleanup_linux;
+<span class="ln">1301</span>	handle-&gt;stats_op = pcap_stats_linux;
+<span class="ln">1302</span>	handle-&gt;breakloop_op = pcap_breakloop_linux;
+<span class="ln">1303</span>
+<span class="ln">1304</span>	<span class="kw">switch</span> (handlep-&gt;tp_version) {
+<span class="ln">1306</span>	<span class="kw">case</span> TPACKET_V2:
+<span class="ln">1307</span>		handle-&gt;read_op = pcap_read_linux_mmap_v2;
+<span class="ln">1310</span>	<span class="kw">case</span> TPACKET_V3:
+<span class="ln">1311</span>		handle-&gt;read_op = pcap_read_linux_mmap_v3;</pre>
+  </div>
+
+  <div class="note ok">
+    <b>关键点：</b>「用哪个 read_op」是<b>激活时</b>才定下来的，而且取决于内核支持哪个 TPACKET 版本。这意味着同一个程序在不同内核上跑的是不同代码路径——这是后面讲性能差异时最常被忽略的前提。
+  </div>
+
+  <h3>一次 malloc 分配两个结构体</h3>
+  <p><code>struct pcap</code> 和后端私有结构不是分开分配的，而是一次 <code>calloc</code> 出一整块，私有结构放在 <code>pcap_t</code> 之后：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:2451-2490 pcap_alloc_pcap_t()</span></div>
+    <pre><span class="ln">2461</span>	chunk = calloc(total_size, 1);
+<span class="ln">2471</span>	p = (pcap_t *)chunk;
+<span class="ln">2488</span>	p-&gt;priv = (<span class="kw">void</span> *)(chunk + private_offset);</pre>
+  </div>
+  <p>动机有两条：① 生命周期同步，<code>pcap_close()</code> 只需 <code>cleanup_op()</code> 再 <code>free(p)</code> 一次，不会出现「句柄释放了、私有结构忘了释放」<span class="cite">pcap.c:4180-4186</span>；② 两者相邻，读包热路径上访问 <code>p-&gt;priv</code> 的缓存局部性更好。</p>
+  <p>作者对第二条有明确交代：<b>“We put all the stuff used in the read code path at the beginning, to try to keep it together in the same cache line or lines.”</b> <span class="cite note">pcap-int.h:216-218</span> <span class="conf note">注释说明</span></p>
+
+  <h2>进程/线程模型：没有线程，也不保证线程安全</h2>
+  <p>三句话概括：</p>
+  <ol>
+    <li><b>没有内部线程。</b>扫描全部 46 个 <code>.c</code> 文件，未发现 <code>pthread_create</code> / <code>CreateThread</code> 调用（脚本检查，非印象）。</li>
+    <li><b>状态全在句柄里。</b><code>pcap_t</code> 没有指向全局单例的引用；两个 <code>pcap_t</code> 互不干扰。</li>
+    <li><b>一个句柄不能被两个线程同时读。</b>读包路径会写 <code>p-&gt;bp</code>、<code>p-&gt;cc</code>、<code>p-&gt;pcap_header</code> 这些共享字段 <span class="cite">pcap-int.h:240-243</span>，并发调用必然踩踏。</li>
+  </ol>
+
+  <p>少数全局状态是「进程级开关」，不是会话状态：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:230px">全局变量</th><th>作用</th><th style="width:150px">出处</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pcapint_new_api</td><td>关闭 <code>pcap_lookupdev()</code> 等废弃 API 的兼容 hack</td><td><span class="cite">pcap-int.h:80-83</span></td></tr>
+        <tr><td class="mono">pcapint_utf_8_mode</td><td>Windows 下字符串按 UTF-8 解释</td><td><span class="cite">pcap-int.h:90-96</span></td></tr>
+        <tr><td class="mono">pcapint_mmap_32bit</td><td>强制 mmap 落在 32 位地址空间（JIT/受限场景）</td><td><span class="cite">pcap-int.h:99</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>辅助函数用编译器 TLS 保证可重入，例如 <code>pcap_statustostr()</code> 返回的静态缓冲区：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:3658 线程局部缓冲区</span></div>
+    <pre><span class="ln">3658</span>	<span class="kw">static</span> thread_local <span class="kw">char</span> ebuf[15+10+1];</pre>
+  </div>
+  <p><code>thread_local</code> 在 <code>thread-local.h</code> 里按编译器展开：C11 走 <code>_Thread_local</code>，GCC/Clang 走 <code>__thread</code>，MSVC 走 <code>__declspec(thread)</code>；都不支持时直接 <code>#error</code> <span class="cite">thread-local.h:52-69</span>。这就是宏的<b>实际展开结果</b>，不存在「自动检测不安全就退化」的兜底。</p>
+
+  <h2>后端是怎么被选中的</h2>
+  <p><code>pcap_create()</code> 不是直接开网卡，而是先问一串「特殊抓包源」：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:642-686 capture_source_types[]</span></div>
+    <pre><span class="ln">645</span><span class="kw">static struct</span> capture_source_type {
+<span class="ln">646</span>	<span class="kw">int</span> (*findalldevs_op)(pcap_if_list_t *, <span class="kw">char</span> *);
+<span class="ln">647</span>	pcap_t *(*create_op)(<span class="kw">const char</span> *, <span class="kw">char</span> *, <span class="kw">int</span> *);
+<span class="ln">648</span>} capture_source_types[] = {
+<span class="ln">646</span>#<span class="kw">ifdef</span> HAVE_DAG_API
+<span class="ln">647</span>	{ dag_findalldevs, dag_create },
+<span class="ln">670</span>#<span class="kw">ifdef</span> PCAP_SUPPORT_NETMAP
+<span class="ln">671</span>	{ pcap_netmap_findalldevs, pcap_netmap_create },
+<span class="ln">679</span>#<span class="kw">ifdef</span> PCAP_SUPPORT_DPDK
+<span class="ln">680</span>	{ pcap_dpdk_findalldevs, pcap_dpdk_create },</pre>
+  </div>
+  <p>每个 <code>create_op</code> 通过第三个出参 <code>is_theirs</code> 回答「这设备名归我管吗」。都不认领，才落到本地网卡后端 <span class="cite f">pcap.c:2347-2371</span>。</p>
+  <p><b>条件编译在这里的实际含义：</b>这些 <code>#ifdef</code> 决定数组里到底有没有这一项。<code>PCAP_SUPPORT_DPDK</code> 未定义时，<code>pcap_dpdk_create</code> 根本不会出现在表里，<code>"dpdk:0"</code> 这种设备名会被当成普通网卡名去开，然后报「No such device」——而不是提示「本版本不支持 DPDK」。这是编译期裁剪带来的可观测差异。</p>
+
+  <h2>调用链（数据流）</h2>
+  <div class="seq-box">
+    <table>
+      <tbody>
+        <tr><td class="n">1</td><td>你的代码        → pcap_create("eth0")            <span style="color:var(--ink-3)">pcap.c:2264</span></td></tr>
+        <tr><td class="n">2</td><td>pcap_create     → 遍历 capture_source_types[]   <span style="color:var(--ink-3)">pcap.c:2347</span></td></tr>
+        <tr><td class="n">3</td><td>pcap-linux      → pcapint_create_interface()   <span style="color:var(--ink-3)">pcap-linux.c:337（由 pcap.c:2376 调用）</span></td></tr>
+        <tr><td class="n">4</td><td>pcapint_create_interface → pcapint_create_common()  <span style="color:var(--ink-3)">pcap.c:2494</span></td></tr>
+        <tr><td class="n">5</td><td>pcapint_create_common → calloc + 设默认值 + initialize_ops()</td></tr>
+        <tr><td class="n">6</td><td>返回 pcap_t*    → 你调用 pcap_set_*() 改参数</td></tr>
+        <tr><td class="n">7</td><td>pcap_activate() → p-&gt;activate_op(p)               <span style="color:var(--ink-3)">pcap.c:2731</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>把 25 种平台抓包机制抽象成一个句柄 + 一套 API，让上层程序不必写 <code>#ifdef</code>。</p></div>
+    <div class="c"><h4>关键结构</h4><p><code>struct pcap</code>（<span class="cite">pcap-int.h:220</span>）、<code>struct pcap_linux</code>（<span class="cite">pcap-linux.c:186</span>）、ops 函数指针表。</p></div>
+    <div class="c"><h4>关键参数</h4><p>无「架构级」参数；真正影响架构的是编译期的后端开关，如 <code>ENABLE_REMOTE</code>、<code>DISABLE_DPDK</code> <span class="cite">CMakeLists.txt:498-515</span>。</p></div>
+    <div class="c"><h4>调用链</h4><p><code>pcap_create</code> → 后端 <code>create_op</code> → <code>pcapint_create_common</code> → 设默认值 → 返回句柄。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>C 无虚函数，用函数指针表模拟；单块分配保证生命周期一致；热字段前置提升缓存命中 <span class="cite note">pcap-int.h:216-218</span>。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 以为 libpcap 是守护进程；② 以为一个句柄可以多线程共用；③ 以为 <code>pcap_t</code> 字段是公开 ABI——它随版本变化，别直接摸 <code>p-&gt;</code> 内部。</p></div>
+  </div>
+
+  <div class="note warn">
+    <b>易错点补充：</b><code>pcap_create()</code> 成功不代表能抓包，它只完成「分配句柄 + 填默认值」。真正的权限检查、socket 创建、环形缓冲 mmap 全在 <code>pcap_activate()</code> 里。所以「打开网卡失败」的错误码要从 activate 的返回值看，而不是 create。
+  </div>
+
+  <div class="footer">
+    <div>下一章：<a href="flow.html">2 · 主流程</a> · 返回 <a href="index.html">全景架构</a></div>
+    <div class="gen">引用行号由 <code>tools/extract_facts.py</code> 解析源码生成（commit 15021c44）</div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

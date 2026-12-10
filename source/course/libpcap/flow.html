@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · 主流程：从 create 到回调 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 2</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>2 · 主流程：从 create 到回调</h1>
+  <p class="lead">这一章讲的是「<code>tcpdump -i eth0</code> 按下回车之后，libpcap 到底做了哪些系统调用」。它是全报告最长的部分，因为这条路径决定了延迟、丢包、CPU 占用这三件你迟早会关心的事。</p>
+
+  <div class="analogy">
+    抓包像<b>在高速公路出口装一台自动拍照机</b>。你不能站在路中间一辆辆拦（那样会堵死交通），所以流程是：先向交管申请一个拍摄位（<code>pcap_create</code> + <code>pcap_activate</code>）、约定只拍某类车牌（过滤器）、让摄像头把照片先存进一个循环使用的相册（环形缓冲）、你隔一会儿来取一叠（<code>pcap_dispatch</code>）。取慢了相册写满，新照片就被丢掉——这就是 <code>ps_drop</code>。
+  </div>
+
+  <h2>一条命令背后的六个动作</h2>
+  <div class="pipe" id="pipe">
+    <span>create</span><span>set_*</span><span>activate</span><span>socket+ring</span><span>poll</span><span>filter</span><span>callback</span><span>close</span>
+  </div>
+  <p style="font-size:12.5px;color:var(--ink-3)">上面这条流水线会随下方播放器的步骤高亮。用「上一步 / 下一步」逐帧看，或点「自动播放」。</p>
+
+  <h2>分步动画</h2>
+  <div class="player" id="player">
+    <div class="player-head">
+      <div class="seg">
+        <button data-speed="slow" class="on">完整路径（慢）</button>
+        <button data-speed="fast">精简路径（快）</button>
+      </div>
+      <span class="count" style="margin-left:auto">键盘 ← → 也可翻页</span>
+    </div>
+    <div class="player-body">
+      <div class="stages"></div>
+      <div class="detail"></div>
+    </div>
+    <div class="player-foot">
+      <button class="btn" data-act="prev">上一步</button>
+      <button class="btn primary" data-act="next">下一步</button>
+      <button class="btn" data-act="play">自动播放</button>
+      <div class="progress"><i></i></div>
+    </div>
+  </div>
+
+  <h2>阶段一：创建与配置（还没碰内核）</h2>
+  <p>这一步只做三件事：挑后端、分配内存、填默认值。**没有任何系统调用**，所以它几乎不会失败（除非内存不足）。</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:2519-2536 默认值（脚本抽取）</span></div>
+    <pre><span class="ln">2519</span>	<span class="cm">/* put in some defaults*/</span>
+<span class="ln">2520</span>	p-&gt;snapshot = 0;		<span class="cm">/* max packet size unspecified */</span>
+<span class="ln">2521</span>	p-&gt;opt.timeout = 0;		<span class="cm">/* no timeout specified */</span>
+<span class="ln">2522</span>	p-&gt;opt.buffer_size = 0;		<span class="cm">/* use the platform's default */</span>
+<span class="ln">2523</span>	p-&gt;opt.promisc = 0;
+<span class="ln">2524</span>	p-&gt;opt.rfmon = 0;
+<span class="ln">2525</span>	p-&gt;opt.immediate = 0;
+<span class="ln">2526</span>	p-&gt;opt.tstamp_type = -1;	<span class="cm">/* default to not setting time stamp type */</span>
+<span class="ln">2527</span>	p-&gt;opt.tstamp_precision = PCAP_TSTAMP_PRECISION_MICRO;</pre>
+  </div>
+
+  <p>注意 <code>snapshot = 0</code> 的注释是「max packet size unspecified」——<b>0 是「没说」，不是「不要」</b>。真正的取值发生在激活阶段。</p>
+
+  <p>配置函数全是「写字段 + 检查有没有激活」这一套：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:2557-2564 pcap_set_snaplen()</span></div>
+    <pre><span class="ln">2557</span><span class="kw">int</span>
+<span class="ln">2558</span>pcap_set_snaplen(pcap_t *p, <span class="kw">int</span> snaplen)
+<span class="ln">2559</span>{
+<span class="ln">2560</span>	<span class="kw">if</span> (pcapint_check_activated(p))
+<span class="ln">2561</span>		<span class="kw">return</span> (PCAP_ERROR_ACTIVATED);
+<span class="ln">2562</span>	p-&gt;snapshot = snaplen;
+<span class="ln">2563</span>	<span class="kw">return</span> (0);
+<span class="ln">2564</span>}</pre>
+  </div>
+
+  <div class="note warn">
+    <b>为什么必须先设参数再激活：</b>激活后 <code>pcapint_check_activated()</code> 会直接返回 <code>PCAP_ERROR_ACTIVATED</code>（值 −4 <span class="cite">pcap/pcap.h:363</span>）。这不是「不推荐」，是直接拒绝。想让新参数生效只能 <code>pcap_close()</code> 重开。
+  </div>
+
+  <h2>阶段二：激活（真正干活的地方）</h2>
+  <p><code>pcap_activate()</code> 只是个薄壳：调后端、处理「激活前设了非阻塞」这种情况、标记状态。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:2717-2769 pcap_activate()</span></div>
+    <pre><span class="ln">2729</span>	<span class="kw">if</span> (pcapint_check_activated(p))
+<span class="ln">2730</span>		<span class="kw">return</span> (PCAP_ERROR_ACTIVATED);
+<span class="ln">2731</span>	status = p-&gt;activate_op(p);
+<span class="ln">2732</span>	<span class="kw">if</span> (status &gt;= 0) {
+<span class="ln">2737</span>		<span class="kw">if</span> (p-&gt;opt.nonblock) {
+<span class="ln">2738</span>			status = p-&gt;setnonblock_op(p, 1);</pre>
+  </div>
+  <p>注意 <code>status &gt;= 0</code> 而非 <code>== 0</code>：<b>警告也算成功</b>。例如在 <code>any</code> 设备上要求混杂模式，返回 <code>PCAP_WARNING_PROMISC_NOTSUP</code>（值 2 <span class="cite">pcap/pcap.h:380</span>），句柄照样可用，只是混杂没开成 <span class="cite">pcap-linux.c:1193-1199</span>。</p>
+
+  <h3>Linux 后端的五步</h3>
+  <div class="seq-box">
+    <table>
+      <tbody>
+        <tr><td class="n">1</td><td>快照长度夹取    handle-&gt;snapshot &lt;= 0 || &gt; 262144 → 262144   <span style="color:var(--ink-3)">pcap-linux.c:1175</span></td></tr>
+        <tr><td class="n">2</td><td>建 socket       socket(AF_PACKET, SOCK_RAW|SOCK_DGRAM)     <span style="color:var(--ink-3)">pcap-linux.c:setup_socket()</span></td></tr>
+        <tr><td class="n">3</td><td>选 TPACKET 版本 V3 优先，失败退 V2                       <span style="color:var(--ink-3)">pcap-linux.c:2960</span></td></tr>
+        <tr><td class="n">4</td><td>建环 + mmap     PACKET_RX_RING → mmap()                 <span style="color:var(--ink-3)">pcap-linux.c:3391 / 3419</span></td></tr>
+        <tr><td class="n">5</td><td>绑定网卡        bind() 到 ifindex                       <span style="color:var(--ink-3)">pcap-linux.c:1288</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>环形缓冲的尺寸是算出来的</h3>
+  <p>TPACKET_V3 下「帧」其实是「块」，块里塞多个变长包。计算顺序在 <code>create_ring()</code> 里：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:3216-3250 环形缓冲尺寸推导</span></div>
+    <pre><span class="ln">3216</span>		<span class="cm">/* We pick a "frame" size of MAXIMUM_SNAPLEN ... */</span>
+<span class="ln">3219</span>		req.tp_frame_size = MAXIMUM_SNAPLEN;
+<span class="ln">3226</span>		req.tp_frame_nr = (handle-&gt;opt.buffer_size + req.tp_frame_size - 1)/req.tp_frame_size;
+<span class="ln">3240</span>	req.tp_block_size = getpagesize();
+<span class="ln">3241</span>	<span class="kw">while</span> (req.tp_block_size &lt; req.tp_frame_size)
+<span class="ln">3242</span>		req.tp_block_size &lt;&lt;= 1;
+<span class="ln">3244</span>	frames_per_block = req.tp_block_size/req.tp_frame_size;
+<span class="ln">3364</span>	req.tp_block_nr = req.tp_frame_nr / frames_per_block;</pre>
+  </div>
+
+  <p>代入默认值算一遍（<b>这是推算，不是源码常量</b>，页面标 <span class="conf inf">推断</span>）：<code>buffer_size</code> 默认 2 MiB <span class="cite">pcap-linux.c:2851</span>，<code>tp_frame_size = 262144</code>，则 <code>tp_frame_nr = ceil(2097152 / 262144) = 8</code>；4 KiB 页时 <code>tp_block_size</code> 从 4096 左移 6 次到 262144，<code>frames_per_block = 1</code>，<code>tp_block_nr = 8</code>。即 <b>8 个 256 KiB 的块</b>。页大小 64 KiB 的机器（如某些 arm64）结果相同，因为块大小必须 ≥ 帧大小。</p>
+
+  <p>如果内核说内存不够，会按 5% 缩环重试——注释专门说明了为什么不用「砍一半」：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:3396-3407 ENOMEM 收缩策略</span></div>
+    <pre><span class="ln">3399</span>			 <span class="cm">/* We used to reduce this by half -- do 5% instead.</span>
+<span class="ln">3400</span>			 <span class="cm">  * That may result in more iterations and a longer</span>
+<span class="ln">3401</span>			 <span class="cm">  * startup, but the user will be much happier with</span>
+<span class="ln">3402</span>			 <span class="cm">  * the resulting buffer size. */</span>
+<span class="ln">3403</span>			<span class="kw">if</span> (req.tp_frame_nr &lt; 20)
+<span class="ln">3404</span>				req.tp_frame_nr -= 1;
+<span class="ln">3405</span>			<span class="kw">else</span>
+<span class="ln">3406</span>				req.tp_frame_nr -= req.tp_frame_nr/20;</pre>
+  </div>
+  <p>动机很实在：砍半会让用户拿到一个远小于请求值的缓冲，然后莫名其妙丢包；5% 递增逼近只是启动慢一点。<span class="conf note">注释说明</span></p>
+
+  <h2>阶段三：读循环</h2>
+  <p><code>pcap_loop()</code> 是「反复调 <code>read_op</code> 直到出错或够数」，注意它内部那个 <code>do/while</code>：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap.c:2922-2946 pcap_loop()</span></div>
+    <pre><span class="ln">2929</span>		<span class="kw">if</span> (p-&gt;rfile != NULL) {
+<span class="ln">2933</span>			n = pcapint_offline_read(p, cnt, callback, user);
+<span class="ln">2934</span>		} <span class="kw">else</span> {
+<span class="ln">2938</span>			<span class="kw">do</span> {
+<span class="ln">2939</span>				n = p-&gt;read_op(p, cnt, callback, user);
+<span class="ln">2940</span>			} <span class="kw">while</span> (n == 0);</pre>
+  </div>
+  <div class="note danger">
+    <b>最常见的误解：</b>以为设了 <code>pcap_set_timeout(100)</code>，<code>pcap_loop()</code> 就会每 100 ms 返回一次。<b>不会</b>。返回 0 只代表「这一轮没包」，<code>pcap_loop</code> 会立刻再调一次。<code>timeout</code> 影响的是<u>内核多久交付一次</u>，不是「你的循环多久转一圈」。想周期性干活只能用 <code>pcap_dispatch</code> 自己控循环。
+  </div>
+
+  <h3>TPACKET_V3 的读取：先问块归谁</h3>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:4470-4492 拿块之前先看归属</span></div>
+    <pre><span class="ln">4470</span>again:
+<span class="ln">4471</span>	<span class="kw">if</span> (handlep-&gt;current_packet == NULL) {
+<span class="ln">4473</span>		h.raw = RING_GET_CURRENT_FRAME(handle);
+<span class="ln">4474</span>		<span class="kw">if</span> (!packet_mmap_v3_acquire(h.h3)) {
+<span class="ln">4479</span>			ret = pcap_wait_for_frames_mmap(handle);
+<span class="ln">4486</span>	<span class="kw">if</span> (!packet_mmap_v3_acquire(h.h3)) {
+<span class="ln">4487</span>		<span class="kw">if</span> (pkts == 0 &amp;&amp; handlep-&gt;timeout == 0) {
+<span class="ln">4488</span>			<span class="cm">/* Block until we see a packet. */</span>
+<span class="ln">4489</span>			<span class="kw">goto</span> again;</pre>
+  </div>
+  <p>关键机制是 <code>tp_status</code> 里的所有权位：块头 <code>TP_STATUS_USER</code> 置位表示「内核交给你了」，你读完要清位还回去。<code>packet_mmap_v3_acquire()</code> 就是在测这一位（宏的实现见 <span class="cite">pcap-linux.c</span> 中 <code>packet_mmap_v3_acquire</code>）。这种设计避免了锁——<b>用状态位代替互斥</b>，是 mmap 环形缓冲能做到高吞吐的根本原因。</p>
+
+  <p>等待本身是 <code>poll()</code>，而且同时监听两个 fd：抓包 socket 和 breakloop 用的 eventfd。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:3600-3622 两个 fd 一起 poll</span></div>
+    <pre><span class="ln">3606</span>	pollinfo[0].fd = handle-&gt;fd;
+<span class="ln">3607</span>	pollinfo[0].events = POLLIN;
+<span class="ln">3617</span>		pollinfo[1].fd = handlep-&gt;poll_breakloop_fd;
+<span class="ln">3618</span>		pollinfo[1].events = POLLIN;</pre>
+  </div>
+  <p>这就是 <code>pcap_breakloop()</code> 能在毫秒级生效的原因：它不是「设个标志等循环自己发现」，而是往 eventfd 写 8 字节把 <code>poll</code> 直接唤醒 <span class="cite">pcap-linux.c:1078-1092</span>。</p>
+
+  <h2>阶段四：过滤与交付</h2>
+  <p>过滤器有两条命：能下推内核就下推，不能就在用户态跑。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:4603-4631 先装用户态，再试内核</span></div>
+    <pre><span class="ln">4623</span>	<span class="kw">if</span> (pcapint_install_bpf_program(handle, filter) &lt; 0)
+<span class="ln">4624</span>		<span class="kw">return</span> -1;
+<span class="ln">4628</span>	<span class="cm">/* Run user level packet filter by default. Will be overridden if</span>
+<span class="ln">4629</span>	<span class="cm">	 * installing a kernel filter succeeds. */</span>
+<span class="ln">4631</span>	handlep-&gt;filter_in_userland = 1;</pre>
+  </div>
+
+  <p>指令数超过 <code>USHRT_MAX</code> 就直接放弃内核过滤（内核的 <code>sock_fprog.len</code> 只有 16 位）：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:4635-4641</span></div>
+    <pre><span class="ln">4635</span>	<span class="kw">if</span> (handle-&gt;fcode.bf_len &gt; USHRT_MAX) {
+<span class="ln">4636</span>		<span class="cm">/* fcode.len is an unsigned short for current kernel. ... */</span>
+<span class="ln">4639</span>		fprintf(stderr, <span class="st">"Warning: Filter too complex for kernel\n"</span>);</pre>
+  </div>
+
+  <div class="note">
+    <b>一个很少人知道的行为：</b>装内核过滤器之前，libpcap 会先把 socket 队列里已经排队的包<b>全部读空丢掉</b>。原因是那些包是按旧过滤器排队的，换过滤器后它们可能本不该被看到。注释原文：<i>“We therefore discard all packets queued up on the socket when setting a kernel filter.”</i> <span class="cite note">pcap-linux.c:5744-5745</span> <span class="conf note">注释说明</span>
+  </div>
+
+  <p>注释里还有一句更狠的坦白：<i>“the first few packets in the capture might be packets that wouldn't have passed the filter”</i> <span class="cite note">pcap-linux.c:5741-5743</span>。所以「先开抓、后设过滤」的写法必然混入脏包——要过滤就得在激活后立刻设。</p>
+
+  <h3>交付给回调</h3>
+  <p>单包处理函数负责把 tpacket 头翻译成 <code>pcap_pkthdr</code>，包括时间戳精度换算和 SLL 头的现场构造：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:4533-4556 逐包回调</span></div>
+    <pre><span class="ln">4534</span>			<span class="kw">struct</span> tpacket3_hdr* tp3_hdr = (<span class="kw">struct</span> tpacket3_hdr*) handlep-&gt;current_packet;
+<span class="ln">4535</span>			ret = pcap_handle_packet_mmap(handle, callback, user,
+<span class="ln">4540</span>					tp3_hdr-&gt;tp_len, tp3_hdr-&gt;tp_mac, tp3_hdr-&gt;tp_snaplen,
+<span class="ln">4544</span>					handle-&gt;opt.tstamp_precision == PCAP_TSTAMP_PRECISION_NANO ? tp3_hdr-&gt;tp_nsec : tp3_hdr-&gt;tp_nsec / 1000,</pre>
+  </div>
+  <p>这行三元表达式就是「纳秒精度」的唯一开关点：<b>选了 micro 就把纳秒除以 1000</b>，不是四舍五入。<span class="conf src">源码明确</span></p>
+
+  <h2>输出：一个包最终长什么样</h2>
+  <div class="stack">
+    <div class="layer"><div class="n">pcap_pkthdr</div><div class="d"><b>ts</b> 时间戳 · <b>caplen</b> 实际抓到的字节数 · <b>len</b> 原始线上长度 <span class="cite">pcap/pcap.h:299-303</span></div></div>
+    <div class="layer"><div class="n">data 指针</div><div class="d">指向环形缓冲里那块内存（mmap 模式），<b>回调返回后随时可能被覆盖</b></div></div>
+    <div class="layer"><div class="n">典型差异</div><div class="d">抓 1500 字节的包但 snaplen=96 → <code>len=1500</code>、<code>caplen=96</code>，只有头部 96 字节可读</div></div>
+  </div>
+
+  <div class="note danger">
+    <b>必须记住的一条：</b>mmap 模式下回调拿到的 <code>pkt</code> 指针指向共享环形缓冲，<b>不是你的内存</b>。回调一返回，这块区域就可能被内核写新包。要留数据必须自己 <code>memcpy</code>。这也解释了为什么 libpcap 还要额外 mmap 一块 <code>oneshot_buffer</code>（<span class="cite">pcap-linux.c:2842</span>）给 <code>pcap_next()</code> 用——单包 API 需要一块稳定的内存。
+  </div>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>把「网卡收到的帧」变成「回调里的 (header, bytes)」，中间完成权限、内核过滤、缓冲、时间戳。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>pcap.c</code>（分发）、<code>pcap-linux.c</code>（实现）、<code>pcap-int.h</code>（状态定义）。</p></div>
+    <div class="c"><h4>关键参数</h4><p>snaplen / buffer_size / timeout / immediate_mode / promisc，四者在 activate 时一次性生效。</p></div>
+    <div class="c"><h4>调用链</h4><p><code>pcap_create</code> → <code>pcap_set_*</code> → <code>pcap_activate</code> → <code>pcap_loop</code> → <code>read_op</code> → <code>poll</code> → <code>pcap_handle_packet_mmap</code> → <code>callback</code>。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>把「配置」和「生效」分离，是因为内核资源（socket/内存）必须在参数确定后才能申请；把读包做成函数指针，是为了让同一 API 适配 25 种后端。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① timeout 不等于循环周期；② 回调指针不可长期持有；③ 设过滤器会丢弃已排队的包；④ 以为 create 失败才是权限问题（其实在 activate）。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="arch.html">1 · 架构与线程模型</a> · 下一章：<a href="format.html">3 · 文件与持久化</a></div>
+  </div>
+</main>
+</div>
+
+<script>
+window.STEPS = {
+  slow: [
+    {t:'pcap_create() 选后端', s:'pcap.c:2264', where:'pcap.c:pcap_create()', pipe:[0],
+     body:'<p>先遍历 <code>capture_source_types[]</code>，问每个特殊后端「这名字是你的吗」（<code>is_theirs</code> 出参）。都不认领，才走本地网卡分支 <span class="cite f">pcap.c:2347-2376</span>。</p><p>此时还没有任何系统调用，只分配了一块 <code>calloc</code> 内存并把 ops 指针全指向「未初始化」版本。</p>'},
+    {t:'pcap_set_*() 只写字段', s:'pcap.c:2557', where:'pcap.c:pcap_set_snaplen()', pipe:[1],
+     body:'<p>每个 setter 都先调 <code>pcapint_check_activated()</code>，已激活就返回 <code>PCAP_ERROR_ACTIVATED</code>。<b>参数在激活前只是草稿</b>。</p><p>默认值：snaplen=0、timeout=0、buffer_size=0、promisc=0 <span class="cite">pcap.c:2520-2526</span>。</p>'},
+    {t:'pcap_activate() 调后端', s:'pcap.c:2718', where:'pcap.c:pcap_activate()', pipe:[2],
+     body:'<p><code>status = p-&gt;activate_op(p)</code>。返回值 <code>&gt;= 0</code> 都算成功（含警告），<code>&lt; 0</code> 时回滚 ops 指针并保留错误信息 <span class="cite f">pcap.c:2731-2767</span>。</p>'},
+    {t:'夹取快照长度', s:'pcap-linux.c:1175', where:'pcap-linux.c:pcap_activate_linux()', pipe:[2],
+     body:'<p><code>if (handle-&gt;snapshot &lt;= 0 || handle-&gt;snapshot &gt; MAXIMUM_SNAPLEN) handle-&gt;snapshot = MAXIMUM_SNAPLEN;</code></p><p>所以 <code>pcap_open_live(dev, 0, ...)</code> 等价于要 262144 字节，不是「不抓内容」。</p>'},
+    {t:'建 AF_PACKET socket', s:'pcap-linux.c:2451', where:'pcap-linux.c:setup_socket()', pipe:[3],
+     body:'<p><code>any</code> 用 <code>SOCK_DGRAM</code>（链路头由内核合成 SLL），具名网卡用 <code>SOCK_RAW</code>。</p><p>协议号默认 <code>ETH_P_ALL</code>，可用 <code>pcap_set_protocol_linux()</code> 改 <span class="cite">pcap-linux.c:832-838</span>。</p>'},
+    {t:'选 TPACKET 版本', s:'pcap-linux.c:2962', where:'pcap-linux.c:prepare_tpacket_socket()', pipe:[3],
+     body:'<p>先试 V3；失败（内核太老）退 V2；V2 也不支持就报错要求 2.6.27+。</p><p><b>immediate mode 为真会跳过 V3</b>——注释说明 V3 是唯一会缓冲的模式，无法关闭 <span class="cite note">pcap-linux.c:2972-2979</span>。</p>'},
+    {t:'算尺寸 + 建环 + mmap', s:'pcap-linux.c:3240', where:'pcap-linux.c:create_ring()', pipe:[3],
+     body:'<p>V3 下帧=块：<code>tp_frame_size=262144</code>、<code>tp_frame_nr=ceil(buffer_size/frame_size)</code>、<code>tp_block_size</code> 从页大小左移到位。</p><p>然后 <code>setsockopt(PACKET_RX_RING)</code> <span class="cite">pcap-linux.c:3391</span> 再 <code>mmap()</code> 把环映射进用户态 <span class="cite">pcap-linux.c:3419</span>。默认 2 MiB → 8 块。</p>'},
+    {t:'bind 到网卡', s:'pcap-linux.c:1288', where:'pcap-linux.c:iface_bind()', pipe:[3],
+     body:'<p>把 socket 绑到具体 <code>ifindex</code>。顺序是<b>先建环、后 bind</b>，注释交代了原因：<i>“Now that we have activated the mmap ring, we can set the correct protocol.”</i> <span class="cite note">pcap-linux.c:1284-1287</span> <span class="conf note">注释说明</span></p>'},
+    {t:'绑定 read_op', s:'pcap-linux.c:1304', where:'pcap-linux.c:1304-1314', pipe:[3],
+     body:'<p>按 <code>tp_version</code> 挂 <code>pcap_read_linux_mmap_v2</code> 或 <code>_v3</code>。<b>程序的行为在运行时才定型</b>，这就是同源码不同内核表现不同的原因。</p>'},
+    {t:'pcap_loop() 反复取包', s:'pcap.c:2922', where:'pcap.c:pcap_loop()', pipe:[4],
+     body:'<p><code>do { n = read_op(...) } while (n == 0)</code>。0 不是结束，是「这轮没包」。</p><p>只有 <code>n &lt; 0</code> 才退出：−1 出错、−2 被 breakloop。</p>'},
+    {t:'poll 等待块就绪', s:'pcap-linux.c:3600', where:'pcap-linux.c:pcap_wait_for_frames_mmap()', pipe:[4],
+     body:'<p>同时 poll 抓包 fd 和 breakloop eventfd。<code>tp_version==V3</code> 且 timeout&gt;0 时 poll 超时设 −1，让内核按 <code>tp_retire_blk_tov</code> 唤醒，避免双重超时 <span class="cite">pcap-linux.c:1059-1064</span>。</p>'},
+    {t:'取块 / 逐包回调', s:'pcap-linux.c:4509', where:'pcap-linux.c:pcap_read_linux_mmap_v3()', pipe:[5],
+     body:'<p>用 <code>tp_status</code> 的 <code>TP_STATUS_USER</code> 位判断块归属，<b>无锁</b>。逐包算 <code>tp_next_offset</code> 前进，时间戳按精度选择 <code>/1000</code> 与否 <span class="cite">pcap-linux.c:4544</span>。</p>'},
+    {t:'内核没过滤就用户态过滤', s:'pcap-linux.c:4631', where:'pcap-linux.c:pcap_setfilter_linux()', pipe:[5],
+     body:'<p>先无条件装用户态过滤器（<code>filter_in_userland=1</code>），再尝试 <code>SO_ATTACH_FILTER</code> <span class="cite">pcap-linux.c:5820</span>；成功才撤销用户态过滤。</p><p>降级是<b>静默</b>的：功能对，CPU 可能翻几倍。</p>'},
+    {t:'回调拿到指针', s:'pcap/pcap.h:351', where:'pcap/pcap.h:pcap_handler', pipe:[6],
+     body:'<p><code>void (*pcap_handler)(u_char *user, const struct pcap_pkthdr *h, const u_char *bytes)</code>。</p><p>mmap 模式下 <code>bytes</code> 指向共享环，回调返回即失效——要留就 memcpy。</p>'},
+    {t:'归还块 + close', s:'pcap-linux.c:4566', where:'pcap-linux.c:4566 / pcap.c:4180', pipe:[6,7],
+     body:'<p>包处理完清 <code>TP_STATUS_USER</code> 把块还给内核，环指针前进一格绕回。</p><p><code>pcap_close()</code> → <code>cleanup_op()</code>（munmap、关 socket）→ <code>free(p)</code>。</p>'}
+  ],
+  fast: [
+    {t:'create：拿句柄', s:'pcap.c:2264', where:'pcap.c:pcap_create()', pipe:[0],
+     body:'<p>只分配内存 + 填默认值，不碰内核。失败基本只有内存不足。</p>'},
+    {t:'set_*：写草稿', s:'pcap.c:2557', where:'pcap.c:pcap_set_snaplen()', pipe:[1],
+     body:'<p>四个关键参数（snaplen / buffer_size / timeout / immediate）都在这一步定，激活后不能再改。</p>'},
+    {t:'activate：建 socket + 环', s:'pcap-linux.c:1130', where:'pcap-linux.c:pcap_activate_linux()', pipe:[2,3],
+     body:'<p>一次激活做完：权限校验 → socket → TPACKET 版本 → 环形缓冲 mmap → bind → 挂 read_op。</p>'},
+    {t:'loop：poll + 取块', s:'pcap-linux.c:4462', where:'pcap-linux.c:pcap_read_linux_mmap_v3()', pipe:[4,5],
+     body:'<p>没数据就 poll 等（或内核按块退休超时唤醒），有数据就逐包处理。</p>'},
+    {t:'callback：交给你', s:'pcap/pcap.h:351', where:'pcap_handler', pipe:[6],
+     body:'<p>回调里能拿到 header 和字节指针；指针生命周期只到回调结束。</p>'},
+    {t:'close：还资源', s:'pcap.c:4180', where:'pcap.c:pcap_close()', pipe:[7],
+     body:'<p><code>cleanup_op</code> 负责 munmap/close，最后 <code>free(p)</code>。</p>'}
+  ]
+};
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

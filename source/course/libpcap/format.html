@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · 持久化层：savefile 格式 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 3</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>3 · 持久化层：savefile 格式</h1>
+  <p class="lead">先说结论，免得你找错方向：<b>libpcap 没有配置文件、没有数据库、没有缓存目录</b>。它唯一「持久化」的东西，是抓到的包写成的文件。所谓「存储层」，就是 <code>.pcap</code> / <code>.pcapng</code> 这两种格式的解析器与写入器。</p>
+
+  <div class="analogy">
+    它像一台<b>行车记录仪</b>：不保存「设置」（你设的参数只在这次运行有效），只保存「录像」。录像格式还很老派——固定头 + 定长帧头 + 裸数据，就是为了让任何程序都能用几十行代码读出来。
+  </div>
+
+  <h2>作用是什么</h2>
+  <p>两个方向：</p>
+  <ul>
+    <li><b>读</b>：<code>pcap_open_offline()</code> 打开文件，做成一个「假网卡」句柄，之后 <code>pcap_next_ex()</code> / <code>pcap_loop()</code> 的用法与实时抓包完全一致。</li>
+    <li><b>写</b>：<code>pcap_dump_open()</code> + <code>pcap_dump()</code>，通常作为回调直接塞给 <code>pcap_loop()</code>，一行代码实现「抓包即落盘」。</li>
+  </ul>
+
+  <h2>关键文件与结构</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:200px">文件</th><th style="width:80px">行数</th><th>职责</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">savefile.c</td><td>690</td><td>打开文件、按魔数分发格式、离线读循环 <span class="cite">savefile.c:620</span></td></tr>
+        <tr><td class="mono">sf-pcap.c</td><td>1,271</td><td>classic pcap 的读<b>和写</b>（唯一写出实现）</td></tr>
+        <tr><td class="mono">sf-pcapng.c</td><td>1,516</td><td>pcapng 的读（<b>没有</b> dump 函数，即只读）</td></tr>
+        <tr><td class="mono">pcap-common.c</td><td>1,670</td><td>平台 DLT ↔ 文件 LINKTYPE 的互转 <span class="cite">pcap-common.c:1319</span></td></tr>
+        <tr><td class="mono">rpcapd/fileconf.c</td><td>—</td><td>整个项目里唯一的「配置文件」实现，属于 rpcapd 而非核心库</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>格式识别：一张函数指针表</h3>
+  <p>打开文件只读前 4 字节，然后挨个问「这是你的魔数吗」：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">savefile.c:461-519 魔数分发</span></div>
+    <pre><span class="ln">461</span><span class="kw">static</span> pcap_t *(*check_headers[])(<span class="kw">const</span> uint8_t *, FILE *, u_int, <span class="kw">char</span> *, <span class="kw">int</span> *) = {
+<span class="ln">462</span>	pcap_check_header,
+<span class="ln">463</span>	pcap_ng_check_header
+<span class="ln">464</span>};
+<span class="ln">519</span>		p = (*check_headers[i])(magic, fp, precision, errbuf, &amp;err);</pre>
+  </div>
+  <p>这个设计的价值在于<b>可扩展</b>：要支持 snoop 格式，只需加一个函数进数组。注释里点了名：<i>“several other formats we might support in the future (such as snoop, DOS and Windows Sniffer…)”</i> <span class="cite note">savefile.c:497-500</span> <span class="conf note">注释说明</span></p>
+
+  <h3>classic pcap 的文件布局</h3>
+  <div class="stack">
+    <div class="layer"><div class="n">全局头 24B</div><div class="d">
+      <b>magic</b>(4) · <b>version_major</b>(2) · <b>version_minor</b>(2) · <b>thiszone</b>(4) · <b>sigfigs</b>(4) · <b>snaplen</b>(4) · <b>linktype</b>(4) <span class="cite">pcap/pcap.h:204-212</span>
+    </div></div>
+    <div class="layer"><div class="n">包记录头 16B</div><div class="d">
+      <b>ts</b>(8，秒+微秒或纳秒) · <b>caplen</b>(4) · <b>len</b>(4) <span class="cite">sf-pcap.c:151-156</span>
+    </div></div>
+    <div class="layer"><div class="n">数据</div><div class="d">caplen 个字节。没有对齐填充、没有长度字段校验——这就是它读起来极快、也极容易错位的原因</div></div>
+  </div>
+
+  <p>写入时魔数由精度决定，这是「同一个 <code>.pcap</code> 文件两种时间单位」的根源：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">sf-pcap.c:791-811 sf_write_header()</span></div>
+    <pre><span class="ln">794</span>	hdr.magic = p-&gt;opt.tstamp_precision == PCAP_TSTAMP_PRECISION_NANO ? NSEC_TCPDUMP_MAGIC : TCPDUMP_MAGIC;
+<span class="ln">795</span>	hdr.version_major = PCAP_VERSION_MAJOR;
+<span class="ln">796</span>	hdr.version_minor = PCAP_VERSION_MINOR;
+<span class="ln">804</span>	hdr.thiszone = 0;
+<span class="ln">805</span>	hdr.sigfigs = 0;
+<span class="ln">806</span>	hdr.snaplen = snaplen;
+<span class="ln">807</span>	hdr.linktype = linktype;</pre>
+  </div>
+
+  <p>魔数家族（脚本从源码抽取）：</p>
+  <div class="table-wrap" id="magicTable">
+    <table>
+      <thead><tr><th style="width:170px">宏</th><th style="width:130px">十六进制</th><th style="width:80px">行号</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">TCPDUMP_MAGIC</td><td class="mono">0xa1b2c3d4</td><td class="mono">71</td><td>标准 pcap，微秒时间戳</td></tr>
+        <tr><td class="mono">NSEC_TCPDUMP_MAGIC</td><td class="mono">0xa1b23c4d</td><td class="mono">94</td><td>标准 pcap，<b>纳秒</b>时间戳</td></tr>
+        <tr><td class="mono">KUZNETZOV_TCPDUMP_MAGIC</td><td class="mono">0xa1b2cd34</td><td class="mono">76</td><td>Red Hat 6.1/6.2 打过补丁的 libpcap 写的（多 8 字节/包）</td></tr>
+        <tr><td class="mono">FMESQUITA_TCPDUMP_MAGIC</td><td class="mono">0xa1b234cd</td><td class="mono">82</td><td>另一种历史变体</td></tr>
+        <tr><td class="mono">NAVTEL_TCPDUMP_MAGIC</td><td class="mono">0xa12b3c4d</td><td class="mono">88</td><td>Navtel 设备导出格式</td></tr>
+        <tr><td class="mono">CBPF_SAVEFILE_MAGIC</td><td class="mono">0xa1b2c3cb</td><td class="mono">99</td><td>只存过滤器的字节码文件（见 <code>cbpf-savefile.manfile.in</code>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note warn">
+    <b>易误解：</b>文件头里的 <code>snaplen</code> 是「写文件时那个句柄的 snaplen」，不是每个包的实际长度。读的时候它只用于校验与分配，真正每个包多长看包记录头里的 <code>caplen</code>。
+  </div>
+
+  <h3>pcapng：能读不能写</h3>
+  <p><code>sf-pcapng.c</code> 只实现了 <code>pcap_ng_check_header</code> 与 <code>pcap_ng_next_packet</code>，全文件搜不到任何 <code>dump</code> 函数——<b>libpcap 1.11 不支持写 pcapng</b>。这也是为什么 tcpdump 的 <code>-w</code> 永远产出 classic pcap。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:150px">块类型</th><th style="width:130px">值</th><th style="width:70px">行号</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">BT_SHB</td><td class="mono">0x0A0D0D0A</td><td class="mono">86</td><td>Section Header Block，文件/段起点</td></tr>
+        <tr><td class="mono">BT_IDB</td><td class="mono">0x00000001</td><td class="mono">112</td><td>Interface Description Block，一个接口一条</td></tr>
+        <tr><td class="mono">BT_EPB</td><td class="mono">0x00000006</td><td class="mono">141</td><td>Enhanced Packet Block，最常用的包块</td></tr>
+        <tr><td class="mono">BT_SPB</td><td class="mono">0x00000003</td><td class="mono">155</td><td>Simple Packet Block，省掉时间戳的紧凑格式</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>pcapng 允许块长度可变，所以读取器必须防「块大到撑爆内存」。防护是两条硬上限：初始上限 16 MiB，以及按 snaplen 推算的上限：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">sf-pcapng.c:238-249 块大小上限</span></div>
+    <pre><span class="ln">238</span>#<span class="kw">define</span> INITIAL_MAX_BLOCKSIZE	(16*1024*1024)
+<span class="ln">245</span>#<span class="kw">define</span> MAX_BLOCKSIZE_FOR_SNAPLEN(max_snaplen) \
+<span class="ln">246</span>	(<span class="kw">sizeof</span> (<span class="kw">struct</span> block_header) + \
+<span class="ln">247</span>	 <span class="kw">sizeof</span> (<span class="kw">struct</span> enhanced_packet_block) + \
+<span class="ln">248</span>	 (max_snaplen) + 131072 + \
+<span class="ln">249</span>	 <span class="kw">sizeof</span> (<span class="kw">struct</span> block_trailer))</pre>
+  </div>
+  <p>这 131072 是「选项区预留 128 KiB」——不是随便写的常数，宏的注释解释了它把 EPB 头、最大包、选项三者相加 <span class="cite note">sf-pcapng.c:240-243</span>。</p>
+
+  <h2>平台无关性：DLT 与 LINKTYPE 是两套编号</h2>
+  <p>同一个「以太网」，在 Linux 叫 <code>DLT_EN10MB</code>，在 BSD 也可能被分配成不同数字；但<b>文件里必须写平台无关的值</b>（LINKTYPE）。转换职责在 <code>pcap-common.c</code>：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-common.c:1319 / 1473 双向映射</span></div>
+    <pre><span class="ln">1319</span>dlt_to_linktype(<span class="kw">int</span> dlt)
+<span class="ln">1473</span>linktype_to_dlt(<span class="kw">int</span> linktype)</pre>
+  </div>
+  <p>这意味着：<b>把抓包文件换台机器读</b>时，libpcap 会先把 LINKTYPE 转回本机 DLT，再交给你。你写的解析代码永远只需要关心本机 DLT——但抓包文件在另一台机器上生成的 DLT 数字可能是别的东西（这点在跨平台脚本里经常出错）。</p>
+
+  <h2>「配置存储」到底在哪</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:200px">层面</th><th>持久化方式</th><th style="width:170px">出处</th></tr></thead>
+      <tbody>
+        <tr><td>libpcap 核心</td><td><b>无</b>。所有参数是内存里的 <code>p-&gt;opt.*</code>，进程退出即消失</td><td><span class="cite">pcap.c:2519-2541</span></td></tr>
+        <tr><td>抓包结果</td><td><code>.pcap</code> 文件（写）、<code>.pcap</code>/<code>.pcapng</code>（读）</td><td><span class="cite">sf-pcap.c:791</span></td></tr>
+        <tr><td>rpcapd 服务端</td><td>文本配置文件，<code>-f</code> 读、<code>-s</code> 写</td><td><span class="cite">rpcapd/fileconf.c:69</span><span class="cite">rpcapd/fileconf.c:491</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>所以「改配置」在 libpcap 里的正确姿势是：<b>把参数写进你自己的配置文件，然后开抓包时读出来喂给 <code>pcap_set_*()</code></b>。库本身不帮你记。</p>
+
+  <h2>为什么这样设计</h2>
+  <ul>
+    <li><b>格式极简带来极低耦合。</b>24 + 16 字节的定长头让「按偏移跳包」变成两次整数加法，第三方工具（Python 的 <code>dpkt</code>、Go 的 <code>gopacket</code>）几十行就能读——这是 pcap 成为事实标准的关键。</li>
+    <li><b>写不支持 pcapng 是取舍。</b>pcapng 需要维护接口表、选项对齐、块长度回填，写入端复杂度远超读取端；而 tcpdump 的主要产物是被广泛兼容的 pcap，因此写入端长期只做 classic。</li>
+    <li><b>用魔数分发而不是扩展名。</b>文件可能来自管道（<code>-</code> 表示 stdin <span class="cite">savefile.c:352-355</span>）、可能是 <code>.cap</code>/<code>.dmp</code>，扩展名不可信。</li>
+  </ul>
+
+  <h2>常见误区</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:250px">误区</th><th>事实</th></tr></thead>
+      <tbody>
+        <tr><td>「libpcap 能写 pcapng」</td><td>不能。<code>sf-pcapng.c</code> 只有读路径</td></tr>
+        <tr><td>「pcap 文件支持 64 位时间戳」</td><td>classic pcap 是 32 位秒 + 32 位微/纳秒，<b>2106 年会溢出</b>，源码注释直言「better not try writing pcap files after 2106-02-07」<span class="cite note">sf-pcap.c:844-845</span></td></tr>
+        <tr><td>「文件头 snaplen 就是每包长度」</td><td>不是，看每个包记录头的 caplen</td></tr>
+        <tr><td>「离线读也要设 snaplen」</td><td>离线读的 snaplen 来自文件头；<code>pcap_open_offline()</code> 不接受 snaplen 参数</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>把内存里的包序列化成可长期保存、跨平台可读的文件；反向把文件还原成「假网卡」。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>savefile.c</code>（分发）、<code>sf-pcap.c</code>（读写）、<code>sf-pcapng.c</code>（只读）、<code>pcap-common.c</code>（类型转换）。</p></div>
+    <div class="c"><h4>关键参数</h4><p>无运行参数；格式由魔数与 <code>tstamp_precision</code> 决定。写文件时的 snaplen 会写进文件头。</p></div>
+    <div class="c"><h4>数据流</h4><p>读：<code>fread</code> 4B → 查表 → 解析头 → <code>next_packet_op</code> 逐包。写：<code>sf_write_header</code> → 每包 16B 头 + 数据。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>定长头 + 裸数据换取零依赖解析；魔数分发换取格式可扩展；只写 classic 换取实现简单与被广泛兼容。</p></div>
+    <div class="c"><h4>常见误区</h4><p>以为能写 pcapng；以为时间戳无上限；把文件头 snaplen 当包长；用扩展名判断格式。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="flow.html">2 · 主流程</a> · 下一章：<a href="proto.html">4 · 对外协议</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

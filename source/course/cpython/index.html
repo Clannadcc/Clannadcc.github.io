@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPython 全景源码课 · 一行 print 的 16 步诞生记</title>
+<meta name="description" content="面向初学者的 CPython 3.16 源码导读：四级状态套娃架构图、一行 print 从 CLI 到解释器退出的 16 步动画、编译五步流水线、ceval 主循环与帧栈、特化与 copy-and-patch JIT、GIL 调度与三代 GC、247 个 opcode 与 448 条 DSL 指令全量表。基于 main d25d85c（3.16.0a2）源码逐行核对。">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🐍</text></svg>">
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <a class="home" href="/" title="返回站点首页">← COOLMSF</a>
+      <div class="kicker">course / cpython</div>
+      <h1>CPython 全景源码课</h1>
+      <div class="ver">main d25d85c · 3.16.0a2 · 2026-12-08</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="btn menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+      <div class="crumb" id="crumb"><b>全景与读法</b></div>
+      <button class="btn" id="themeBtn" title="切换深浅色">◐ 深色</button>
+    </div>
+
+    <div class="wrap">
+      <section class="page active" id="p0"></section>
+      <section class="page" id="m1"></section>
+      <section class="page" id="m2"></section>
+      <section class="page" id="m3"></section>
+      <section class="page" id="m4"></section>
+      <section class="page" id="m5"></section>
+      <section class="page" id="m6"></section>
+      <section class="page" id="m7"></section>
+      <section class="page" id="m8"></section>
+      <section class="page" id="m9"></section>
+      <section class="page" id="p10"></section>
+      <section class="page" id="p11"></section>
+      <section class="page" id="p12"></section>
+      <section class="page" id="p13"></section>
+      <section class="page" id="p14"></section>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

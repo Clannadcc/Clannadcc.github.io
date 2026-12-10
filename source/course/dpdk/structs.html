@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 结构体浏览器</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .field-doc { font-size: 12px; color: var(--ink-2); }
+  .cond-tag { font-family: var(--mono); font-size: 10.5px; color: var(--amber); border: 1px dashed var(--amber); border-radius: 4px; padding: 0 5px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / structs</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>结构体浏览器</h1>
+  <p class="lead">下面所有字段、行号、注释均由 <a href="assets/gen_facts.py">gen_facts.py</a> 从 DPDK 源码<b>脚本解析生成</b>（assets/data.js），非手抄。注释列是源码英文原话；条件编译列标明该字段在哪个 <code>#if</code> 分支下存在。点击字段名可展开中文解读（解读为讲师补充，标注 <span class="badge inf">推断/讲解</span>）。</p>
+
+  <div class="toolbar">
+    <input type="search" id="fq" placeholder="搜索字段名 / 类型 / 注释…">
+    <span class="count" id="fcount"></span>
+  </div>
+
+  <div class="schema">
+    <div class="tables" id="structList"></div>
+    <div class="schema-main" id="structMain"></div>
+  </div>
+
+  <h2>怎么读 mbuf 的两条 cacheline</h2>
+  <div class="note"><b>速记：</b>收包路径写的字段全在 <code>cacheline0</code> 与 <code>cacheline1</code> 两个 RTE_MARKER 之间（rte_mbuf_core.h:468-596）；<code>cacheline1</code>（:599）之后是 TX/慢路径字段。驱动收包时只需把第一条 64B line 拉进 cache——这就是"128 字节描述符但热路径只付 64 字节缓存成本"的实现方式。<span class="badge src">源码实现</span>（布局）+<span class="badge inf">推断</span>（成本表述）</div>
+  <div class="note warn"><b>条件编译注意：</b><code>buf_iova</code> 与第一 cacheline 的 <code>next</code> 是 <code>#if RTE_IOVA_IN_MBUF / #else</code> 互斥的（:480/:487）——同一槽位在 PA 模式存 DMA 物理地址，VA 模式让给 next 指针。读代码时先确认构建的 <code>enable_iova_as_pa</code> 值，否则会对着不存在的字段找半天。</div>
+
+  <div class="footer">数据源：assets/data.js（gen_facts.py 生成）· 基线 commit 80ecef6d1f71 · <a href="params.html">参数手册 →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.DPDK_DATA;
+  var CN = {
+    buf_addr: '数据区起始虚拟地址。真正包数据 = buf_addr + data_off。',
+    buf_iova: '设备视角 DMA 地址（IOVA）。PA 模式=物理地址；仅 VFIO+IOMMU 才可能 VA 模式（此时本字段不存在）。',
+    next: '多段包链指针。巨帧 scatter 时一个 mbuf 装不下，用 next 串成链；第一 cacheline 的 next 仅在 VA 构建存在。',
+    data_off: '数据相对 buf_addr 的偏移，初始=headroom(128)。prepend/adj 只改它，不挪数据。',
+    rearm_data: '标记：RX 描述符重填时从这里开始初始化 8 字节（data_off+refcnt+nb_segs+port 连续写）。',
+    refcnt: '引用计数。clone/广播 +1，free 时减到 0 才真正还池。RTE_MBUF_REFCNT_ATOMIC 决定原子与否。',
+    nb_segs: '链上段数，只在首段有效。',
+    port: '入端口 ethdev id。',
+    ol_flags: '64 位 offload 标志位图：RX 校验和结果/RSS 有效位、TX 请求 checksum/TSO 等。',
+    rx_descriptor_fields1: '标记：从描述符提取的字段从这里开始（packet_type 起）。',
+    packet_type: 'L2/L3/L4/隧道类型打包位域，驱动从描述符解析。RTE_ETH_IS_IPV4_HDR 等宏读取它。',
+    pkt_len: '整包总长（所有段之和）。',
+    data_len: '本段数据长。单段包 pkt_len == data_len。',
+    vlan_tci: '硬件剥离的 VLAN 标签（ol_flags 有 RX_VLAN 才有效）。',
+    hash: '联合体：RSS 哈希 / FDIR 过滤 ID / 调度信息 / 用户标签，同一 8 字节多种用途。',
+    vlan_tci_outer: 'QinQ 外层 VLAN。',
+    buf_len: '数据区总容量（含 headroom），默认 2176。',
+    pool: '出身池指针——free 时回哪个 mempool 就看它。FAST_FREE 契约要求同队列全同池。',
+    cacheline0: '第一缓存行起点标记（零宽类型，不占空间）。',
+    cacheline1: '第二缓存行边界：之后字段只在 TX/慢路径访问。',
+    tx_offload: '64 位联合体，位域打包 l2_len/l3_len/l4_len/tso_segsz——TX 卸载一次读全。',
+    dynfield2: 'VA 构建下第二行的保留动态字段（PA 构建此处是 next）。',
+    shinfo: '外部 buffer（zero-copy 挂载用户内存）的共享/释放回调信息。',
+    priv_size: '应用私有区大小（池创建时指定）。',
+    timesync: '时间戳动态字段（启用 timesync 时）。',
+    dynfield1: '动态字段区，rte_mbuf_dynfield_register 分配用途。',
+    name: 'ring 名字，rte_ring_lookup 按名查找（多进程共享靠它）。',
+    flags: '创建标志：SP_ENQ/SC_DEQ/EXACT_SZ/RTS/HTS。',
+    memzone: '所在 memzone（大页内存区）指针。',
+    size: '槽数，2 的幂。',
+    mask: 'size-1，指针&mask 得槽位，代替取模。',
+    capacity: '可用容量。默认 size-1（留一格分辨满/空）；EXACT_SZ 时=size。',
+    prod: '生产者 head/tail（联合体含 RTS/HTS 变体）。head=预约位，tail=发布位。',
+    cons: '消费者 head/tail，镜像对称。',
+    RTE_CACHE_GUARD: '空缓存行防伪共享/相邻行预取（展开为 alignas(64) char[N]）。',
+    head: '预约指针：CAS 抢到的区间终点。',
+    tail: '发布指针：按序推进，读者以它为准。',
+    sync_type: '同步模式：MT/ST/RTS/HTS。',
+    len: '当前缓存对象数（栈深）。',
+    flushthresh: '还对象时超过此阈值就把整袋 flush 回共享 ring。',
+    objs: '指针栈本体，按 CACHE_MAX_SIZE*2=1024 分配，允许受控溢出。',
+    stats: '本核缓存命中统计（RTE_LIBRTE_MEMPOOL_DEBUG 时存在）。',
+    unused: '对齐填充。'
+  };
+  var STRUCTS = [
+    { key: 'mbuf_fields', name: 'rte_mbuf', path: 'lib/mbuf/rte_mbuf_core.h:467', desc: '包描述符（128B，两 cacheline）' },
+    { key: 'ring_fields', name: 'rte_ring', path: 'lib/ring/rte_ring_core.h:120', desc: '无锁环形队列控制块' },
+    { key: 'ring_headtail_fields', name: 'rte_ring_headtail', path: 'lib/ring/rte_ring_core.h:69', desc: 'head/tail 指针对' },
+    { key: 'mempool_cache_fields', name: 'rte_mempool_cache', path: 'lib/mempool/rte_mempool.h:90', desc: 'per-lcore 对象缓存' }
+  ];
+  var cur = 0, q = '';
+  var listEl = document.getElementById('structList');
+  var mainEl = document.getElementById('structMain');
+
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function renderList() {
+    listEl.innerHTML = '';
+    STRUCTS.forEach(function (s, i) {
+      var d = document.createElement('div');
+      d.className = 't' + (i === cur ? ' on' : '');
+      d.innerHTML = '<span>' + s.name + '</span><i>' + D[s.key].length + '</i>';
+      d.onclick = function () { cur = i; renderList(); renderMain(); };
+      listEl.appendChild(d);
+    });
+  }
+
+  function renderMain() {
+    var s = STRUCTS[cur];
+    var fields = D[s.key].filter(function (f) {
+      if (!q) return true;
+      var hay = (f.name + ' ' + f.type + ' ' + f.doc + ' ' + (CN[f.name] || '')).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+    var html = '<div class="card-h" style="font-family:var(--mono)">' + s.name + '</div>' +
+      '<p style="font-size:12.5px;color:var(--ink-3)">' + s.desc + ' · <code>' + s.path + '</code></p>' +
+      '<div class="table-wrap"><table><thead><tr><th>字段</th><th>类型</th><th>行号</th><th>条件编译</th><th>源码注释（原文）</th></tr></thead><tbody>';
+    fields.forEach(function (f) {
+      html += '<tr class="frow" style="cursor:pointer" data-n="' + esc(f.name) + '">' +
+        '<td class="mono"><b>' + esc(f.name) + '</b></td>' +
+        '<td class="mono" style="font-size:11.5px">' + esc(f.type) + '</td>' +
+        '<td class="mono">' + f.line + '</td>' +
+        '<td>' + (f.cond ? '<span class="cond-tag">' + esc(f.cond) + '</span>' : '—') + '</td>' +
+        '<td class="field-doc">' + esc(f.doc) + '</td></tr>' +
+        '<tr class="detail-row" id="d-' + esc(f.name) + '" style="display:none"><td colspan="5"><b>讲解</b> <span class="badge inf">讲师补充</span>：' + esc(CN[f.name] || '（暂无补充，以源码注释为准）') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    mainEl.innerHTML = html;
+    document.getElementById('fcount').textContent = fields.length + ' / ' + D[s.key].length + ' 字段';
+    mainEl.querySelectorAll('.frow').forEach(function (r) {
+      r.onclick = function () {
+        var d = document.getElementById('d-' + r.getAttribute('data-n'));
+        if (d) d.style.display = d.style.display === 'none' ? '' : 'none';
+      };
+    });
+  }
+
+  document.getElementById('fq').addEventListener('input', function (e) {
+    q = e.target.value.trim().toLowerCase();
+    renderMain();
+  });
+  renderList();
+  renderMain();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 收发包主流程（分步动画）</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .viz { border-top: 1px solid var(--line); padding: 10px 6px 2px; background: var(--surface); }
+  .viz svg { display: block; width: 100%; height: auto; }
+  .v-box rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; transition: all .25s; }
+  .v-box text { fill: var(--ink); font-family: var(--sans); font-size: 12.5px; font-weight: 600; }
+  .v-box .s { font-size: 10.5px; fill: var(--ink-3); font-family: var(--mono); font-weight: 400; }
+  .v-box.lit rect { stroke: var(--coral); fill: var(--coral-soft); stroke-width: 2; }
+  .v-box.litb rect { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2; }
+  .v-arrow { stroke: var(--line-2); stroke-width: 1.6; fill: none; transition: all .25s; }
+  .v-arrow.lit { stroke: var(--coral); stroke-width: 2.4; }
+  .v-pkt { fill: var(--coral); transition: opacity .3s; }
+  .v-label { fill: var(--ink-3); font-size: 10.5px; font-family: var(--mono); }
+  .desc-slot { margin-top: 8px; display: flex; gap: 4px; }
+  .desc-cell { flex: 1; border: 1px solid var(--line-2); border-radius: 5px; font-family: var(--mono); font-size: 10.5px; text-align: center; padding: 4px 2px; color: var(--ink-3); background: var(--surface); transition: all .25s; }
+  .desc-cell.dd { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+  .desc-cell.cur { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); font-weight: 700; }
+  .key-hint { font-size: 11.5px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / packet</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>一个包的完整旅程</h1>
+  <p class="lead">生活化类比：传统内核收包像<strong>小区快递柜</strong>——快递员（网卡）投柜后按门铃（中断），你（应用）下楼取件要经过物业（内核）登记、复印（拷贝）。DPDK 像<strong>自家院子的传送带</strong>——快递员直接把包裹放上传送带（DMA 写大页内存），你雇了个专人（独占 lcore）盯着传送带一刻不停地拿（轮询），全程不经过物业。</p>
+  <p>下面用 <code>l2fwd</code>（二层转发：port 0 收 → 改 MAC → port 1 发）演示。<b>输入</b>：网线上的以太网帧；<b>处理</b>：8 步流水线；<b>输出</b>：从对端口发出的帧。两条路径可切换：<b>标量路径</b>（逐包处理，易读）与<b>向量路径</b>（SSE 一次 4 包，生产默认）。</p>
+
+  <div class="player">
+    <div class="player-head">
+      <div class="seg" id="pathSeg">
+        <button class="on" data-path="scalar">标量路径 recv_pkts</button>
+        <button data-path="vector">向量路径 recv_pkts_vec</button>
+      </div>
+      <span class="count" id="pathNote">drivers/net/ixgbe/ixgbe_rxtx.c:1784</span>
+      <span class="key-hint">快捷键：← → 空格</span>
+    </div>
+
+    <div class="viz">
+      <svg viewBox="0 0 940 240" xmlns="http://www.w3.org/2000/svg" aria-label="收发包流水线示意">
+        <defs>
+          <marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)"/>
+          </marker>
+          <marker id="vaHot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--coral)"/>
+          </marker>
+        </defs>
+        <!-- wire in -->
+        <g class="v-box" id="vb-wire"><rect x="10" y="86" width="92" height="58" rx="8"/><text x="24" y="110">网线 RX</text><text class="s" x="24" y="128">port 0</text></g>
+        <!-- NIC rx ring -->
+        <g class="v-box" id="vb-nicrx"><rect x="132" y="66" width="150" height="98" rx="8"/><text x="146" y="90">网卡 RX 描述符环</text><text class="s" x="146" y="108">rx_ring (DMA)</text><text class="s" x="146" y="124">DD 位=1 表示有包</text><text class="s" x="146" y="140">ixgbe_rxtx.c:1825</text></g>
+        <!-- mbuf pool -->
+        <g class="v-box" id="vb-pool"><rect x="330" y="10" width="170" height="64" rx="8"/><text x="344" y="34">mempool（大页）</text><text class="s" x="344" y="52">per-lcore cache 256</text><text class="s" x="344" y="66">l2fwd/main.c:771</text></g>
+        <!-- pmd -->
+        <g class="v-box" id="vb-pmd"><rect x="330" y="96" width="170" height="88" rx="8"/><text x="344" y="120">PMD 收包函数</text><text class="s" x="344" y="138" id="pmdFn">ixgbe_recv_pkts</text><text class="s" x="344" y="154">轮询 DD · mbuf 换血</text><text class="s" x="344" y="170">补充新 mbuf 给网卡</text></g>
+        <!-- app -->
+        <g class="v-box" id="vb-app"><rect x="548" y="66" width="170" height="98" rx="8"/><text x="562" y="90">l2fwd 主循环</text><text class="s" x="562" y="108">rx_burst 32 个/批</text><text class="s" x="562" y="124">改 MAC (main.c:164)</text><text class="s" x="562" y="140">tx_buffer 攒批</text><text class="s" x="562" y="156">100µs 强制 flush</text></g>
+        <!-- nic tx -->
+        <g class="v-box" id="vb-nictx"><rect x="756" y="66" width="150" height="98" rx="8"/><text x="770" y="90">网卡 TX 描述符环</text><text class="s" x="770" y="108">ixgbe_xmit_pkts</text><text class="s" x="770" y="124">填 DMA 地址+长度</text><text class="s" x="770" y="140">写 TDT 门铃寄存器</text></g>
+        <!-- wire out -->
+        <g class="v-box" id="vb-wireout"><rect x="838" y="186" width="92" height="44" rx="8"/><text x="852" y="205">网线 TX</text><text class="s" x="852" y="221">port 1</text></g>
+
+        <path class="v-arrow" id="ar-1" d="M102 115 L132 115" marker-end="url(#va)"/>
+        <path class="v-arrow" id="ar-2" d="M282 130 L330 130" marker-end="url(#va)"/>
+        <path class="v-arrow" id="ar-3" d="M415 96 L415 74" marker-end="url(#va)"/>
+        <path class="v-arrow" id="ar-4" d="M500 130 L548 130" marker-end="url(#va)"/>
+        <path class="v-arrow" id="ar-5" d="M718 115 L756 115" marker-end="url(#va)"/>
+        <path class="v-arrow" id="ar-6" d="M860 164 L880 186" marker-end="url(#va)"/>
+        <text class="v-label" x="106" y="104">DMA 写入</text>
+        <text class="v-label" x="288" y="120">轮询</text>
+        <text class="v-label" x="424" y="90">alloc/free</text>
+        <text class="v-label" x="504" y="120">mbuf 数组</text>
+        <text class="v-label" x="722" y="104">burst</text>
+        <text class="v-label" x="884" y="178">DMA 读出</text>
+        <circle class="v-pkt" id="pktDot" cx="56" cy="76" r="6" opacity="0"/>
+      </svg>
+      <div class="desc-slot" id="descSlot"></div>
+    </div>
+
+    <div class="player-body">
+      <div class="stages" id="stageList"></div>
+      <div class="detail" id="stageDetail"></div>
+    </div>
+    <div class="player-foot">
+      <button class="btn" id="prevBtn">← 上一步</button>
+      <button class="btn primary" id="playBtn">▶ 自动播放</button>
+      <button class="btn" id="nextBtn">下一步 →</button>
+      <div class="progress"><i id="progBar"></i></div>
+      <span class="count" id="stepCount"></span>
+    </div>
+  </div>
+
+  <h2>时序图（标量路径，一次 burst）</h2>
+  <div class="seq">
+    <div class="h">lcore N（独占物理核，死循环）             网卡硬件                     大页内存</div>
+    <div>l2fwd_main_loop()  main.c:201</div>
+    <div>  ├─ rte_rdtsc() 检查距上次 flush &gt;100µs?  main.c:238-244</div>
+    <div>  ├─ rte_eth_rx_burst(port,0,pkts,32)  main.c:283</div>
+    <div>  │    └─ p-&gt;rx_pkt_burst(qd,…)  rte_ethdev.h:6110   <span class="c">← 函数指针一跳</span></div>
+    <div>  │         └─ ixgbe_recv_pkts:               <span class="c">硬件早已 DMA 完毕：</span></div>
+    <div>  │              读 rxdp-&gt;wb.upper.status_error   ────────DD=1?────▶  rx_ring[i] 已由网卡填好</div>
+    <div>  │              rte_mbuf_raw_alloc(mb_pool)  ◀───per-lcore cache 弹出───  mempool</div>
+    <div>  │              旧 mbuf 交应用，新 mbuf IOVA 填回描述符  ──▶  rx_ring[i].read.pkt_addr</div>
+    <div>  │              攒够 32 个才写 RDT 寄存器（省 PCIe 写）  ──▶  网卡知道又有空位</div>
+    <div>  ├─ for j: prefetch 数据 → l2fwd_simple_forward  main.c:291-294</div>
+    <div>  │    ├─ 改目的 MAC = 02:00:00:00:00:dst_port  main.c:173</div>
+    <div>  │    └─ rte_eth_tx_buffer(dst,0,buf,m)  main.c:193  <span class="c">← 只攒不发</span></div>
+    <div>  │         └─ 攒满 32 → rte_eth_tx_burst → ixgbe_xmit_pkts</div>
+    <div>  │              填 tx 描述符(IOVA,len,cmd) → 写 TDT 寄存器  ──▶  网卡 DMA 读走数据发出</div>
+    <div>  └─ 下一轮循环…（包少时 100µs 定时器兜底 flush，防止小包滞留）</div>
+  </div>
+
+  <h2>为什么这样设计（动机）</h2>
+  <div class="grid c2">
+    <div class="card"><div class="card-h">为什么轮询而不是中断？</div><p>10G 网卡小包线速约 14.88 Mpps，每包一次中断+上下文切换的成本远超包本身处理时间。ixgbe 收包路径里只有一个 <code>while</code> 循环读 DD 位（<code>ixgbe_rxtx.c:1811-1828</code> <span class="badge src">源码实现</span>），没有任何中断注册参与数据面。代价：CPU 100% 占用，哪怕没包。</p></div>
+    <div class="card"><div class="card-h">为什么攒批（burst）？</div><p>三处摊薄：① 一次函数调用处理 32 包（<code>MAX_PKT_BURST=32</code>，<code>main.c:51</code>）；② 描述符/mempool 批量操作提高 cache 命中；③ RDT/TDT 寄存器写合并——每写一次 MMIO 都是几百 ns 的 PCIe 事务，攒 32 个才写一次（<code>ixgbe_rxtx.c:1971-1981</code> <span class="badge src">源码实现</span>）。</p></div>
+    <div class="card"><div class="card-h">为什么 tx_buffer 要 100µs 兜底？</div><p>流量稀疏时攒不满 32 个包，包会一直躺在 buffer 里。主循环用 TSC 时间戳判断超过 <code>BURST_TX_DRAIN_US=100</code> 微秒就强制 <code>rte_eth_tx_buffer_flush</code>（<code>main.c:52,244-251</code> <span class="badge src">源码实现</span>）——延迟上界 100µs，吞吐优先但不饿死小包。</p></div>
+    <div class="card"><div class="card-h">为什么收包要"mbuf 换血"？</div><p>网卡描述符里存的旧 mbuf 装着刚收到的数据，要交给应用；但描述符不能空着，所以立刻从 mempool 拿一个新 mbuf 把它的 DMA 地址填回去（<code>ixgbe_rxtx.c:1870-1905</code> <span class="badge src">源码实现</span>）。<b>零拷贝的本质：交接的是指针，数据一直躺在原地。</b></p></div>
+  </div>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>误区 1："DPDK 完全不用内核"。</b>错。初始化仍要内核给大页（hugetlbfs）、VFIO/IOMMU 建 DMA 映射（<code>eal_vfio.c:1433</code> 的 <code>ioctl(VFIO_IOMMU_MAP_DMA)</code>）、UIO/VFIO 映射 BAR 空间。只是<b>数据面</b>不再进内核。</div>
+  <div class="note danger"><b>误区 2："rx_burst 返回 0 就是丢包"。</b>不是，只是这一轮轮询时 DD 位还没置起来（没包或包还在 DMA）。真正丢包看 <code>imissed</code> 统计——那是网卡环满导致的硬件丢弃。</div>
+  <div class="note danger"><b>误区 3："发出去的 mbuf 可以立即复用"。</b>不行。<code>rte_eth_tx_burst</code> 返回只代表描述符已填好，网卡还没 DMA 完。mbuf 由驱动在发送完成后统一回收（<code>ixgbe_tx_free_bufs</code>，<code>ixgbe_rxtx.c:101</code> <span class="badge src">源码实现</span>）。这也是 <code>MBUF_FAST_FREE</code> 要求"同池、refcnt=1"的原因（见<a href="fastpath.html">高性能路径</a>）。</div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · <a href="index.html">返回全景</a> · <a href="check.html">自检清单</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  'use strict';
+  var STEPS = {
+    scalar: [
+      { t: '网卡 DMA 写入', s: '硬件自治', where: 'ixgbe_rxtx.c:1825-1828（DD 位检查）',
+        boxes: ['vb-wire','vb-nicrx'], arrows: ['ar-1'], desc: [1,0,0,0],
+        h: '第 1 步：包到网线，网卡自己搬进内存',
+        p: '初始化时驱动已把一批 mbuf 的 <b>IOVA（IO Virtual Address，设备视角的 DMA 地址）</b>填进 RX 描述符。帧到达后网卡 DMA 引擎直接把数据写进这些 mbuf 的 data room，然后在描述符回写状态里置 <b>DD（Descriptor Done）位</b>。CPU 全程没参与。源码里驱动读的就是这个位：<code>staterr = rxdp->wb.upper.status_error; if (!(staterr & IXGBE_RXDADV_STAT_DD)) break;</code>（ixgbe_rxtx.c:1825-1828，源码实现）。',
+        note: '类比：快递员直接把包裹放上传送带，并在格子上亮绿灯。' },
+      { t: '主循环轮询', s: 'main.c:283', where: 'examples/l2fwd/main.c:235-297',
+        boxes: ['vb-app'], arrows: [], desc: [1,0,0,0],
+        h: '第 2 步：独占 lcore 的死循环',
+        p: '<code>while (!force_quit)</code> 里每轮做三件事：查 TSC 决定是否 flush TX 缓冲 → 对每个负责的端口调 <code>rte_eth_rx_burst(portid, 0, pkts_burst, 32)</code> → 逐包转发（main.c:235-297，源码实现）。没有 epoll、没有 sleep、没有系统调用。这就是 <b>PMD（Poll Mode Driver，轮询模式驱动）</b>名字的由来。',
+        note: '类比：专人盯着传送带，绿灯一亮立刻拿走，从不坐下等门铃。' },
+      { t: 'ethdev 一跳', s: 'rte_ethdev.h:6110', where: 'lib/ethdev/rte_ethdev.h:6079-6132',
+        boxes: ['vb-app','vb-pmd'], arrows: ['ar-2'], desc: [1,0,0,0],
+        h: '第 3 步：通用层只是函数指针一跳',
+        p: '<code>rte_eth_rx_burst</code> 是头文件里的 <code>static inline</code>：取 <code>p = &rte_eth_fp_ops[port_id]; qd = p->rxq.data[queue_id]; nb_rx = p->rx_pkt_burst(qd, rx_pkts, nb_pkts);</code>（rte_ethdev.h:6097-6110，源码实现）。参数校验全部包在 <code>#ifdef RTE_ETHDEV_DEBUG_RX</code> 里——<b>默认构建不定义该宏，展开后热路径零校验</b>。fp_ops 表按 cacheline 布局：RX 函数组第一条 line，TX 第二条（rte_ethdev_core.h:87-127，注释原文 "64-bit systems: occupies first 64B line"）。',
+        note: '类比：前台不处理业务，只把电话转接给具体部门（具体网卡驱动）。' },
+      { t: '驱动收包+换血', s: 'ixgbe_rxtx.c:1784', where: 'drivers/net/ixgbe/ixgbe_rxtx.c:1784-1959',
+        boxes: ['vb-pmd','vb-nicrx','vb-pool'], arrows: ['ar-2','ar-3'], desc: [2,1,0,0],
+        h: '第 4 步：读 DD → 拿新 mbuf → 旧 mbuf 交出',
+        p: '循环体内四个动作：① acquire fence 后整读描述符（1833-1836）；② <code>nmb = rte_mbuf_raw_alloc(rxq->mb_pool)</code> 从 per-lcore 缓存拿新 mbuf，失败则停止本轮、包留在环里下轮再收（1870-1878，注释明确 "This policy do not drop the packet"）；③ 新 mbuf 的 IOVA 写回描述符 <code>rxdp->read.pkt_addr = dma_addr</code>（1902-1905）；④ 旧 mbuf 填好 <code>pkt_len/data_len/port/ol_flags/hash.rss</code> 后放进返回数组（1919-1957）。全程只动指针和描述符，<b>包数据一个字节都没拷贝</b>。',
+        note: '类比：拿走包裹的同时，往传送带格子里放一个空箱子供下次使用。' },
+      { t: '批量归还描述符', s: 'ixgbe_rxtx.c:1971', where: 'drivers/net/ixgbe/ixgbe_rxtx.c:1959-1984',
+        boxes: ['vb-pmd','vb-nicrx'], arrows: ['ar-2'], desc: [2,2,0,0],
+        h: '第 5 步：攒够阈值才写 RDT 门铃',
+        p: '驱动不是每收一包就通知网卡，而是累计 <code>nb_hold > rxq->rx_free_thresh</code>（默认 32，ixgbe_ethdev.c:81）才执行 <code>IXGBE_PCI_REG_WC_WRITE(rxq->rdt_reg_addr, rx_id)</code>（1971-1981，源码实现）。RDT（Receive Descriptor Tail）是 MMIO 寄存器，写一次就是一次 PCIe 事务；批量写把每包的 PCIe 开销摊薄 32 倍。注释还解释了为什么写 rx_id-1："to guarantee that the RDT register is never equal to the RDH register"——避免硬件误判环满。',
+        note: '类比：不是每放一个空箱就打电话叫快递，而是攒一摞再统一通知。' },
+      { t: '应用改 MAC', s: 'main.c:164-196', where: 'examples/l2fwd/main.c:163-196, 291-295',
+        boxes: ['vb-app'], arrows: ['ar-4'], desc: [2,2,0,0],
+        h: '第 6 步：唯一的"业务逻辑"——改 6+6 字节',
+        p: '先 <code>rte_prefetch0(rte_pktmbuf_mtod(m, void *))</code> 预取包头（293），再 <code>l2fwd_mac_updating</code>：目的 MAC 写成 <code>02:00:00:00:00:TX端口号</code>（一次 64 位写，main.c:173），源 MAC 换成出口网卡自己的地址（176）。l2fwd 故意不看 IP、不查表——它就是转发骨架，业务留白。若想看真实查表转发，去 l3fwd（LPM/精确匹配，见高性能路径页）。',
+        note: '类比：包裹不换箱，只重贴一张面单。' },
+      { t: 'tx_buffer 攒批', s: 'main.c:193 / 251', where: 'examples/l2fwd/main.c:192-195, 244-255; rte_ethdev.h:6667',
+        boxes: ['vb-app'], arrows: [], desc: [2,2,0,0],
+        h: '第 7 步：先攒着，满 32 或超 100µs 才发',
+        p: '<code>rte_eth_tx_buffer</code> 把 mbuf 指针存进 per-port 缓冲，攒满 <code>MAX_PKT_BURST=32</code> 自动触发 <code>rte_eth_tx_burst</code>；主循环另有 TSC 计时器，超过 <code>BURST_TX_DRAIN_US=100µs</code> 强制 <code>rte_eth_tx_buffer_flush</code>（main.c:244-251）。发送失败走错误回调计数 <code>port_statistics[].dropped</code>（main.c:862-864）。<b>吞吐与延迟的折中就在这两个常量里。</b>',
+        note: '类比：出站包裹先放集货筐，装满一筐或每 100 微秒发一车，哪个先到算哪个。' },
+      { t: '驱动发包+回收', s: 'ixgbe_rxtx.c:623', where: 'drivers/net/ixgbe/ixgbe_rxtx.c:623-…, 101-…',
+        boxes: ['vb-nictx','vb-wireout'], arrows: ['ar-5','ar-6'], desc: [2,2,0,0],
+        h: '第 8 步：填 TX 描述符 → 写 TDT → 网卡 DMA 读走',
+        p: '<code>ixgbe_xmit_pkts</code> 先 <code>ixgbe_tx_free_bufs</code> 回收上次已发完的 mbuf（读回写描述符的 DD 位判断，101），再为每个 mbuf 填发送描述符：数据 IOVA、长度、命令位（含 RS——Report Status，要求网卡发完回写状态），最后写 TDT（Transmit Descriptor Tail）门铃。网卡 DMA 从 mbuf 读数据发出。<b>发送侧同样零拷贝：网卡直接读大页里的原始数据。</b>',
+        note: '类比：把筐里的箱子登记上传送带出口，传送带自己把箱子运走；运走的空箱稍后统一回收。' }
+    ],
+    vector: [
+      { t: '网卡 DMA 写入', s: '与标量相同', where: 'ixgbe_rxtx.c:1825-1828',
+        boxes: ['vb-wire','vb-nicrx'], arrows: ['ar-1'], desc: [1,1,1,1],
+        h: '第 1 步：硬件行为完全一样',
+        p: 'DMA 与 DD 位机制与标量路径一致。区别从驱动软件处理开始：向量路径要求 <code>rte_vect_get_max_simd_bitwidth() >= RTE_VECT_SIMD_128</code> 且配置满足条件（无 LRO/scatter 等，ixgbe_rxtx.c:4860-4868，源码实现），由 <code>ixgbe_set_rx_function</code>（4851）在 dev_start 时挑选函数指针。',
+        note: '一次盯 4 个格子，而不是 1 个。' },
+      { t: '主循环轮询', s: '应用无感知', where: 'examples/l2fwd/main.c:283',
+        boxes: ['vb-app'], arrows: [], desc: [1,1,1,1],
+        h: '第 2 步：应用代码一行不改',
+        p: 'l2fwd 仍调用同一个 <code>rte_eth_rx_burst</code>。向量化是<b>驱动内部实现细节</b>，通过 fp_ops 函数指针切换（rte_ethdev_core.h:97 rx_pkt_burst）。这就是 ethdev 抽象层的价值：加速对应用透明。',
+        note: '前台电话号码不变，背后换了个手速更快的部门。' },
+      { t: 'SSE 4 路并读', s: 'vec_sse.c:599', where: 'drivers/net/ixgbe/ixgbe_rxtx_vec_sse.c:599-…',
+        boxes: ['vb-pmd','vb-nicrx'], arrows: ['ar-2'], desc: [2,2,2,2],
+        h: '第 3 步：一条指令检查 4 个描述符',
+        p: '<code>ixgbe_recv_pkts_vec</code> 用 <code>_mm_load_si128</code> 一次载入 4 个描述符的状态字段，用 <code>_mm_shuffle_epi8</code> 重排字节直接拼出 mbuf 的 <code>pkt_len/data_len</code> 等字段（vec_sse.c:503-508，源码实现）——把"逐包解析描述符"变成"SIMD 批量位操作"。DD 检查也是 4 路一起比。',
+        note: '一眼扫 4 个格子的绿灯，而不是逐个看。' },
+      { t: '批量换血', s: 'bulk alloc', where: 'ixgbe_rxtx_vec_common.h（rearm 助手）',
+        boxes: ['vb-pmd','vb-pool'], arrows: ['ar-3'], desc: [2,2,2,2],
+        h: '第 4 步：mbuf 批量分配 + 描述符批量回填',
+        p: '向量路径要求 <code>rx_bulk_alloc_allowed</code>（ixgbe_rxtx.c:4861）：一次 <code>rte_mempool_get_bulk</code> 拿 4/8 个 mbuf，重填描述符也按 4 个一组写。配合 per-lcore cache，整个 burst 期间几乎不触碰共享 ring。ARM 平台有对应 NEON 实现（ixgbe_rxtx_vec_neon.c）。',
+        note: '空箱子一次搬一摞，补格子也一次补 4 个。' },
+      { t: 'RDT 批量写', s: '与标量相同', where: 'ixgbe_rxtx.c:1971-1981（标量对照）',
+        boxes: ['vb-pmd','vb-nicrx'], arrows: ['ar-2'], desc: [2,2,2,2],
+        h: '第 5 步：门铃合并逻辑不变',
+        p: '向量路径同样按阈值批量写 RDT。向量化的收益主要在 CPU 侧指令数：描述符解析、字段填充、DD 检查都被 SIMD 摊薄。<b>注意：不是所有配置都能走向量路径</b>——开了 scatter（巨帧跨 mbuf）、LRO 或某些 offload 时会回退标量（ixgbe_rx_vec_dev_conf_condition_check，ixgbe_rxtx.c:6090）。',
+        note: '出货通知依然攒批发，只是检货速度快了 4 倍。' },
+      { t: '应用改 MAC', s: '与标量相同', where: 'examples/l2fwd/main.c:164-196',
+        boxes: ['vb-app'], arrows: ['ar-4'], desc: [2,2,2,2],
+        h: '第 6 步：业务处理不变',
+        p: 'l2fwd 的 MAC 更新仍是标量逐包（它本来就只写 12 字节）。真实应用里这一步也可以向量化——l3fwd 的 LPM 查找就有 <code>rte_lpm_lookupx4</code> 一次查 4 个 IP 的版本（lib/lpm，见高性能路径页）。',
+        note: '贴面单还是人工，但可以考虑上四头贴标机。' },
+      { t: 'tx_buffer 攒批', s: '与标量相同', where: 'examples/l2fwd/main.c:193/251',
+        boxes: ['vb-app'], arrows: [], desc: [2,2,2,2],
+        h: '第 7 步：发送侧缓冲逻辑一致',
+        p: '攒批 + 100µs 兜底完全相同。ixgbe 也有向量发包 <code>ixgbe_xmit_pkts_vec</code>（同目录 vec 文件），由 dev_start 时的条件检查决定启用。',
+        note: '集货筐规则不变。' },
+      { t: '驱动发包+回收', s: '与标量相同', where: 'ixgbe_rxtx.c:623 / 101',
+        boxes: ['vb-nictx','vb-wireout'], arrows: ['ar-5','ar-6'], desc: [2,2,2,2],
+        h: '第 8 步：DMA 发出，mbuf 延迟回收',
+        p: '硬件行为一致。若端口支持并开启 <code>RTE_ETH_TX_OFFLOAD_MBUF_FAST_FREE</code>（l2fwd 会自动探测开启，main.c:802-804），驱动回收 mbuf 时可跳过逐个查 refcnt/pool，直接整批还池——前提是所有 mbuf 同池且 refcnt=1（rte_ethdev.h:1580-1596 注释约定）。',
+        note: '空箱回收走绿色通道：整筐直接倒回仓库，不逐个验货。' }
+    ]
+  };
+
+  var path = 'scalar', idx = 0, timer = null;
+  var stageList = document.getElementById('stageList');
+  var detail = document.getElementById('stageDetail');
+  var descSlot = document.getElementById('descSlot');
+
+  function steps() { return STEPS[path]; }
+
+  function renderStages() {
+    stageList.innerHTML = '';
+    steps().forEach(function (s, i) {
+      var d = document.createElement('div');
+      d.className = 'stage' + (i === idx ? ' on' : i < idx ? ' done' : '');
+      d.innerHTML = '<span class="stage-no">' + (i + 1) + '</span><div><div class="stage-t">' + s.t + '</div><div class="stage-s">' + s.s + '</div></div>';
+      d.onclick = function () { stop(); idx = i; render(); };
+      stageList.appendChild(d);
+    });
+  }
+
+  function renderViz(s) {
+    ['vb-wire','vb-nicrx','vb-pool','vb-pmd','vb-app','vb-nictx','vb-wireout'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.classList.remove('lit','litb');
+      if (s.boxes.indexOf(id) >= 0) el.classList.add(id === 'vb-pool' ? 'litb' : 'lit');
+    });
+    ['ar-1','ar-2','ar-3','ar-4','ar-5','ar-6'].forEach(function (id) {
+      var el = document.getElementById(id);
+      var on = s.arrows.indexOf(id) >= 0;
+      el.classList.toggle('lit', on);
+      el.setAttribute('marker-end', on ? 'url(#vaHot)' : 'url(#va)');
+    });
+    document.getElementById('pmdFn').textContent = path === 'vector' ? 'ixgbe_recv_pkts_vec' : 'ixgbe_recv_pkts';
+    descSlot.innerHTML = '';
+    ['desc[0]','desc[1]','desc[2]','desc[3]'].forEach(function (n, i) {
+      var c = document.createElement('div');
+      var st = s.desc[i];
+      c.className = 'desc-cell' + (st === 1 ? ' cur' : st === 2 ? ' dd' : '');
+      c.textContent = n + (st === 1 ? ' ← 处理中' : st === 2 ? ' DD=1 已收' : ' 空');
+      descSlot.appendChild(c);
+    });
+    var dot = document.getElementById('pktDot');
+    dot.setAttribute('opacity', idx === 0 ? '1' : '0');
+  }
+
+  function render() {
+    var s = steps()[idx];
+    renderStages();
+    renderViz(s);
+    detail.innerHTML = '<div class="where">' + s.where + '</div><h4>' + s.h + '</h4><p>' + s.p + '</p><div class="note">' + s.note + '</div>';
+    document.getElementById('stepCount').textContent = (idx + 1) + ' / ' + steps().length;
+    document.getElementById('progBar').style.width = ((idx + 1) / steps().length * 100) + '%';
+    document.getElementById('prevBtn').disabled = idx === 0;
+    document.getElementById('nextBtn').disabled = idx === steps().length - 1;
+    document.getElementById('pathNote').textContent = path === 'vector'
+      ? 'drivers/net/ixgbe/ixgbe_rxtx_vec_sse.c:599'
+      : 'drivers/net/ixgbe/ixgbe_rxtx.c:1784';
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.getElementById('playBtn').textContent = '▶ 自动播放';
+  }
+
+  document.getElementById('prevBtn').onclick = function () { stop(); if (idx > 0) { idx--; render(); } };
+  document.getElementById('nextBtn').onclick = function () { stop(); if (idx < steps().length - 1) { idx++; render(); } };
+  document.getElementById('playBtn').onclick = function () {
+    if (timer) { stop(); return; }
+    document.getElementById('playBtn').textContent = '⏸ 暂停';
+    timer = setInterval(function () {
+      if (idx < steps().length - 1) { idx++; render(); }
+      else stop();
+    }, 3200);
+  };
+  document.querySelectorAll('#pathSeg button').forEach(function (b) {
+    b.onclick = function () {
+      stop();
+      path = b.getAttribute('data-path');
+      idx = 0;
+      document.querySelectorAll('#pathSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      render();
+    };
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') document.getElementById('prevBtn').click();
+    else if (e.key === 'ArrowRight') document.getElementById('nextBtn').click();
+    else if (e.key === ' ') { e.preventDefault(); document.getElementById('playBtn').click(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

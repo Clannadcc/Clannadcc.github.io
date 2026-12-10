@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 7 课 · 文件系统（上）· VFS | 读懂 Linux 1.0</title>
+<style>
+  :root{
+    --bg:#faf8f5; --paper:#fff; --ink:#1f2328; --ink2:#4a5058; --ink3:#8b929c;
+    --line:#e6e1d8; --amber:#b45309; --ambersoft:#fdf3e7; --amberline:#f0d9b8;
+    --green:#2f6f4f; --greensoft:#eef6f1; --blue:#2b5f8a; --bluesoft:#eef3f8;
+    --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --serif:'Songti SC','SimSun',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:240px 1fr;max-width:1200px;margin:0 auto}
+  aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:32px 18px 40px 26px;border-right:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px}
+  .brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400;letter-spacing:1px;margin-top:4px}
+  .prog{margin:18px 0 6px;height:3px;background:#eee8de;border-radius:2px;overflow:hidden}
+  .prog i{display:block;height:100%;width:70%;background:var(--amber);border-radius:2px}
+  .progtxt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.5px}
+  .toc{margin-top:22px;list-style:none;font-size:13px}
+  .toc a{display:flex;gap:8px;padding:6px 9px;border-radius:6px;color:var(--ink2);text-decoration:none;line-height:1.5;transition:.15s}
+  .toc a:hover{background:#f1ece4;color:var(--ink)}
+  .toc a.on{background:var(--ambersoft);color:var(--amber);font-weight:600}
+  .toc a.lock{color:#b6bcc4;cursor:default}
+  .toc a.lock:hover{background:transparent;color:#b6bcc4}
+  .num{font-family:var(--mono);font-size:10.5px;opacity:.6;min-width:15px}
+  main{padding:42px 50px 120px;max-width:860px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--amber)}
+  h1{font-family:var(--serif);font-size:33px;line-height:1.35;margin:8px 0 6px}
+  .meta{font-size:12.5px;color:var(--ink3);font-family:var(--mono);padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .meta b{color:var(--ink2)}
+  h2{font-family:var(--serif);font-size:21px;margin:48px 0 12px;padding-left:12px;border-left:3px solid var(--amber);line-height:1.5}
+  h3{font-size:16px;margin:28px 0 8px;font-weight:700}
+  p{margin:11px 0;color:var(--ink2)}
+  strong{color:var(--ink);font-weight:600}
+  em{font-style:normal;background:linear-gradient(transparent 62%,#fbe9c9 62%);padding:0 1px}
+  code{font-family:var(--mono);font-size:12.5px;background:#f2ede6;color:#8a4b0a;padding:1.5px 5px;border-radius:4px}
+  .goal{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:15px 19px;border-radius:0 8px 8px 0;margin:16px 0}
+  .goal p{margin:0;color:var(--ink)}
+  .code{background:#fdfcfa;border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .code .cap{font-family:var(--mono);font-size:11px;color:var(--ink3);padding:7px 13px;border-bottom:1px solid var(--line);background:#f7f4ef;display:flex;justify-content:space-between}
+  .code pre{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:13px 15px;overflow-x:auto;color:#2b3038}
+  .code pre .c{color:#9aa0a6;font-style:italic}
+  .code pre .k{color:#a03d8a}
+  .code pre .n{color:#1f6feb}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th{text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.4px;color:var(--ink3);padding:8px 11px;border-bottom:1px solid var(--line);text-transform:uppercase;font-family:var(--mono)}
+  td{padding:9px 11px;border-bottom:1px solid #f0ece4;color:var(--ink2);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  .task{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0}
+  .task .h{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .task .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--greensoft);color:var(--green);border:1px solid #cfe3d7}
+  .task .badge.opt{background:var(--bluesoft);color:var(--blue);border-color:#d3e0ec}
+  .task p{margin:5px 0;font-size:14px}
+  .note{background:var(--bluesoft);border:1px solid #dbe7f1;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#2b4a63}
+  .note b{color:#1d3f5c}
+  .warn{background:#fdf6ec;border:1px solid #f0e0c4;border-radius:8px;padding:13px 17px;margin:16px 0;font-size:13.5px;color:#7a5a20}
+  .warn b{color:#6b4a10}
+  figure{margin:20px 0;text-align:center}
+  figcaption{font-size:12px;color:var(--ink3);margin-top:8px;font-family:var(--mono)}
+  .next{margin-top:52px;padding:20px 24px;border-radius:10px;background:linear-gradient(135deg,#fffaf3,#fdf3e7);border:1px solid var(--amberline)}
+  .next h2{margin:0 0 6px;border:none;padding:0;font-size:18px}
+  .next p{margin:5px 0;font-size:14px}
+  .check{background:var(--paper);border:1px dashed #d8d2c6;border-radius:10px;padding:18px 22px;margin:18px 0}
+  .check ol{margin:8px 0 0 20px;color:var(--ink2);font-size:14.5px}
+  .check li{margin:6px 0}
+  .nav{display:flex;justify-content:space-between;margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .nav a{color:var(--amber);text-decoration:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .toc{columns:2;font-size:12.5px}
+    main{padding:26px 20px 70px}
+    h1{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand">读懂 Linux 1.0<small>LINUX 1.0.0 &middot; 1994-03-14</small></div>
+  <div class="prog"><i></i></div>
+  <div class="progtxt">进度 7 / 10</div>
+  <ul class="toc">
+    <li><a href="lesson01.html"><span class="num">01</span>仓库全景与构建</a></li>
+    <li><a href="lesson02.html"><span class="num">02</span>启动（上）保护模式</a></li>
+    <li><a href="lesson03.html"><span class="num">03</span>启动（下）到 main</a></li>
+    <li><a href="lesson04.html"><span class="num">04</span>中断与异常</a></li>
+    <li><a href="lesson05.html"><span class="num">05</span>进程与调度</a></li>
+    <li><a href="lesson06.html"><span class="num">06</span>内存管理</a></li>
+    <li><a class="on" href="#"><span class="num">07</span>文件系统（上）VFS</a></li>
+    <li><a href="lesson08.html"><span class="num">08</span>文件系统（下）Minix</a></li>
+    <li><a href="lesson09.html"><span class="num">09</span>驱动与系统调用</a></li>
+    <li><a href="lesson10.html"><span class="num">10</span>综合复盘</a></li>
+  </ul>
+</aside>
+
+<main>
+  <div class="kicker">LESSON 07 / 10</div>
+  <h1>文件系统（上）· VFS</h1>
+  <div class="meta">预计 <b>50 分钟</b> ｜ 难度 <b>★★★</b> ｜ <b>fs/open.c</b> 494 行 + <b>fs/namei.c</b> 748 行 + <b>fs/inode.c</b> 505 行 + <b>include/linux/fs.h</b></div>
+
+  <div class="goal">
+    <p><strong>本节课目标：</strong>看懂 Linux 最成功的一个抽象层。学完你应该能回答：为什么一个文件可以被打开十次而不冲突？为什么 <code>unlink</code> 一个正在被写的文件不会立刻删掉？以及"路径字符串"到底是怎么变成 inode 的。</p>
+  </div>
+
+  <h2>一、直觉：VFS 是一套插座标准</h2>
+
+  <p>1.0 支持 Minix、ext、ext2、MS-DOS、ISO9660、NFS、HPFS、xia、sysv……十几种文件系统。它们的磁盘格式完全不一样，但 <code>open("/etc/passwd")</code> 这句代码只有一份。</p>
+
+  <p>办法就是<strong>定义一个中间层</strong>：所有文件系统都必须提供同样形状的"插头"，上层只认插头，不认内部。<strong>这个中间层就是 VFS（Virtual File System）</strong>。</p>
+
+  <p>VFS 一共只有四个核心结构，搞清它们的分工，VFS 就通了：</p>
+
+  <table>
+    <tr><th>结构</th><th>代表什么</th><th>生命周期</th></tr>
+    <tr><td><code>struct super_block</code></td><td>一个<strong>已挂载</strong>的文件系统</td><td>从 mount 到 umount，全局唯一</td></tr>
+    <tr><td><code>struct inode</code></td><td>磁盘上的<strong>一个文件</strong></td><td>被访问时读进内存，没人用就回收（缓存在 <code>hash_table</code> 里）</td></tr>
+    <tr><td><code>struct file</code></td><td><strong>一次打开</strong>的操作</td><td>从 <code>open()</code> 到 <code>close()</code></td></tr>
+    <tr><td><code>file_operations</code><br><code>inode_operations</code></td><td>函数指针表，也就是"插头"</td><td>静态常量，每个文件系统一份</td></tr>
+  </table>
+
+  <div class="warn">
+    <b>初学者最容易混的一对：inode 和 file。</b><br>
+    <code>inode</code> 是"文件本身"——它存在于磁盘上，记录大小、权限、数据块位置。<br>
+    <code>file</code> 是"你这次打开"——它记录你读到了第几个字节（<code>f_pos</code>）、你用什么模式打开的（<code>f_flags</code>）。<br>
+    <strong>一个 inode 可以对应 N 个 file。</strong>所以同一个文件被两个进程同时打开，两个进程各读各的、互不干扰——因为它们操作的是两个不同的 <code>struct file</code>，但指向同一个 <code>struct inode</code>。
+  </div>
+
+  <h2>二、struct inode：文件在内存里的样子</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/fs.h:160-204</span><span>C</span></div>
+<pre>struct inode {
+	dev_t		i_dev;		<span class="c">/* 在哪个设备上 */</span>
+	unsigned long	i_ino;		<span class="c">/* inode 号，设备内唯一 */</span>
+	umode_t		i_mode;		<span class="c">/* 类型 + 权限位 */</span>
+	nlink_t		i_nlink;	<span class="c">/* 硬链接数 */</span>
+	uid_t		i_uid;
+	gid_t		i_gid;
+	dev_t		i_rdev;
+	off_t		i_size;		<span class="c">/* 文件大小 */</span>
+	time_t		i_atime;
+	time_t		i_mtime;
+	time_t		i_ctime;
+	unsigned long	i_blksize;
+	unsigned long	i_blocks;
+	struct semaphore i_sem;
+	struct inode_operations * <span class="n">i_op</span>;	<span class="c">/* ← 插头 1 */</span>
+	struct super_block * i_sb;	<span class="c">/* 属于哪个文件系统 */</span>
+	...
+	struct inode * i_next, * i_prev;	<span class="c">/* 全局链表 */</span>
+	struct inode * i_hash_next, * i_hash_prev;	<span class="c">/* 哈希桶链表 */</span>
+	...
+	unsigned short i_count;		<span class="c">/* 引用计数 */</span>
+	unsigned char i_dirt;		<span class="c">/* 脏了没，要不要写回磁盘 */</span>
+	...
+	union {
+		struct pipe_inode_info pipe_i;
+		struct <span class="n">minix_inode_info</span> minix_i;
+		struct ext_inode_info ext_i;
+		struct ext2_inode_info ext2_i;
+		struct hpfs_inode_info hpfs_i;
+		struct msdos_inode_info msdos_i;
+		...
+	} u;
+};</pre>
+  </div>
+
+  <p>两个关键设计：</p>
+
+  <p><strong>① 前面一半是通用的</strong>（大小、权限、时间），所有文件系统都一样；<strong>后面放一个 union</strong>，装每个文件系统自己的私有数据（比如 Minix 需要缓存 9 个 zone 编号）。用 <code>union</code> 而不是直接放字段，是为了让所有文件系统的 <code>inode</code> 都是同样大小——VFS 层才能用统一的数组/链表管理。</p>
+
+  <p><strong>② 有两组链表指针</strong>。<code>i_next/i_prev</code> 把所有 inode 串成一个全局双向链表（用于内存紧张时扫描回收）；<code>i_hash_next/i_hash_prev</code> 串在哈希桶里（用于 <code>(设备, inode号)</code> 快速查找）。一个节点同时在两条链上，这是内核里非常常见的手法。</p>
+
+  <h3>2.1 struct file：一次打开</h3>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/fs.h:206-216</span><span>C</span></div>
+<pre>struct file {
+	mode_t f_mode;			<span class="c">/* 读/写模式 */</span>
+	dev_t f_rdev;			<span class="c">/* needed for /dev/tty */</span>
+	off_t <span class="n">f_pos</span>;			<span class="c">/* ← 读到第几个字节，每个打开独立 */</span>
+	unsigned short f_flags;
+	unsigned short <span class="n">f_count</span>;		<span class="c">/* 引用计数：dup/fork 会加 */</span>
+	unsigned short f_reada;
+	struct file *f_next, *f_prev;
+	struct inode * f_inode;
+	struct file_operations * <span class="n">f_op</span>;	<span class="c">/* ← 插头 2 */</span>
+};</pre>
+  </div>
+
+  <p>就这么点东西，比 <code>inode</code> 小得多。因为它只记录"这一次打开"的状态，文件属性都在 <code>f_inode</code> 里。</p>
+
+  <p>注意 <code>f_pos</code> 和 <code>f_count</code>：<code>fork()</code> 的时候父子的 <code>f_count</code> 会 <code>++</code>（<code>kernel/fork.c:205-207</code>），<strong>共享同一个 <code>struct file</code>，所以共享同一个 <code>f_pos</code></strong>。这就是为什么父子进程同时读写同一个 fd 会"抢文件位置"——这是 POSIX 规定的行为，不是 bug。</p>
+
+  <h2>三、两张函数表：VFS 的全部接口</h2>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/fs.h:266-277</span><span>C</span></div>
+<pre>struct file_operations {
+	int (*lseek) (struct inode *, struct file *, off_t, int);
+	int (*read) (struct inode *, struct file *, char *, int);
+	int (*write) (struct inode *, struct file *, char *, int);
+	int (*readdir) (struct inode *, struct file *, struct dirent *, int);
+	int (*select) (struct inode *, struct file *, int, select_table *);
+	int (*ioctl) (struct inode *, struct file *, unsigned int, unsigned long);
+	int (*mmap) (struct inode *, struct file *, unsigned long, size_t, int, unsigned long);
+	int (*open) (struct inode *, struct file *);
+	void (*release) (struct inode *, struct file *);
+	int (*fsync) (struct inode *, struct file *);
+};</pre>
+  </div>
+
+  <div class="code">
+    <div class="cap"><span>include/linux/fs.h:279-295</span><span>C</span></div>
+<pre>struct inode_operations {
+	struct file_operations * default_file_ops;	<span class="c">/* ← 默认的文件操作 */</span>
+	int (*create) (struct inode *,const char *,int,int,struct inode **);
+	int (*lookup) (struct inode *,const char *,int,struct inode **);
+	int (*link) (struct inode *,struct inode *,const char *,int);
+	int (*unlink) (struct inode *,const char *,int);
+	int (*symlink) (struct inode *,const char *,int,const char *);
+	int (*mkdir) (struct inode *,const char *,int,int);
+	int (*rmdir) (struct inode *,const char *,int);
+	int (*mknod) (struct inode *,const char *,int,int,int);
+	int (*rename) (struct inode *,const char *,int,struct inode *,const char *,int);
+	int (*readlink) (struct inode *,char *,int);
+	int (*follow_link) (struct inode *,struct inode *,int,int,struct inode **);
+	int (*bmap) (struct inode *,int);
+	void (*truncate) (struct inode *);
+	int (*permission) (struct inode *, int);
+};</pre>
+  </div>
+
+  <p>分工很清楚：</p>
+
+  <p><code>file_operations</code> 管"<strong>读写的动作</strong>"——一次打开之后能干什么。<br>
+  <code>inode_operations</code> 管"<strong>目录里的操作</strong>"——create/mkdir/unlink 这些都要改目录，所以它们是 inode（目录本身也是 inode）的操作。</p>
+
+  <p>注意 <code>inode_operations</code> 的第一项 <code>default_file_ops</code>。这是一个巧妙的设计：<strong>打开文件时，<code>f_op</code> 不是从 inode 直接拿的，而是从 <code>inode-&gt;i_op-&gt;default_file_ops</code> 拿的</strong>（<code>fs/open.c:409-410</code>）。这样同一个 inode 可以在不同场景下换一套文件操作——比如 FIFO 和普通文件共用一个 inode 结构，但操作完全不同。</p>
+
+  <h2>四、sys_open：从字符串到 inode</h2>
+
+  <figure>
+    <svg viewBox="0 0 660 200" width="100%" style="max-width:640px" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#b45309"/></marker></defs>
+
+      <rect x="8" y="30" width="112" height="42" rx="6" fill="#eef3f8" stroke="#d3e0ec"/>
+      <text x="64" y="48" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#2b5f8a">sys_open</text>
+      <text x="64" y="63" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#4a7088">open.c:424</text>
+
+      <rect x="140" y="30" width="112" height="42" rx="6" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="196" y="48" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#1f2328">do_open</text>
+      <text x="196" y="63" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#8b929c">open.c:376</text>
+
+      <rect x="272" y="30" width="112" height="42" rx="6" fill="#fdf3e7" stroke="#e9cfab"/>
+      <text x="328" y="48" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#b45309">open_namei</text>
+      <text x="328" y="63" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#8a6a3f">namei.c:274</text>
+
+      <rect x="404" y="30" width="112" height="42" rx="6" fill="#eef6f1" stroke="#cfe3d7"/>
+      <text x="460" y="48" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#2f6f4f">lookup</text>
+      <text x="460" y="63" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#4a8065">namei.c:94</text>
+
+      <rect x="536" y="30" width="112" height="42" rx="6" fill="#ffffff" stroke="#e3ddd2"/>
+      <text x="592" y="48" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#1f2328">minix_lookup</text>
+      <text x="592" y="63" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#8b929c">minix/namei.c:111</text>
+
+      <line x1="120" y1="51" x2="136" y2="51" stroke="#b45309" stroke-width="1.4" marker-end="url(#b)"/>
+      <line x1="252" y1="51" x2="268" y2="51" stroke="#b45309" stroke-width="1.4" marker-end="url(#b)"/>
+      <line x1="384" y1="51" x2="400" y2="51" stroke="#b45309" stroke-width="1.4" marker-end="url(#b)"/>
+      <line x1="516" y1="51" x2="532" y2="51" stroke="#b45309" stroke-width="1.4" marker-end="url(#b)"/>
+
+      <text x="196" y="94" text-anchor="middle" font-family="monospace" font-size="9" fill="#8b929c">找空 fd</text>
+      <text x="328" y="94" text-anchor="middle" font-family="monospace" font-size="9" fill="#8b929c">拆目录 + 文件名</text>
+      <text x="460" y="94" text-anchor="middle" font-family="monospace" font-size="9" fill="#8b929c">调 i_op-&gt;lookup</text>
+
+      <rect x="140" y="120" width="500" height="1" fill="none"/>
+      <text x="8" y="140" font-family="monospace" font-size="10.5" fill="#8b929c">上半段：VFS 负责"路径怎么走"</text>
+      <text x="8" y="162" font-family="monospace" font-size="10.5" fill="#b45309">下半段：具体文件系统负责"这个名字对应哪个 inode"</text>
+      <text x="8" y="184" font-family="monospace" font-size="10" fill="#8b929c">lookup 是分界线：往上是通用逻辑，往下是 Minix/ext2/…</text>
+    </svg>
+    <figcaption>open 的调用链：四层，最后一步才落到具体文件系统</figcaption>
+  </figure>
+
+  <div class="code">
+    <div class="cap"><span>fs/open.c:376-422</span><span>C</span></div>
+<pre>int do_open(const char * filename,int flags,int mode)
+{
+	struct inode * inode;
+	struct file * f;
+	int flag,error,fd;
+
+	for(fd=0 ; fd&lt;NR_OPEN ; fd++)		<span class="c">/* ① 找一个空闲 fd */</span>
+		if (!current-&gt;filp[fd])
+			break;
+	if (fd&gt;=NR_OPEN)
+		return -EMFILE;
+	FD_CLR(fd,&amp;current-&gt;close_on_exec);
+	f = get_empty_filp();			<span class="c">/* ② 拿一个 struct file */</span>
+	if (!f)
+		return -ENFILE;
+	current-&gt;filp[fd] = f;
+	f-&gt;f_flags = flag = flags;
+	f-&gt;f_mode = (flag+1) &amp; O_ACCMODE;
+	if (f-&gt;f_mode)
+		flag++;
+	if (flag &amp; (O_TRUNC | O_CREAT))
+		flag |= 2;
+	error = <span class="n">open_namei</span>(filename,flag,mode,&amp;inode,NULL);	<span class="c">/* ③ 路径 → inode */</span>
+	if (error) {
+		current-&gt;filp[fd]=NULL;
+		f-&gt;f_count--;
+		return error;
+	}
+
+	f-&gt;f_inode = inode;
+	f-&gt;f_pos = 0;
+	f-&gt;f_reada = 0;
+	f-&gt;f_op = NULL;
+	if (inode-&gt;i_op)
+		f-&gt;f_op = <span class="n">inode-&gt;i_op-&gt;default_file_ops</span>;	<span class="c">/* ④ 装上插头 */</span>
+	if (f-&gt;f_op &amp;&amp; f-&gt;f_op-&gt;open) {
+		error = f-&gt;f_op-&gt;open(inode,f);		<span class="c">/* ⑤ 通知文件系统 */</span>
+		if (error) { iput(inode); ... return error; }
+	}
+	f-&gt;f_flags &amp;= ~(O_CREAT | O_EXCL | O_NOCTTY | O_TRUNC);
+	return (fd);
+}</pre>
+  </div>
+
+  <p>五步，非常清晰。有两个细节值得说：</p>
+
+  <p><strong><code>f_mode = (flag+1) &amp; O_ACCMODE</code></strong> 是历史遗留的编码技巧。<code>O_RDONLY=0, O_WRONLY=1, O_RDWR=2</code>，加 1 之后变成 1/2/3，正好对应 VFS 内部用的"01=读, 10=写, 11=读写"位掩码。这样 <code>f_mode &amp; 2</code> 就是"能不能写"。<code>fs/read_write.c:98</code> 里的 <code>if (!(file-&gt;f_mode &amp; 2)) return -EBADF;</code> 就是这么来的。</p>
+
+  <p><strong>错误回滚要手工做。</strong>注意每个 <code>return error</code> 之前都要把 <code>current-&gt;filp[fd]</code> 清掉、<code>f_count--</code>、<code>iput(inode)</code>。1.0 没有 <code>goto out</code> 统一清理，全靠手写——<strong>这也是为什么那个年代的内核 bug 多</strong>。</p>
+
+  <h3>4.1 dir_namei：把路径切成两半</h3>
+
+  <div class="code">
+    <div class="cap"><span>fs/namei.c:150-158</span><span>C</span></div>
+<pre>/*
+ *	dir_namei()
+ *
+ * dir_namei() returns the inode of the directory of the
+ * specified name, and the name within that directory.
+ */
+static int dir_namei(const char * pathname, int * namelen, const char ** name,
+	struct inode * base, struct inode ** res_inode)</pre>
+  </div>
+
+  <p>"返回指定名字所在<strong>目录</strong>的 inode，以及该目录里的<strong>名字</strong>"。比如 <code>/usr/bin/ls</code> 会返回：目录 inode = <code>/usr/bin</code>，名字 = <code>"ls"</code>，长度 = 2。</p>
+
+  <p>为什么这么拆？因为最后一段要单独处理——它可能是"还不存在、要创建"的（<code>O_CREAT</code>），而前面所有段都必须是已存在的目录。</p>
+
+  <div class="code">
+    <div class="cap"><span>fs/namei.c:300-324</span><span>C</span></div>
+<pre>	dir-&gt;i_count++;		<span class="c">/* lookup eats the dir */</span>
+	if (flag &amp; O_CREAT) {
+		down(&amp;dir-&gt;i_sem);
+		error = lookup(dir,basename,namelen,&amp;inode);
+		if (!error) {
+			if (flag &amp; O_EXCL) {
+				iput(inode);
+				error = -EEXIST;	<span class="c">/* O_CREAT|O_EXCL：已存在就报错 */</span>
+			}
+		} else if (!permission(dir,MAY_WRITE | MAY_EXEC))
+			error = -EACCES;
+		else if (!dir-&gt;i_op || !dir-&gt;i_op-&gt;create)
+			error = -EACCES;
+		else if (IS_RDONLY(dir))
+			error = -EROFS;
+		else {
+			dir-&gt;i_count++;		<span class="c">/* create eats the dir */</span>
+			error = <span class="n">dir-&gt;i_op-&gt;create</span>(dir,basename,namelen,mode,res_inode);
+			up(&amp;dir-&gt;i_sem);
+			iput(dir);
+			return error;
+		}
+		up(&amp;dir-&gt;i_sem);
+	} else
+		error = lookup(dir,basename,namelen,&amp;inode);</pre>
+  </div>
+
+  <p>注释 "lookup eats the dir" 是个重要约定：<strong>所有 <code>i_op-&gt;lookup</code> 实现都必须在自己内部调 <code>iput(dir)</code></strong>——也就是说它"吃掉"了传进来的目录引用。所以调用方在传之前要先 <code>dir-&gt;i_count++</code>。这种"谁吃谁负责"的约定在 1.0 里到处都是，是很多引用计数 bug 的根源。</p>
+
+  <p><code>down(&amp;dir-&gt;i_sem)</code> 是给目录加锁。因为创建文件要修改目录内容，两个进程同时在同一目录里 creat 会打架。</p>
+
+  <h3>4.2 lookup：VFS 和具体文件系统的分界线</h3>
+
+  <div class="code">
+    <div class="cap"><span>fs/namei.c:94-131（节选）</span><span>C</span></div>
+<pre>int lookup(struct inode * dir,const char * name, int len,
+	struct inode ** result)
+{
+	struct super_block * sb;
+	int perm;
+
+	*result = NULL;
+	if (!dir)
+		return -ENOENT;
+<span class="c">/* check permissions before traversing mount-points */</span>
+	perm = permission(dir,MAY_EXEC);
+	if (len==2 &amp;&amp; name[0] == '.' &amp;&amp; name[1] == '.') {
+		if (dir == current-&gt;root) {
+			*result = dir;		<span class="c">/* 已经在根上，".." 还是根 */</span>
+			return 0;
+		} else if ((sb = dir-&gt;i_sb) &amp;&amp; (dir == sb-&gt;s_mounted)) {
+			sb = dir-&gt;i_sb;
+			iput(dir);
+			dir = <span class="n">sb-&gt;s_covered</span>;	<span class="c">/* 跨过挂载点，回到上层 */</span>
+			...
+		}
+	}
+	if (!dir-&gt;i_op || !dir-&gt;i_op-&gt;lookup) {
+		iput(dir);
+		return -ENOTDIR;
+	}
+ 	if (!perm) {
+		iput(dir);
+		return -EACCES;
+	}
+	if (!len) {
+		*result = dir;		<span class="c">/* 空名字 = 目录自己 */</span>
+		return 0;
+	}
+	return <span class="n">dir-&gt;i_op-&gt;lookup</span>(dir,name,len,result);	<span class="c">/* ← 交棒 */</span>
+}</pre>
+  </div>
+
+  <p>最后一行是 VFS 的精髓：<strong>VFS 处理完所有通用逻辑（<code>..</code> 的特殊含义、跨挂载点、权限检查），然后把活交给具体文件系统。</strong>从这一行往下，就是 Minix 的地盘了（第 8 课）。</p>
+
+  <p><code>..</code> 的处理特别值得看：如果当前目录是某个挂载点（<code>dir == sb-&gt;s_mounted</code>），那么 <code>..</code> 应该回到<strong>挂载点所在的父目录</strong>（<code>sb-&gt;s_covered</code>），而不是文件系统内部的根。这是"挂载"能透明工作的关键。</p>
+
+  <h2>五、inode 缓存：为什么不能每次都读磁盘</h2>
+
+  <div class="code">
+    <div class="cap"><span>fs/inode.c:427-484（节选）</span><span>C</span></div>
+<pre>struct inode * __iget(struct super_block * sb, int nr, int crossmntp)
+{
+	...
+	if (!sb)
+		panic("VFS: iget with sb==NULL");
+	h = hash(sb-&gt;s_dev, nr);
+repeat:
+	for (inode = h-&gt;inode; inode ; inode = inode-&gt;i_hash_next)
+		if (inode-&gt;i_dev == sb-&gt;s_dev &amp;&amp; inode-&gt;i_ino == nr)
+			goto <span class="n">found_it</span>;		<span class="c">/* 缓存命中！ */</span>
+	if (!empty) {
+		h-&gt;updating++;
+		empty = get_empty_inode();
+		...
+		if (empty)
+			goto repeat;
+		return (NULL);
+	}
+	inode = empty;
+	inode-&gt;i_sb = sb;
+	inode-&gt;i_dev = sb-&gt;s_dev;
+	inode-&gt;i_ino = nr;
+	...
+	<span class="n">read_inode(inode);</span>			<span class="c">/* 缓存未命中，才真读磁盘 */</span>
+	goto return_it;
+
+found_it:
+	if (!inode-&gt;i_count)
+		nr_free_inodes--;
+	inode-&gt;i_count++;
+	wait_on_inode(inode);
+	...
+return_it:
+	while (h-&gt;updating)
+		sleep_on(&amp;update_wait);
+	return inode;
+}</pre>
+  </div>
+
+  <p><code>iget</code>（"inode get"）的逻辑就是标准缓存：<strong>先查哈希表，命中就 <code>i_count++</code> 直接返回；没命中才分配一个新的并调 <code>read_inode</code> 从磁盘读。</strong></p>
+
+  <p>哈希函数在 <code>fs/inode.c:24</code>，桶的数量 <code>NR_IHASH</code>。这个设计从 1.0 一直用到今天（现代内核换成了 <code>inode_hash</code> 加 per-superblock 链表，但思路一样）。</p>
+
+  <p>对应的 <code>iput</code>（<code>fs/inode.c:303-341</code>）：</p>
+
+  <div class="code">
+    <div class="cap"><span>fs/inode.c:317-340（节选）</span><span>C</span></div>
+<pre>repeat:
+	if (inode-&gt;i_count&gt;1) {
+		inode-&gt;i_count--;
+		return;			<span class="c">/* 还有人用，简单减一 */</span>
+	}
+	wake_up(&amp;inode_wait);
+	if (inode-&gt;i_pipe) { ... }	<span class="c">/* 管道要释放数据页 */</span>
+	if (inode-&gt;i_sb &amp;&amp; inode-&gt;i_sb-&gt;s_op &amp;&amp; inode-&gt;i_sb-&gt;s_op-&gt;put_inode) {
+		inode-&gt;i_sb-&gt;s_op-&gt;put_inode(inode);
+		if (!inode-&gt;i_nlink)
+			return;		<span class="c">/* 链接数为 0，文件已被删除 */</span>
+	}
+	if (inode-&gt;i_dirt) {
+		<span class="n">write_inode(inode);</span>	<span class="c">/* we can sleep - so do again */</span>
+		wait_on_inode(inode);
+		goto repeat;		<span class="c">/* 写盘时可能又被人 iget 了，重来 */</span>
+	}
+	inode-&gt;i_count--;
+	nr_free_inodes++;
+	return;</pre>
+  </div>
+
+  <p>这里回答了一个经典问题：<strong>为什么 <code>unlink</code> 一个正在被写的文件不会立刻删掉？</strong></p>
+
+  <p>因为 <code>unlink</code> 只是把目录项删掉、<code>i_nlink</code> 减 1。<strong>inode 本身要等 <code>i_count</code> 归零才真正释放。</strong>文件还开着，<code>i_count</code> 就不会是 0，数据块就一直留着。等最后一个进程 <code>close()</code>，<code>iput</code> 发现 <code>i_nlink == 0</code>，才真正还空间。</p>
+
+  <p>这就是 <code>(rm -f bigfile &amp;)</code> 之后 <code>df</code> 还是满的原因——文件被删了但还开着。<code>lsof | grep deleted</code> 能看到它们。</p>
+
+  <div class="note">
+    <b><code>goto repeat</code> 那一段注释值得读三遍：</b>"we can sleep - so do again"。写 inode 到磁盘的过程中会睡眠（等 I/O），睡眠期间别的进程可能又把这个 inode 拿出来用了。所以醒来之后必须重新检查一遍状态。<strong>凡是会睡眠的地方都要假设"世界变了"</strong>，这是内核编程的第一条纪律。
+  </div>
+
+  <h2>六、super_block 与挂载</h2>
+
+  <div class="code">
+    <div class="cap"><span>fs/super.c:128-162</span><span>C</span></div>
+<pre>static struct super_block * read_super(dev_t dev,char *name,int flags,
+				       void *data, int silent)
+{
+	struct super_block * s;
+	struct file_system_type *type;
+
+	if (!dev)
+		return NULL;
+	check_disk_change(dev);
+	s = get_super(dev);
+	if (s)
+		return s;			<span class="c">/* 已经挂过了 */</span>
+	if (!(type = <span class="n">get_fs_type</span>(name))) {
+		printk("VFS: on device %d/%d: get_fs_type(%s) failed\n", ...);
+		return NULL;
+	}
+	for (s = 0+super_blocks ;; s++) {	<span class="c">/* 找一个空槽 */</span>
+		if (s &gt;= NR_SUPER+super_blocks)
+			return NULL;
+		if (!s-&gt;s_dev)
+			break;
+	}
+	s-&gt;s_dev = dev;
+	s-&gt;s_flags = flags;
+	if (!<span class="n">type-&gt;read_super</span>(s,data, silent)) {	<span class="c">/* 交给具体文件系统 */</span>
+		s-&gt;s_dev = 0;
+		return NULL;
+	}
+	s-&gt;s_dev = dev;
+	s-&gt;s_covered = NULL;
+	s-&gt;s_rd_only = 0;
+	s-&gt;s_dirt = 0;
+	return s;
+}</pre>
+  </div>
+
+  <p><code>get_fs_type</code>（<code>fs/super.c:49-52</code>）在 <code>file_systems[]</code> 数组里按名字查找。这个数组里每一项是 <code>{名字, read_super}</code>——<strong>这就是文件系统的注册表</strong>，和 <code>file_operations</code> 是同一个思想，只是粒度更粗。</p>
+
+  <p><code>mount_root()</code>（<code>fs/super.c:507-...</code>）在启动时被调用，它会遍历 <code>file_systems[]</code>，<strong>挨个试</strong>（<code>fs/super.c:519</code>）直到有一个 <code>read_super</code> 成功。这就是"Linux 能自动识别根分区格式"的原理——不是读了什么魔数，就是笨办法一个个试。</p>
+
+  <div class="warn">
+    <b><code>NR_SUPER</code> 上限：</b><code>super_blocks</code> 是静态数组，<code>NR_SUPER</code> 个槽位。用完了 <code>mount</code> 就返回 <code>ENOMEM</code>。1.0 的这个数字很小（几十个），所以那个年代"挂载点太多"是个真问题。
+  </div>
+
+  <h2>七、动手</h2>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">推演一次 open("/usr/bin/ls")</span></div>
+    <p>跟踪 <code>dir_namei</code>（<code>fs/namei.c:156</code>）的循环，写出它依次调用 <code>lookup</code> 的参数：初始 <code>base</code> 是什么？第一次 <code>lookup</code> 的 <code>name</code> 和 <code>len</code> 是什么？一共调用几次？最后一次之后 <code>namelen</code> 是多少？</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge">必做</span><span style="font-size:14px;font-weight:600">数一数引用计数</span></div>
+    <p>假设执行 <code>fd1 = open("a.txt"); fd2 = open("a.txt"); fd3 = dup(fd1);</code>。写出此时 <code>inode-&gt;i_count</code>、<code>file1-&gt;f_count</code>、<code>file2-&gt;f_count</code> 各是多少，以及 <code>current-&gt;filp[0..2]</code> 分别指向谁。然后执行 <code>close(fd3)</code>、<code>close(fd1)</code>，再写一遍三个数。</p>
+  </div>
+
+  <div class="task">
+    <div class="h"><span class="badge opt">选做</span><span style="font-size:14px;font-weight:600">找出一个泄漏路径</span></div>
+    <p>细看 <code>fs/open.c:398-403</code> 的错误处理：<code>open_namei</code> 失败时做了 <code>filp[fd]=NULL</code> 和 <code>f-&gt;f_count--</code>。但 <code>get_empty_filp</code> 里 <code>f_count</code> 是 1，减到 0 之后这个 <code>struct file</code> 会回到空闲链表吗？如果不会，会发生什么？（提示：看 <code>fs/file_table.c:76-83</code> 的 <code>get_empty_filp</code> 是怎么判断"空闲"的。）</p>
+  </div>
+
+  <h2>八、自测</h2>
+  <div class="check">
+    <p style="font-size:14px;font-weight:600;margin:0">不看上面，试着回答：</p>
+    <ol>
+      <li>为什么 <code>struct inode</code> 里要用 <code>union</code> 装各文件系统的私有数据，而不是给每种文件系统定义一个独立的 struct？</li>
+      <li><code>open_namei</code> 为什么要用 <code>dir_namei</code> 把路径的"最后一段"单独拆出来？</li>
+      <li><code>iput</code> 里 <code>goto repeat</code> 那一步如果省掉（写完 inode 直接返回），会出什么 bug？</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <h2>下一课预告</h2>
+    <p>第 8 课下到具体实现：<strong>Minix 文件系统</strong>。你会看到 1.0 最朴素的磁盘布局（6 个区块）、一个 inode 只有 32 字节、9 个 zone 指针怎么撑起 268MB 的文件，以及 <code>minix_lookup</code> 怎么在一堆 16 字节的目录项里线性搜索。</p>
+    <p>那节课你会真正理解"<strong>目录就是一个内容特殊的文件</strong>"这句话。</p>
+  </div>
+
+  <div class="nav">
+    <a href="lesson06.html">← 第 6 课 · 内存管理</a>
+    <a href="lesson08.html">第 8 课 · 文件系统（下）Minix →</a>
+  </div>
+</main>
+</div>
+<a href="/" style="position:fixed;left:14px;bottom:14px;z-index:999;font:12px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:8px 13px;border-radius:20px;background:rgba(31,35,40,.86);color:#faf8f5;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.18)">← coolmsf.github.io</a>
+</body>
+</html>
