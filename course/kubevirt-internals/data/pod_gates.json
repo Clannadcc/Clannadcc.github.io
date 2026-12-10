@@ -1,0 +1,134 @@
+{
+ "file": "pkg/virt-controller/watch/vmi/lifecycle.go",
+ "syncLine": 73,
+ "branchLine": 107,
+ "branchEnd": 203,
+ "renderLine": 161,
+ "podGates": [
+  {
+   "cond": "!vmi.IsUnprocessed()",
+   "return": "return nil, pod",
+   "line": 109,
+   "returnLine": 110,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "vmi.Status.TopologyHints == nil && c.topologyHinter.IsTscFrequencyRequired(vmi)",
+   "return": "return nil, pod",
+   "line": 113,
+   "returnLine": 115,
+   "isDelay": true,
+   "delayMsg": "Delaying pod creation until topology hints are set"
+  },
+  {
+   "cond": "!dataVolumesReady",
+   "return": "return nil, pod",
+   "line": 118,
+   "returnLine": 120,
+   "isDelay": true,
+   "delayMsg": "Delaying pod creation while DataVolume populates or while we wait for PVCs to appear."
+  },
+  {
+   "cond": "err != nil",
+   "return": "return common.NewSyncError(err, controller.FailedCreatePodReason), pod",
+   "line": 124,
+   "returnLine": 125,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "activeMigration",
+   "return": "return common.NewSyncError(fmt.Errorf(\"active migration exists\"), controller.FailedCreatePodReason), pod",
+   "line": 127,
+   "returnLine": 130,
+   "isDelay": true,
+   "delayMsg": "Delaying pod creation because an active migration exists for the VMI."
+  },
+  {
+   "cond": "syncErr != nil",
+   "return": "return syncErr, pod",
+   "line": 134,
+   "returnLine": 135,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "!c.pvcExpectations.SatisfiedExpectations(key)",
+   "return": "return nil, pod",
+   "line": 138,
+   "returnLine": 139,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "err != nil",
+   "return": "return common.NewSyncError(err, controller.FailedBackendStorageProbeReason), pod",
+   "line": 142,
+   "returnLine": 143,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "!backendStorageReady",
+   "return": "return common.NewSyncError(fmt.Errorf(\"PVC pending\"), controller.BackendStorageNotReadyReason), pod",
+   "line": 145,
+   "returnLine": 147,
+   "isDelay": true,
+   "delayMsg": "Delaying pod creation while backend storage populates."
+  },
+  {
+   "cond": "len(containerPathVolumes) > 0 && !c.clusterConfig.ContainerPathVolumesEnabled()",
+   "return": "return common.NewSyncError(err, virtv1.ContainerPathVolumesDisabledReason), pod",
+   "line": 152,
+   "returnLine": 155,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "_, ok := err.(storagetypes.PvcNotFoundError); ok",
+   "return": "return &informalSyncError{fmt.Errorf(services.FailedToRenderLaunchManifestErrFormat, err), controller.FailedPvcNotFoundReason}, pod",
+   "line": 165,
+   "returnLine": 167,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "validateErr := errors.Join(validateErrors...); validateErrors != nil",
+   "return": "return common.NewSyncError(fmt.Errorf(\"failed create validation: %v\", validateErr), \"FailedCreateValidation\"), pod",
+   "line": 176,
+   "returnLine": 177,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "dra.CPUsFromDRA(vmi, c.clusterConfig.CPUsWithDRAGateEnabled())",
+   "return": "return common.NewSyncError(fmt.Errorf(\"failed to create CPU ResourceClaim: %v\", err), controller.FailedCreatePodReason), pod",
+   "line": 183,
+   "returnLine": 186,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "k8serrors.IsForbidden(err) && strings.Contains(err.Error(), \"violates PodSecurity\")",
+   "return": "return common.NewSyncError(psaErr, controller.FailedCreatePodReason), nil",
+   "line": 192,
+   "returnLine": 195,
+   "isDelay": false,
+   "delayMsg": null
+  },
+  {
+   "cond": "err != nil",
+   "return": "return common.NewSyncError(fmt.Errorf(\"failed to create virtual machine pod: %v\", err), controller.FailedCreatePodReason), nil",
+   "line": 197,
+   "returnLine": 199,
+   "isDelay": false,
+   "delayMsg": null
+  }
+ ],
+ "podGateCount": 15,
+ "delayedCount": 4,
+ "preMigrationGateLine": 103,
+ "postNetworkValidateLine": 173,
+ "total": 16
+}
