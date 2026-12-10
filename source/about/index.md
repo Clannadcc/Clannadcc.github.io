@@ -6,7 +6,7 @@ top_img: /img/banner.svg
 comments: false
 ---
 
-<p>我是 <strong>coolder</strong>。写 C / C++ / Python，做二进制安全、网络安全，也做云计算和 AI 基础设施的底层。</p>
+<p>我是 <strong>clannadcc</strong>。写 C / C++ / Python，做二进制安全、网络安全，也做云计算和 AI 基础设施的底层。</p>
 
 <p>这个站点只放两类东西，各走各的路子：</p>
 
@@ -23,4 +23,4 @@ comments: false
 
 <h2>找我</h2>
 
-<p>GitHub：<a href="https://github.com/COOLMSF" target="_blank" rel="noopener">github.com/COOLMSF</a></p>
+<p>GitHub：<a href="https://github.com/Clannadcc" target="_blank" rel="noopener">github.com/Clannadcc</a></p>

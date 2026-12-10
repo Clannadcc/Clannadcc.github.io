@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 
-REPO = "/Users/cooldercoolder/git/kubernetes"
+REPO = "/Users/clannad/git/kubernetes"
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 # 需要建索引的符号：路径 -> 符号名列表（函数/方法/结构体/接口）

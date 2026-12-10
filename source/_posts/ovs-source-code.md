@@ -27,7 +27,7 @@ comments: true
 </thead>
 <tbody><tr>
 <td>源码</td>
-<td><code>/Users/cooldercoolder/git/ovs</code></td>
+<td><code>/Users/clannad/git/ovs</code></td>
 </tr>
 <tr>
 <td>commit</td>

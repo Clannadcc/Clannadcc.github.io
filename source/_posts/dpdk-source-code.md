@@ -28,7 +28,7 @@ comments: false
 </thead>
 <tbody><tr>
 <td>源码</td>
-<td><code>/Users/cooldercoolder/git/dpdk</code></td>
+<td><code>/Users/clannad/git/dpdk</code></td>
 </tr>
 <tr>
 <td>commit</td>

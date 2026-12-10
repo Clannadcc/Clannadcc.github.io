@@ -15,6 +15,10 @@ import urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(ROOT, "public")
 
+# 旧家目录白名单只维护在 migrate.py 一处，避免两边各写一份而漂移
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from migrate import LEGACY_HOMES  # noqa: E402
+
 LINK_RE = re.compile(r'(?:href|src)="([^"#]+)(?:#[^"]*)?"')
 
 
@@ -66,7 +70,32 @@ def main() -> int:
     for href, pages in sorted(missing.items())[:40]:
         print("  %-55s <- %s" % (href, ", ".join(sorted(set(pages))[:3])))
     print("posts missing/undersized:", post_missing or "none")
-    return 1 if missing or post_missing else 0
+
+    # 源码路径审计：不只看链接，还要看正文里引用的本机路径是否漏改。
+    # 旧家目录残留直接判失败；~/git 相对写法只统计不阻断（风格取舍未定）。
+    legacy_re = re.compile(r"/Users/(?:%s)\b" % "|".join(map(re.escape, LEGACY_HOMES)))
+    rel_re = re.compile(r"~/git/[A-Za-z0-9_/.-]*")
+    old_hits, rel_hits, old_files = 0, 0, []
+    for base, _, files in os.walk(PUB):
+        for name in files:
+            f = os.path.join(base, name)
+            try:
+                with open(f, encoding="utf-8", errors="ignore") as fh:
+                    text = fh.read()
+            except OSError:
+                continue
+            n = len(legacy_re.findall(text))
+            if n:
+                old_hits += n
+                old_files.append(os.path.relpath(f, PUB))
+            rel_hits += len(rel_re.findall(text))
+
+    print("旧家目录残留:", old_hits)
+    for f in old_files[:10]:
+        print("  <- %s" % f)
+    print("~/git 相对写法:", rel_hits, "处（不阻断）")
+
+    return 1 if missing or post_missing or old_hits else 0
 
 
 if __name__ == "__main__":

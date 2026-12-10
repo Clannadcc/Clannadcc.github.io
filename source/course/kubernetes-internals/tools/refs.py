@@ -3,7 +3,7 @@
 import json
 import os
 
-REPO = "/Users/cooldercoolder/git/kubernetes"
+REPO = "/Users/clannad/git/kubernetes"
 HERE = os.path.dirname(os.path.abspath(__file__))
 FACTS = json.load(open(os.path.join(HERE, "..", "data", "facts.json"), encoding="utf-8"))
 CH = json.load(open(os.path.join(HERE, "..", "data", "chains.json"), encoding="utf-8"))

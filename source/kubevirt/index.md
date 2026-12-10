@@ -25,7 +25,7 @@ permalink: page/kubevirt/
 <td>定位阶段抄表达式用。按「节点 &#x2F; 虚拟机 &#x2F; 存储 &#x2F; 网络」分组</td>
 </tr>
 </tbody></table>
-<h2 id="六个脚本"><a href="#六个脚本" class="headerlink" title="六个脚本"></a>六个脚本</h2><p>在 <a href="https://github.com/COOLMSF/wiki/tree/main/kubevirt-vm-hang-20261106">wiki 仓库</a> 里，可直接下载：</p>
+<h2 id="六个脚本"><a href="#六个脚本" class="headerlink" title="六个脚本"></a>六个脚本</h2><p>在 <a href="https://github.com/Clannadcc/wiki/tree/main/kubevirt-vm-hang-20261106">wiki 仓库</a> 里，可直接下载：</p>
 <table>
 <thead>
 <tr>

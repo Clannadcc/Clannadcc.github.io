@@ -3,11 +3,11 @@
 ## Source: https://github.com/hexojs/hexo
 
 # Site
-title: coolder's Blog
+title: clannadcc's Blog
 subtitle: '源码研读 · 故障排查'
 description: '把一件小事拆成十几个环节，每个环节都小到可以单独读完。'
 keywords: 源码分析,Kubernetes,KubeVirt,虚拟化,eBPF,AI 基础设施,故障排查
-author: coolder
+author: clannadcc
 language: zh-CN
 timezone: 'Asia/Shanghai'
 
@@ -91,5 +91,5 @@ search:
 deploy:
   type: git
   repo: https://github.com/Clannadcc/Clannadcc.github.io.git
-  branch: main
+  branch: gh-pages
   message: 'deploy: {{ now("YYYY-MM-DD HH:mm:ss") }} {{ message }}'

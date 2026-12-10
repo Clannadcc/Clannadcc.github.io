@@ -41,7 +41,7 @@ favicon: /favicon.ico
 
 # Avatar (頭像)
 avatar:
-  img: /data/avt.jpeg
+  img: /data/avatar.jpg
   effect: false
 
 # Disable all banner image
@@ -233,7 +233,7 @@ aside:
       enable: true
       icon: fab fa-github
       text: GitHub
-      link: https://github.com/COOLMSF
+      link: https://github.com/Clannadcc
   card_announcement:
     enable: true
     content: 源码研读写架构与主流程，故障排查给可直接抄的步骤。两栏都在导航里。

@@ -1,0 +1,841 @@
+{
+ "repo": {
+  "path": "/Users/clannad/git/kubevirt",
+  "commit": "2f77bf7eb8a16c4a7a4bbb8a0cc4ba749ebefb56",
+  "commit_short": "2f77bf7eb8a1",
+  "date": "2026-12-10",
+  "go_files": 2535
+ },
+ "entries": [
+  {
+   "name": "virt-api",
+   "file": "cmd/virt-api/virt-api.go",
+   "lines": 30,
+   "main_at": 29
+  },
+  {
+   "name": "virt-controller",
+   "file": "cmd/virt-controller/virt-controller.go",
+   "lines": 25,
+   "main_at": 26
+  },
+  {
+   "name": "virt-handler",
+   "file": "cmd/virt-handler/virt-handler.go",
+   "lines": 765,
+   "main_at": 902
+  },
+  {
+   "name": "virt-launcher",
+   "file": "cmd/virt-launcher/virt-launcher.go",
+   "lines": 489,
+   "main_at": 349
+  },
+  {
+   "name": "virt-operator",
+   "file": "cmd/virt-operator/virt-operator.go",
+   "lines": 25,
+   "main_at": 26
+  },
+  {
+   "name": "virtctl",
+   "file": "cmd/virtctl/virtctl.go",
+   "lines": 27,
+   "main_at": 30
+  }
+ ],
+ "modules": [
+  {
+   "key": "arch",
+   "title": "整体架构与进程/线程模型",
+   "paths": [
+    {
+     "path": "cmd/virt-api",
+     "files": 1,
+     "lines": 35,
+     "exists": true
+    },
+    {
+     "path": "cmd/virt-controller",
+     "files": 1,
+     "lines": 28,
+     "exists": true
+    },
+    {
+     "path": "cmd/virt-handler",
+     "files": 1,
+     "lines": 907,
+     "exists": true
+    },
+    {
+     "path": "cmd/virt-launcher",
+     "files": 2,
+     "lines": 694,
+     "exists": true
+    },
+    {
+     "path": "cmd/virt-operator",
+     "files": 1,
+     "lines": 28,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-api",
+     "files": 93,
+     "lines": 36214,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-controller",
+     "files": 88,
+     "lines": 60281,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-handler",
+     "files": 160,
+     "lines": 48803,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-launcher",
+     "files": 286,
+     "lines": 77136,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-operator",
+     "files": 121,
+     "lines": 78461,
+     "exists": true
+    }
+   ],
+   "files": 754,
+   "lines": 302587
+  },
+  {
+   "key": "flow",
+   "title": "主流程：一个 VMI 从提交到运行",
+   "paths": [
+    {
+     "path": "pkg/virt-controller/watch",
+     "files": 70,
+     "lines": 46908,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-handler",
+     "files": 160,
+     "lines": 48803,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-launcher",
+     "files": 286,
+     "lines": 77136,
+     "exists": true
+    }
+   ],
+   "files": 516,
+   "lines": 172847
+  },
+  {
+   "key": "store",
+   "title": "持久化/配置存储层",
+   "paths": [
+    {
+     "path": "staging/src/kubevirt.io/api",
+     "files": 90,
+     "lines": 29276,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-config",
+     "files": 15,
+     "lines": 3677,
+     "exists": true
+    },
+    {
+     "path": "pkg/storage",
+     "files": 140,
+     "lines": 57521,
+     "exists": true
+    }
+   ],
+   "files": 245,
+   "lines": 90474
+  },
+  {
+   "key": "proto",
+   "title": "对外协议栈",
+   "paths": [
+    {
+     "path": "pkg/virt-api/webhooks",
+     "files": 53,
+     "lines": 22638,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-api/rest",
+     "files": 35,
+     "lines": 11134,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-api/definitions",
+     "files": 2,
+     "lines": 743,
+     "exists": true
+    }
+   ],
+   "files": 90,
+   "lines": 34515
+  },
+  {
+   "key": "engine",
+   "title": "底层执行引擎",
+   "paths": [
+    {
+     "path": "pkg/virt-launcher/virtwrap",
+     "files": 254,
+     "lines": 72237,
+     "exists": true
+    }
+   ],
+   "files": 254,
+   "lines": 72237
+  },
+  {
+   "key": "perf",
+   "title": "高性能路径/加速技术",
+   "paths": [
+    {
+     "path": "pkg/virt-launcher/virtwrap/device",
+     "files": 31,
+     "lines": 4476,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-launcher/virtwrap/network",
+     "files": 4,
+     "lines": 874,
+     "exists": true
+    }
+   ],
+   "files": 35,
+   "lines": 5350
+  },
+  {
+   "key": "res",
+   "title": "资源控制（QoS/限流/调度）",
+   "paths": [
+    {
+     "path": "pkg/virt-handler/cgroup",
+     "files": 8,
+     "lines": 2189,
+     "exists": true
+    },
+    {
+     "path": "pkg/virt-controller/watch/topology",
+     "files": 11,
+     "lines": 1351,
+     "exists": true
+    }
+   ],
+   "files": 19,
+   "lines": 3540
+  },
+  {
+   "key": "cli",
+   "title": "命令行与运维入口",
+   "paths": [
+    {
+     "path": "cmd/virtctl",
+     "files": 1,
+     "lines": 32,
+     "exists": true
+    },
+    {
+     "path": "pkg/virtctl",
+     "files": 132,
+     "lines": 25494,
+     "exists": true
+    }
+   ],
+   "files": 133,
+   "lines": 25526
+  },
+  {
+   "key": "build",
+   "title": "构建、测试与调试手段",
+   "paths": [
+    {
+     "path": "hack",
+     "files": 4,
+     "lines": 303,
+     "exists": true
+    },
+    {
+     "path": "tests",
+     "files": 310,
+     "lines": 92151,
+     "exists": true
+    }
+   ],
+   "files": 314,
+   "lines": 92454
+  }
+ ],
+ "core_types": [
+  {
+   "name": "KubeVirtConfiguration",
+   "line": 3262,
+   "fields": 45
+  },
+  {
+   "name": "VirtualMachineInstanceStatus",
+   "line": 321,
+   "fields": 29
+  },
+  {
+   "name": "VirtualMachineInstanceMigrationState",
+   "line": 1094,
+   "fields": 28
+  },
+  {
+   "name": "VirtualMachineInstanceSpec",
+   "line": 92,
+   "fields": 25
+  },
+  {
+   "name": "VirtualMachineStatus",
+   "line": 2246,
+   "fields": 20
+  },
+  {
+   "name": "KubeVirtSpec",
+   "line": 2705,
+   "fields": 19
+  },
+  {
+   "name": "MigrationConfiguration",
+   "line": 3821,
+   "fields": 18
+  },
+  {
+   "name": "KubeVirtStatus",
+   "line": 2847,
+   "fields": 16
+  },
+  {
+   "name": "VMIMConfigurationOptions",
+   "line": 3752,
+   "fields": 16
+  },
+  {
+   "name": "DeveloperConfiguration",
+   "line": 3927,
+   "fields": 12
+  },
+  {
+   "name": "VolumeStatus",
+   "line": 485,
+   "fields": 10
+  },
+  {
+   "name": "VirtualMachineInstanceNetworkInterface",
+   "line": 984,
+   "fields": 9
+  },
+  {
+   "name": "VirtualMachineInstanceCommonMigrationState",
+   "line": 1036,
+   "fields": 9
+  },
+  {
+   "name": "VirtualMachineInstanceBackupStatus",
+   "line": 2382,
+   "fields": 9
+  },
+  {
+   "name": "VirtualMachineInstanceGuestOSInfo",
+   "line": 1006,
+   "fields": 8
+  },
+  {
+   "name": "VirtualMachineInstanceMigrationTargetState",
+   "line": 1066,
+   "fields": 8
+  },
+  {
+   "name": "VirtualMachineInstanceGuestAgentInfo",
+   "line": 3056,
+   "fields": 8
+  },
+  {
+   "name": "StallDetectorOptions",
+   "line": 3643,
+   "fields": 8
+  },
+  {
+   "name": "PersistentVolumeClaimInfo",
+   "line": 449,
+   "fields": 7
+  },
+  {
+   "name": "VirtualMachineSpec",
+   "line": 2140,
+   "fields": 7
+  },
+  {
+   "name": "VirtualMachineMemoryDumpRequest",
+   "line": 3151,
+   "fields": 7
+  },
+  {
+   "name": "LogVerbosity",
+   "line": 3977,
+   "fields": 7
+  },
+  {
+   "name": "VirtualMachineInstanceCondition",
+   "line": 927,
+   "fields": 6
+  },
+  {
+   "name": "VirtualMachineInstanceMigrationCondition",
+   "line": 938,
+   "fields": 6
+  },
+  {
+   "name": "VirtualMachineInstanceReplicaSetCondition",
+   "line": 1830,
+   "fields": 6
+  },
+  {
+   "name": "VirtualMachineCondition",
+   "line": 2472,
+   "fields": 6
+  },
+  {
+   "name": "Probe",
+   "line": 2578,
+   "fields": 6
+  },
+  {
+   "name": "GenerationStatus",
+   "line": 2829,
+   "fields": 6
+  },
+  {
+   "name": "KubeVirtCondition",
+   "line": 2885,
+   "fields": 6
+  },
+  {
+   "name": "VirtualMachineInstanceFileSystem",
+   "line": 3124,
+   "fields": 6
+  },
+  {
+   "name": "InterfaceBindingPlugin",
+   "line": 4130,
+   "fields": 6
+  },
+  {
+   "name": "SEVMeasurementInfo",
+   "line": 4387,
+   "fields": 6
+  },
+  {
+   "name": "VirtualMachineInstanceMigrationSpec",
+   "line": 1911,
+   "fields": 5
+  },
+  {
+   "name": "VirtualMachineInstanceMigrationStatus",
+   "line": 1954,
+   "fields": 5
+  },
+  {
+   "name": "InstancetypeStatusRef",
+   "line": 2335,
+   "fields": 5
+  },
+  {
+   "name": "KubeVirtSelfSignConfiguration",
+   "line": 2628,
+   "fields": 5
+  },
+  {
+   "name": "ArchConfiguration",
+   "line": 3505,
+   "fields": 5
+  },
+  {
+   "name": "SMBiosConfiguration",
+   "line": 3522,
+   "fields": 5
+  },
+  {
+   "name": "InstancetypeMatcher",
+   "line": 4246,
+   "fields": 5
+  },
+  {
+   "name": "PreferenceMatcher",
+   "line": 4302,
+   "fields": 5
+  },
+  {
+   "name": "DomainMemoryDumpInfo",
+   "line": 535,
+   "fields": 4
+  },
+  {
+   "name": "VirtualMachineInstanceReplicaSetSpec",
+   "line": 1797,
+   "fields": 4
+  },
+  {
+   "name": "VirtualMachineInstanceReplicaSetStatus",
+   "line": 1815,
+   "fields": 4
+  },
+  {
+   "name": "Handler",
+   "line": 2551,
+   "fields": 4
+  },
+  {
+   "name": "CustomizeComponentsPatch",
+   "line": 2804,
+   "fields": 4
+  },
+  {
+   "name": "AddVolumeOptions",
+   "line": 3191,
+   "fields": 4
+  },
+  {
+   "name": "DowntimeTuningOptions",
+   "line": 3725,
+   "fields": 4
+  },
+  {
+   "name": "MediatedDevicesConfiguration",
+   "line": 4077,
+   "fields": 4
+  },
+  {
+   "name": "NetworkConfiguration",
+   "line": 4121,
+   "fields": 4
+  },
+  {
+   "name": "ObjectGraphNode",
+   "line": 4422,
+   "fields": 4
+  },
+  {
+   "name": "VirtualMachineInstanceResourceClaim",
+   "line": 262,
+   "fields": 3
+  },
+  {
+   "name": "StorageMigratedVolumeInfo",
+   "line": 439,
+   "fields": 3
+  },
+  {
+   "name": "VirtualMachineStartFailure",
+   "line": 2238,
+   "fields": 3
+  },
+  {
+   "name": "VolumeSnapshotStatus",
+   "line": 2444,
+   "fields": 3
+  },
+  {
+   "name": "VirtualMachineStateChangeRequest",
+   "line": 2462,
+   "fields": 3
+  },
+  {
+   "name": "KubeVirtWorkloadUpdateStrategy",
+   "line": 2675,
+   "fields": 3
+  },
+  {
+   "name": "Flags",
+   "line": 2798,
+   "fields": 3
+  },
+  {
+   "name": "VirtualMachineInstanceGuestOSUser",
+   "line": 3095,
+   "fields": 3
+  },
+  {
+   "name": "ArchSpecificConfiguration",
+   "line": 3515,
+   "fields": 3
+  },
+  {
+   "name": "TLSConfiguration",
+   "line": 3616,
+   "fields": 3
+  }
+ ],
+ "defaults": [
+  {
+   "target": "HPETTimer",
+   "line": 11,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "PITTimer",
+   "line": 17,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "KVMTimer",
+   "line": 23,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "HypervTimer",
+   "line": 29,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "RTCTimer",
+   "line": 35,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "FeatureState",
+   "line": 41,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "SyNICTimer",
+   "line": 47,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    },
+    {
+     "field": "Direct.Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "FeatureAPIC",
+   "line": 57,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "FeatureVendorID",
+   "line": 63,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    }
+   ]
+  },
+  {
+   "target": "DiskDevice",
+   "line": 69,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "CDRom",
+     "value": "= nil &&"
+    },
+    {
+     "field": "LUN",
+     "value": "= nil {"
+    },
+    {
+     "field": "Disk",
+     "value": "&DiskTarget{}"
+    }
+   ]
+  },
+  {
+   "target": "CDRomTarget",
+   "line": 77,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "ReadOnly",
+     "value": "_true"
+    },
+    {
+     "field": "Tray",
+     "value": "TrayStateClosed"
+    }
+   ]
+  },
+  {
+   "target": "FeatureSpinlocks",
+   "line": 86,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "Enabled",
+     "value": "_true"
+    },
+    {
+     "field": "Retries",
+     "value": "ui32(4096)"
+    }
+   ]
+  },
+  {
+   "target": "Firmware",
+   "line": 95,
+   "file": "staging/src/kubevirt.io/api/core/v1/defaults.go",
+   "assigns": [
+    {
+     "field": "UUID",
+     "value": "types.UID(uuid.NewString())"
+    }
+   ]
+  }
+ ],
+ "flow_symbols": [
+  {
+   "file": "pkg/virt-controller/watch/vmi/vmi.go",
+   "symbol": "NewController",
+   "found": true,
+   "line": 56
+  },
+  {
+   "file": "pkg/virt-controller/watch/vmi/vmi.go",
+   "symbol": "Run",
+   "found": true,
+   "line": 227
+  },
+  {
+   "file": "pkg/virt-controller/watch/vmi/vmi.go",
+   "symbol": "Execute",
+   "found": true,
+   "line": 264
+  },
+  {
+   "file": "pkg/virt-controller/watch/vmi/vmi.go",
+   "symbol": "execute",
+   "found": true,
+   "line": 286
+  },
+  {
+   "file": "pkg/virt-controller/watch/vmi/vmi.go",
+   "symbol": "addVirtualMachineInstance",
+   "found": true,
+   "line": 492
+  },
+  {
+   "file": "pkg/virt-handler/vm.go",
+   "symbol": "execute",
+   "found": true,
+   "line": 264
+  },
+  {
+   "file": "pkg/virt-handler/vm.go",
+   "symbol": "processVmUpdate",
+   "found": true,
+   "line": 2162
+  },
+  {
+   "file": "pkg/virt-handler/vm.go",
+   "symbol": "SyncVMI",
+   "found": false,
+   "line": null
+  },
+  {
+   "file": "pkg/virt-launcher/virtwrap/manager.go",
+   "symbol": "SyncVMI",
+   "found": true,
+   "line": 1795
+  },
+  {
+   "file": "pkg/virt-launcher/virtwrap/manager.go",
+   "symbol": "getDomainSpec",
+   "found": true,
+   "line": 2412
+  }
+ ],
+ "rpc_bridge": [
+  {
+   "file": "pkg/virt-handler/vm.go",
+   "pattern": "launcherClients.(GetLauncherClient|GetVerifiedLauncherClient)",
+   "hits": 8,
+   "first_line": 634,
+   "sample": "\t\tclient, err := c.launcherClients.GetLauncherClient(vmi)"
+  },
+  {
+   "file": "pkg/virt-handler/cmd-client/client.go",
+   "pattern": "^func .*?(SyncVirtualMachine|Exec|Close)(",
+   "hits": 3,
+   "first_line": 313,
+   "sample": "func (c *VirtLauncherClient) Close() {"
+  },
+  {
+   "file": "pkg/virt-launcher/virtwrap/cmd-server/server.go",
+   "pattern": "^func (l *Launcher) SyncVirtualMachine(",
+   "hits": 1,
+   "first_line": 243,
+   "sample": "func (l *Launcher) SyncVirtualMachine(_ context.Context, request *cmdv1.VMIRequest) (*cmdv1.Response, error) {"
+  }
+ ]
+}

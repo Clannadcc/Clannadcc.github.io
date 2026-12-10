@@ -27,7 +27,7 @@ comments: true
 </thead>
 <tbody><tr>
 <td>源码</td>
-<td><code>/Users/cooldercoolder/git/kubernetes</code></td>
+<td><code>/Users/clannad/git/kubernetes</code></td>
 </tr>
 <tr>
 <td>版本</td>
