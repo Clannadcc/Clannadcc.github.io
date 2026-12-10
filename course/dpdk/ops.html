@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 06 命令行、构建与调试</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / ops</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>06 · 运维入口与构建调试：把报告跑起来</h1>
+  <p class="lead">前面五页建立心智模型，这一页解决"手上有一台 Linux 机器，怎么验证报告说的每一句话"。没有物理网卡也能玩：DPDK 的 <b>net_null / net_pcap / net_ring 虚拟设备</b>（drivers/net/ 下同名目录）可以纯软件跑通 l2fwd。</p>
+
+  <h2>testpmd：官方"瑞士军刀"</h2>
+  <p><code>app/test-pmd/</code> 是交互式转发测试台，覆盖 ethdev 几乎所有 API。核心概念是<b>转发引擎（fwd_engine）</b>可插拔：<code>io</code>（原样转发，最快）、<code>mac</code>（改 MAC，等价 l2fwd）、<code>csum</code>（校验和卸载）、<code>5tswap</code>（五元组交换）等（app/test-pmd/iofwd.c:63-66 等多文件 <span class="badge src">源码实现</span>）。</p>
+  <div class="src"><div class="src-h"><span class="path">app/test-pmd/iofwd.c:45-60（io 引擎全部逻辑）</span></div><pre>nb_rx = common_fwd_stream_receive(fs, pkts_burst, nb_pkt_per_burst);
+<span class="kw">if</span> (unlikely(nb_rx == 0)) <span class="kw">return false</span>;
+common_fwd_stream_transmit(fs, pkts_burst, nb_rx);
+<span class="cm">/* 注释原话: "This is the fastest possible forwarding operation,
+   as it does not access to packets data." —— 连包内容都不碰 */</span></pre></div>
+  <p>转发循环由 <code>run_pkt_fwd_on_lcore</code>（app/test-pmd/testpmd.c:2269）在各 lcore 上执行，端口启动入口 <code>start_port</code>（:3037）。常用命令：</p>
+  <div class="src"><div class="src-h"><span class="path">testpmd 交互命令（运维速查）</span></div><pre>dpdk-testpmd -l 0-3 -n 4 -- -i --rxq=2 --txq=2
+testpmd&gt; set fwd io              <span class="cm"># 换转发引擎</span>
+testpmd&gt; start                   <span class="cm"># 开始转发</span>
+testpmd&gt; show port stats all     <span class="cm"># 收发包/丢包计数</span>
+testpmd&gt; show port info 0        <span class="cm"># 能力/驱动/MAC</span>
+testpmd&gt; show fwd stats all      <span class="cm"># 每流统计</span>
+testpmd&gt; port stop 0 / port start 0
+testpmd&gt; set nbport / flow create 0 ... <span class="cm"># rte_flow 硬件规则</span></pre></div>
+  <p>命令行解析在 <code>app/test-pmd/cmdline.c</code>（基于 lib/cmdline）。<span class="badge src">源码实现</span>（文件与引擎机制）；具体命令行为通用知识，未逐条在源码核验 <span class="badge unk">命令细节未确认</span>。</p>
+
+  <h2>usertools：三件必备工具</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>工具</th><th>作用</th><th>典型用法</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">dpdk-devbind.py</td><td>把网卡在内核驱动与 vfio-pci/uio 之间切换</td><td class="mono">--status 查看；-b vfio-pci 0000:03:00.0 绑定（doc/guides/linux_gsg/linux_drivers.rst:41-75）</td></tr>
+      <tr><td class="mono">dpdk-hugepages.py</td><td>预留/挂载/查看大页</td><td class="mono">--setup 2G 一键配置（usertools/dpdk-hugepages.py）</td></tr>
+      <tr><td class="mono">dpdk-telemetry.py</td><td>连接运行中进程的 telemetry socket 查统计</td><td class="mono">/ethdev/stats,0 等 JSON 接口（usertools/dpdk-telemetry.py）</td></tr>
+    </tbody>
+  </table></div>
+  <p>telemetry 默认开启（EAL init 中 <code>!internal_conf->no_telemetry</code> 时初始化，lib/eal/linux/eal.c:1316 <span class="badge src">源码实现</span>），可用 <code>--no-telemetry</code> 关闭。另有 <code>app/proc-info</code>（secondary 进程旁路查看主进程端口/mempool 状态）与 <code>app/pdump</code>（旁路抓包）——都基于 EAL 多进程共享大页机制（见 <a href="eal.html">01 EAL</a>）。</p>
+
+  <h2>构建：meson + ninja</h2>
+  <div class="src"><div class="src-h"><span class="path">doc/guides/linux_gsg/build_dpdk.rst:56-71 / 143</span></div><pre>meson setup build                    <span class="cm"># 配置（自动探测 CPU/依赖）</span>
+ninja -C build                       <span class="cm"># 编译</span>
+sudo meson install -C build          <span class="cm"># 安装（可选）</span>
+<span class="cm"># 只编需要的示例，省时省盘：</span>
+meson setup -Dexamples=l2fwd,l3fwd build</pre></div>
+  <p><span class="badge src">源码实现</span>（文档原文）。关键构建选项（meson_options.txt，脚本解析见<a href="params.html">参数手册</a>）：<code>max_lcores</code>（默认按平台）、<code>max_ethports=32</code>、<code>pkt_mbuf_headroom=128</code>、<code>enable_iova_as_pa</code>。<b>buildtype=debug</b> 会加 <code>-DRTE_FLOW_DEBUG</code>（lib/ethdev/meson.build:62-64）等调试宏，热路径校验类宏（RTE_ETHDEV_DEBUG_RX）需手动指定 c_args。</p>
+  <div class="note"><b>本仓库版本提示：</b>v24.03 用 meson ≥ 0.53 + ninja；旧的 make/CONFIG_RTE_* 体系已删除（仓库根只有 meson.build，无 mk/ 目录 <span class="badge src">源码实现</span>）。网上老教程的 <code>make install T=x86_64-native-linuxapp-gcc</code> 在本版本不可用。</div>
+
+  <h2>无网卡实验：vdev 跑通 l2fwd</h2>
+  <div class="src"><div class="src-h"><span class="path">纯软件验证（Linux，无需物理网卡）</span></div><pre><span class="cm"># null 设备：RX 造空包 / TX 直接丢弃，可验证全流程与统计</span>
+sudo ./build/examples/dpdk-l2fwd -l 0-1 -n 4 --no-huge --no-pci \
+  --vdev=net_null0 --vdev=net_null1 -- -p 0x3 -T 1
+<span class="cm"># pcap 设备：从 pcap 文件读包 / 写包到文件，可验证 MAC 改写</span>
+--vdev='net_pcap0,rx_pcap=in.pcap,tx_pcap=out.pcap'</pre></div>
+  <p>vdev 由 <code>--vdev</code> 参数创建（eal_options.h:68），null/pcap 驱动在 <code>drivers/net/null/</code>、<code>drivers/net/pcap/</code> <span class="badge src">源码实现</span>（目录存在）。<code>--no-huge</code> 下只有 64MB 内存（eal.c:58），l2fwd 的 8192 mbuf × ~2.3KB ≈ 19MB，够用。<span class="badge inf">推断</span>（容量估算；命令组合未在本机实测 <span class="badge unk">未实测</span>）</p>
+
+  <h2>调试手段</h2>
+  <div class="grid c2">
+    <div class="card"><div class="card-h">日志分级</div><p><code>--log-level=lib.eal:debug</code> 按组件调级（eal_common_options.c:1732 附近解析）。驱动选路日志（"Using Vector …"）在 PMD INIT/DEBUG 级别，排查向量化回退就看它。</p></div>
+    <div class="card"><div class="card-h">gdb  attach</div><p>DPDK 是普通用户态进程，gdb 直接 attach。注意：断点停住轮询核 → RX 环很快溢出丢包，属预期。看 mbuf：<code>p *m</code>、<code>x/64xb (char*)m->buf_addr + m->data_off</code>。<span class="badge inf">推断</span>（通用调试经验）</p></div>
+    <div class="card"><div class="card-h">统计口径</div><p>端口级 <code>rte_eth_stats</code>：ipackets/opackets/imissed（环满硬丢）/ierrors/rx_nombuf（mbuf 耗尽）。l2fwd 自己只计 tx/rx/dropped（main.c:104-108），排查丢包要用 testpmd 的 <code>show port stats</code> 看硬件口径。<span class="badge src">源码实现</span>（字段在 rte_ethdev.h struct rte_eth_stats）</p></div>
+    <div class="card"><div class="card-h">DTS 测试框架</div><p>仓库 <code>dts/</code> 是官方 DPDK Test Suite（Python，基于 fabric 远程执行）；单元测试在 <code>app/test/</code>（meson test 跑）。<span class="badge src">源码实现</span>（目录存在）</p></div>
+  </div>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>"绑了 vfio-pci 网卡就消失了，ifconfig 看不到很慌"。</b>正常：设备已从内核网络栈注销，<code>dpdk-devbind.py --status</code> 里在 "DPDK-compatible driver" 段。想还给内核：<code>-b ixgbe 0000:03:00.0</code>。</div>
+  <div class="note danger"><b>"imissed 和 dropped 是一回事"。</b>imissed 是<b>网卡环满</b>硬件丢（CPU 收不过来）；l2fwd 的 dropped 是<b>发送失败</b>软件计（TX 环满/发送错误）。定位方向完全不同：前者加收包核/加大环，后者查出口链路。</div>
+  <div class="note danger"><b>"--no-huge 也能测物理网卡性能"。</b>不能。64MB 普通页 + 无稳定物理地址，VFIO 映射都成问题；性能数据也无意义（TLB miss 满天飞）。它只用于功能冒烟。</div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · <a href="params.html">参数手册 →</a> · <a href="check.html">自检清单</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

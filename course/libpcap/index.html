@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>libpcap 源码学习报告 · 全景架构</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 全景架构</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <div class="hero">
+    <h1>libpcap：把「网卡上的每一个包」变成「你手里的一段内存」</h1>
+    <p class="sub">这份报告讲的是一个 6.4 万行的 C 库怎么做到这件事：从 <code>pcap_create()</code> 到你的回调函数，中间经过了哪些层、每层为什么要存在、哪些参数一改就出事。全部结论带源码行号，并标注可信度。</p>
+    <div class="meta-row">
+      <span class="badge">版本 1.11.0-PRE-GIT</span>
+      <span class="badge">commit 15021c44</span>
+      <span class="badge">46 个 .c / 44 个 .h</span>
+      <span class="badge">根目录 64,684 行</span>
+      <span class="badge">25 个平台后端</span>
+      <span class="badge src">源码明确</span>
+      <span class="badge inf">推断</span>
+      <span class="badge unk">未确认</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>怎么用这份报告：</b>先看下面这张图建立心智模型（节点可点击），再按 1→9 顺序读模块。<b>第 2 章主流程篇幅最长</b>，因为那是唯一一条「你每天都在跑」的路径。第 11、12 章是查表用的，不必一次读完。
+  </div>
+
+  <h2>全景架构图</h2>
+  <p class="lead">libpcap 的本质是<b>四层加两条旁路</b>：上层 API 只认 <code>pcap_t</code>，真正的干活方式由 27 个函数指针决定；内核负责过滤和缓冲，用户态负责解析和交付。点任意方块进入对应章节。</p>
+
+  <div class="arch-box">
+    <svg viewBox="0 0 900 560" role="img" aria-label="libpcap 分层架构图">
+      <!-- 背景分层 -->
+      <rect class="svg-band" x="0" y="8" width="900" height="74" rx="8"/>
+      <text class="svg-band-label" x="14" y="26">调用方 / CALLER</text>
+
+      <rect class="svg-band" x="0" y="92" width="900" height="104" rx="8"/>
+      <text class="svg-band-label" x="14" y="110">公共 API 层 · pcap.c（平台无关）</text>
+
+      <rect class="svg-band" x="0" y="206" width="900" height="86" rx="8"/>
+      <text class="svg-band-label" x="14" y="224">后端分发层 · ops 函数表（pcap_t 内部）</text>
+
+      <rect class="svg-band" x="0" y="302" width="900" height="104" rx="8"/>
+      <text class="svg-band-label" x="14" y="320">平台后端 · pcap-*.c（25 个）</text>
+
+      <rect class="svg-band" x="0" y="416" width="900" height="96" rx="8"/>
+      <text class="svg-band-label" x="14" y="434">内核 / 硬件 · KERNEL</text>
+
+      <!-- 第 1 层 -->
+      <a href="cli.html"><g class="svg-node api" tabindex="0">
+        <rect x="34" y="34" width="170" height="40" rx="7"/>
+        <text class="t" x="48" y="52">tcpdump</text><text class="s" x="48" y="67">CLI 工具</text>
+      </g></a>
+      <a href="arch.html"><g class="svg-node api" tabindex="0">
+        <rect x="224" y="34" width="170" height="40" rx="7"/>
+        <text class="t" x="238" y="52">Wireshark</text><text class="s" x="238" y="67">GUI 分析器</text>
+      </g></a>
+      <a href="flow.html"><g class="svg-node api" tabindex="0">
+        <rect x="414" y="34" width="196" height="40" rx="7"/>
+        <text class="t" x="428" y="52">你的程序</text><text class="s" x="428" y="67">pcap_* API 调用</text>
+      </g></a>
+      <a href="cli.html"><g class="svg-node aux" tabindex="0">
+        <rect x="630" y="34" width="236" height="40" rx="7"/>
+        <text class="t" x="644" y="52">testprogs/ 示例程序</text><text class="s" x="644" y="67">capturetest · filtertest …</text>
+      </g></a>
+
+      <!-- 第 2 层：API -->
+      <a href="flow.html"><g class="svg-node api" tabindex="0">
+        <rect x="34" y="120" width="140" height="60" rx="7"/>
+        <text class="t" x="46" y="142">创建与激活</text><text class="s" x="46" y="158">pcap_create</text><text class="s" x="46" y="171">pcap_activate</text>
+      </g></a>
+      <a href="flow.html"><g class="svg-node api" tabindex="0">
+        <rect x="186" y="120" width="140" height="60" rx="7"/>
+        <text class="t" x="198" y="142">读取循环</text><text class="s" x="198" y="158">pcap_loop</text><text class="s" x="198" y="171">pcap_next_ex</text>
+      </g></a>
+      <a href="engine.html"><g class="svg-node api" tabindex="0">
+        <rect x="338" y="120" width="152" height="60" rx="7"/>
+        <text class="t" x="350" y="142">过滤编译</text><text class="s" x="350" y="158">pcap_compile</text><text class="s" x="350" y="171">pcap_setfilter</text>
+      </g></a>
+      <a href="format.html"><g class="svg-node file" tabindex="0">
+        <rect x="502" y="120" width="164" height="60" rx="7"/>
+        <text class="t" x="514" y="142">离线读写</text><text class="s" x="514" y="158">pcap_open_offline</text><text class="s" x="514" y="171">pcap_dump</text>
+      </g></a>
+      <a href="resource.html"><g class="svg-node api" tabindex="0">
+        <rect x="678" y="120" width="188" height="60" rx="7"/>
+        <text class="t" x="690" y="142">状态与统计</text><text class="s" x="690" y="158">pcap_stats / breakloop</text><text class="s" x="690" y="171">setnonblock / setdirection</text>
+      </g></a>
+
+      <!-- 第 3 层：ops -->
+      <a href="arch.html"><g class="svg-node api" tabindex="0">
+        <rect x="34" y="234" width="832" height="46" rx="7"/>
+        <text class="t" x="48" y="253">struct pcap（pcap_t）· 65 个字段 + 27 个函数指针</text>
+        <text class="s" x="48" y="270">read_op · setfilter_op · stats_op · cleanup_op · breakloop_op · oneshot_callback …</text>
+      </g></a>
+
+      <!-- 第 4 层：后端 -->
+      <a href="fastpath.html"><g class="svg-node kern" tabindex="0">
+        <rect x="34" y="330" width="176" height="60" rx="7"/>
+        <text class="t" x="46" y="352">pcap-linux.c</text><text class="s" x="46" y="368">AF_PACKET + mmap</text><text class="s" x="46" y="381">5,898 行</text>
+      </g></a>
+      <a href="arch.html"><g class="svg-node aux" tabindex="0">
+        <rect x="222" y="330" width="150" height="60" rx="7"/>
+        <text class="t" x="234" y="352">pcap-bpf.c</text><text class="s" x="234" y="368">*BSD / macOS</text><text class="s" x="234" y="381">3,683 行</text>
+      </g></a>
+      <a href="arch.html"><g class="svg-node aux" tabindex="0">
+        <rect x="384" y="330" width="150" height="60" rx="7"/>
+        <text class="t" x="396" y="352">pcap-npf.c</text><text class="s" x="396" y="368">Windows / Npcap</text><text class="s" x="396" y="381">2,528 行</text>
+      </g></a>
+      <a href="proto.html"><g class="svg-node aux" tabindex="0">
+        <rect x="546" y="330" width="150" height="60" rx="7"/>
+        <text class="t" x="558" y="352">pcap-rpcap.c</text><text class="s" x="558" y="368">远程抓包客户端</text><text class="s" x="558" y="381">3,720 行</text>
+      </g></a>
+      <a href="fastpath.html"><g class="svg-node kern" tabindex="0">
+        <rect x="708" y="330" width="158" height="60" rx="7"/>
+        <text class="t" x="720" y="352">netmap / DPDK</text><text class="s" x="720" y="368">旁路高速后端</text><text class="s" x="720" y="381">1,084 + 615 行</text>
+      </g></a>
+
+      <!-- 第 5 层：内核 -->
+      <a href="fastpath.html"><g class="svg-node kern" tabindex="0">
+        <rect x="34" y="444" width="248" height="54" rx="7"/>
+        <text class="t" x="46" y="466">TPACKET_V3 环形缓冲</text><text class="s" x="46" y="482">PACKET_RX_RING + mmap</text>
+      </g></a>
+      <a href="engine.html"><g class="svg-node kern" tabindex="0">
+        <rect x="294" y="444" width="216" height="54" rx="7"/>
+        <text class="t" x="306" y="466">内核 BPF 过滤器</text><text class="s" x="306" y="482">SO_ATTACH_FILTER</text>
+      </g></a>
+      <a href="fastpath.html"><g class="svg-node kern" tabindex="0">
+        <rect x="522" y="444" width="176" height="54" rx="7"/>
+        <text class="t" x="534" y="466">网卡驱动 / NIC</text><text class="s" x="534" y="482">DMA → 内核 skb</text>
+      </g></a>
+      <a href="format.html"><g class="svg-node file" tabindex="0">
+        <rect x="710" y="444" width="156" height="54" rx="7"/>
+        <text class="t" x="722" y="466">磁盘：pcap / pcapng</text><text class="s" x="722" y="482">savefile 格式</text>
+      </g></a>
+
+      <!-- 箭头 -->
+      <path class="svg-arrow hot" d="M 512 74 L 512 118" marker-end="url(#ar)"/>
+      <path class="svg-arrow" d="M 104 180 L 104 232"/>
+      <path class="svg-arrow" d="M 256 180 L 256 232"/>
+      <path class="svg-arrow" d="M 414 180 L 414 232"/>
+      <path class="svg-arrow" d="M 584 180 L 584 232"/>
+      <path class="svg-arrow" d="M 772 180 L 772 232"/>
+      <path class="svg-arrow hot" d="M 450 280 L 450 328"/>
+      <path class="svg-arrow" d="M 122 390 L 122 442" marker-end="url(#ar)"/>
+      <path class="svg-arrow" d="M 402 390 L 402 442" marker-end="url(#ar)"/>
+      <text class="svg-arrow-label" x="466" y="308">read_op 决定走哪条路</text>
+      <text class="svg-arrow-label" x="132" y="420">mmap 零拷贝共享</text>
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" style="color:var(--ink-3)"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--accent-soft);border:1px solid var(--accent)"></i>公共 API / 句柄</span>
+      <span><i style="background:var(--teal-soft);border:1px solid var(--teal)"></i>系统/内核相关</span>
+      <span><i style="background:var(--purple-soft);border:1px solid var(--purple)"></i>其他平台后端</span>
+      <span><i style="background:var(--amber-soft);border:1px solid var(--amber)"></i>文件持久化</span>
+    </div>
+  </div>
+
+  <p>这张图里有三个容易被忽略的事实，后面章节会逐一展开：</p>
+  <ul>
+    <li><b>API 层不知道自己在跟谁说话。</b><code>pcap_create()</code> 先遍历 <code>capture_source_types[]</code> 问每个特殊后端「这名字是你的吗」，都不是才落到本地网卡后端 <span class="cite f">pcap.c:2347-2371</span>。</li>
+    <li><b>同一个 <code>pcap_dispatch()</code> 可能跑在三条完全不同的路径上。</b>实时抓包走 <code>read_op</code>，离线读文件走 <code>next_packet_op</code>，两者由 <code>pcap_loop()</code> 内部用 <code>p-&gt;rfile != NULL</code> 分流 <span class="cite f">pcap.c:2922-2946</span>。</li>
+    <li><b>「零拷贝」只对部分后端成立。</b>Linux mmap 让内核和用户态共享同一块环形缓冲；而 DPDK 后端仍会把 mbuf 链用 <code>rte_memcpy</code> 拼成连续内存 <span class="cite f">pcap-dpdk.c:274-283</span>——这点第 6 章会用源码纠正。</li>
+  </ul>
+
+  <h2>九个模块与阅读顺序</h2>
+  <p class="lead">按你要求的优先级排列。<b>第 1、2 章是地基</b>，第 3–7 章可以按需跳读，第 8、9 章偏运维。</p>
+
+  <div class="mod-list">
+    <a class="mod weight-1" href="arch.html"><span class="no">1</span>
+      <span><span class="t">整体架构与进程/线程模型</span><span class="d">一个 <code>pcap_t</code> 就是一个抓包会话；核心库不含线程，并发靠「每线程一个句柄」</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod weight-1" href="flow.html"><span class="no">2</span>
+      <span><span class="t">主流程：从 create 到回调 <span class="badge">篇幅加倍</span></span><span class="d">创建 → 设参 → 激活 → 读包 → 过滤 → 交付，含快/慢两条路径的分步动画</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="format.html"><span class="no">3</span>
+      <span><span class="t">持久化层：savefile 格式</span><span class="d">libpcap 没有配置文件；它的「存储」就是 pcap/pcapng 两种落盘格式</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="proto.html"><span class="no">4</span>
+      <span><span class="t">对外协议栈</span><span class="d">过滤表达式语言、文件格式、rpcap 远程抓包协议三套「接口约定」</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="engine.html"><span class="no">5</span>
+      <span><span class="t">底层执行引擎：BPF 编译与虚拟机</span><span class="d">10,642 行的 gencode.c 把一行表达式变成内核能跑的字节码</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="fastpath.html"><span class="no">6</span>
+      <span><span class="t">高性能路径</span><span class="d">环形缓冲、批量交付、内核过滤下推，以及哪些后端真零拷贝</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="resource.html"><span class="no">7</span>
+      <span><span class="t">资源控制</span><span class="d">缓冲、快照、超时、丢包统计与 breakloop：谁在限制吞吐</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="cli.html"><span class="no">8</span>
+      <span><span class="t">命令行与运维入口</span><span class="d">testprogs 二十个测试程序怎么用，rpcapd 怎么起</span></span>
+      <span class="go">进入 →</span></a>
+
+    <a class="mod" href="build.html"><span class="no">9</span>
+      <span><span class="t">构建、测试与调试</span><span class="d">21 个 CMake 选项、6 个回归用例、BDEBUG 优化器可视化</span></span>
+      <span class="go">进入 →</span></a>
+  </div>
+
+  <h2>三个数字先记住</h2>
+  <div class="grid c3">
+    <div class="card">
+      <div class="card-h">262144</div>
+      <p>快照长度上限 <code>MAXIMUM_SNAPLEN</code>。<code>snaplen</code> 传 0 或超限时，激活阶段会被夹到这个值 <span class="cite">pcap-int.h:151</span><span class="cite f">pcap-linux.c:1175</span>。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">2 MiB</div>
+      <p>Linux 环形缓冲默认大小。<code>buffer_size</code> 为 0 时在 <code>setup_mmapped()</code> 里被替换成 <code>2*1024*1024</code> <span class="cite">pcap-linux.c:2850-2851</span>。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">65</div>
+      <p><code>struct pcap</code> 的字段数（脚本解析）。前 8 个是读包热路径用的函数指针，注释里写明是为了放进同一条 cache line <span class="cite">pcap-int.h:216-218</span>。</p>
+    </div>
+  </div>
+
+  <h2>可信度标注约定</h2>
+  <p>全文每条结论后面都有来源。四种标签含义固定：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:110px">标签</th><th style="width:170px">含义</th><th>判定标准</th></tr></thead>
+      <tbody>
+        <tr><td><span class="conf src">源码明确</span></td><td>代码直接这么写</td><td>能在给出行号处看到对应语句；行号由脚本解析生成</td></tr>
+        <tr><td><span class="conf note">注释说明</span></td><td>代码没写死，但作者注释解释了意图</td><td>引用英文原文，注明行号</td></tr>
+        <tr><td><span class="conf inf">推断</span></td><td>源码没有一句直说</td><td>基于调用顺序、结构体初始化方式等间接证据，并写出依据</td></tr>
+        <tr><td><span class="conf unk">未确认</span></td><td>查不到</td><td>明确写「未在源码中确认」，不编造函数名或默认值</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <div>仓库：<code>/Users/cooldercoolder/git/libpcap</code> · 版本 <code>1.11.0-PRE-GIT</code> · commit <code>15021c44</code></div>
+    <div class="gen">结构体字段表 / 默认值 / 行号映射由脚本 <code>tools/extract_facts.py</code> 解析源码生成；<span id="genTime">页面静态生成</span></div>
+    <div>上一站：<a href="../ovs/index.html">Open vSwitch 源码学习报告</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

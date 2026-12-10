@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 03 无锁 ring</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .ring-viz { background: var(--surface); border-top: 1px solid var(--line); padding: 8px 6px 4px; }
+  .ring-viz svg { display: block; width: 100%; height: auto; }
+  .rc { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; transition: all .3s; }
+  .rc.full { fill: var(--teal-soft); stroke: var(--teal); }
+  .rc.resv { fill: var(--amber-soft); stroke: var(--amber); }
+  .rc.new { fill: var(--coral-soft); stroke: var(--coral); }
+  .rt { fill: var(--ink); font-family: var(--mono); font-size: 11px; }
+  .ptr { font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / ring</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>03 · rte_ring：四个指针玩转无锁队列</h1>
+  <p class="lead">生活化类比：环形传送带上有<b>两个登记员</b>（生产者/消费者），各自有两支笔：<b>head 记"我预约到哪了"，tail 记"实际完成到哪了"</b>。预约（CAS 抢位置）可以并发抢，但宣布完成（推 tail）必须按预约顺序来——你预约了 3 号位，就得等 2 号位的人干完才能宣布。技术定义：定长、无锁（lock-free）、支持多生产者多消费者（MPMC）的 FIFO 指针队列，是 mempool 底座和核间通信的核心构件。</p>
+
+  <h2>作用与关键结构</h2>
+  <p>定义 <code>lib/ring/rte_ring_core.h:120</code> <span class="badge src">源码实现</span>。字段表（脚本生成）见<a href="structs.html">结构体浏览器</a>，关键四项：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>字段</th><th>行号</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">size / mask / capacity</td><td class="mono">:126-128</td><td>槽数（2 的幂）/ size-1（取模用位与）/ 可用容量。默认 capacity = size-1，留一格区分满/空；<code>RING_F_EXACT_SZ</code>（:161）可让 capacity=size，代价是内部向上取 2 的幂</td></tr>
+      <tr><td class="mono">prod（head+tail）</td><td class="mono">:133-137</td><td>生产者预约位/完成位，联合体里还有 RTS/HTS 变体布局</td></tr>
+      <tr><td class="mono">cons（head+tail）</td><td class="mono">:142-146</td><td>消费者预约位/完成位</td></tr>
+      <tr><td class="mono">RTE_CACHE_GUARD</td><td class="mono">:130/139/148</td><td>prod 与 cons 之间塞空 cacheline，注释原话（rte_common.h:562-566）："Empty cache lines, to guard against false sharing-like effects on systems with a next-N-lines hardware prefetcher"——防硬件相邻行预取导致的伪共享</td></tr>
+    </tbody>
+  </table></div>
+  <p>四个指针都是 <code>uint32_t</code> 且<b>永远递增不回绕</b>（自然溢出回模 2³²），访问槽位时才 <code>head & mask</code>。源码注释解释了为什么无符号减法永远正确（rte_ring_c11_pvt.h:78-83）："The subtraction is done between two unsigned 32bits value (the result is always modulo 32 bits even if we have *old_head > cons_tail)"。<span class="badge">注释说明</span> 这是比"取模回绕"更优雅的经典技巧。</p>
+
+  <h2>入队算法分步动画（MP 模式）</h2>
+  <p>实现：<code>__rte_ring_do_enqueue_elem</code>（rte_ring_elem_pvt.h:321）= ① <code>__rte_ring_move_prod_head</code> CAS 预约（rte_ring_c11_pvt.h:55）→ ② <code>__rte_ring_enqueue_elems</code> 拷贝指针 → ③ <code>__rte_ring_update_tail</code> 按序推 tail（:15）。</p>
+
+  <div class="player">
+    <div class="player-head">
+      <span class="count">场景：ring 已有 2 个对象，生产者 A 想入队 2 个，B 同时想入队 1 个</span>
+    </div>
+    <div class="ring-viz">
+      <svg viewBox="0 0 940 210" xmlns="http://www.w3.org/2000/svg" aria-label="ring 入队分步动画">
+        <g id="ringCells"></g>
+        <text class="ptr" id="lblPH" x="0" y="0" fill="var(--coral)">prod.head</text>
+        <text class="ptr" id="lblPT" x="0" y="0" fill="var(--amber)">prod.tail</text>
+        <text class="ptr" id="lblCH" x="0" y="0" fill="var(--accent)">cons.head</text>
+        <text class="ptr" id="lblCT" x="0" y="0" fill="var(--teal)">cons.tail</text>
+        <text class="rt" x="20" y="196" id="ringState"></text>
+      </svg>
+    </div>
+    <div class="player-body">
+      <div class="stages" id="rStages"></div>
+      <div class="detail" id="rDetail"></div>
+    </div>
+    <div class="player-foot">
+      <button class="btn" id="rPrev">← 上一步</button>
+      <button class="btn primary" id="rPlay">▶ 自动播放</button>
+      <button class="btn" id="rNext">下一步 →</button>
+      <div class="progress"><i id="rProg"></i></div>
+      <span class="count" id="rCount"></span>
+    </div>
+  </div>
+
+  <h2>三段式源码对照</h2>
+  <div class="src"><div class="src-h"><span class="path">lib/ring/rte_ring_c11_pvt.h:55 __rte_ring_move_prod_head（节选）</span></div><pre>*old_head = load_relaxed(&amp;r-&gt;prod.head);
+<span class="kw">do</span> {
+    n = max;
+    rte_atomic_thread_fence(acquire);          <span class="cm">/* head 先于 tail 读 */</span>
+    cons_tail = load_acquire(&amp;r-&gt;cons.tail);
+    *free_entries = (capacity + cons_tail - *old_head);  <span class="cm">/* 模 2^32 减法 */</span>
+    <span class="kw">if</span> (n &gt; *free_entries)
+        n = (behavior == FIXED) ? 0 : *free_entries;
+    <span class="kw">if</span> (n == 0) <span class="kw">return</span> 0;
+    *new_head = *old_head + n;
+    <span class="kw">if</span> (is_sp) { r-&gt;prod.head = *new_head; success = 1; }  <span class="cm">/* SP: 普通写! */</span>
+    <span class="kw">else</span> success = CAS(&amp;r-&gt;prod.head, old_head, *new_head); <span class="cm">/* MP: CAS 抢 */</span>
+} <span class="kw">while</span> (unlikely(success == 0));                <span class="cm">/* 失败重读重试 */</span></pre></div>
+  <div class="src"><div class="src-h"><span class="path">lib/ring/rte_ring_c11_pvt.h:15 __rte_ring_update_tail</span></div><pre><span class="kw">if</span> (!single)
+    rte_wait_until_equal_32(&amp;ht-&gt;tail, old_val, relaxed); <span class="cm">/* 等前序完成 */</span>
+rte_atomic_store_explicit(&amp;ht-&gt;tail, new_val, release);   <span class="cm">/* 发布 */</span></pre></div>
+  <p><span class="badge src">源码实现</span> 两个精妙点：</p>
+  <ul>
+    <li><b>CAS 只保护"预约"，不保护"搬运"。</b>抢到区间后各线程并行 memcpy 自己的槽位，互不干扰——临界区被压缩到一条 CAS 指令。这是它比自旋锁队列快的根本原因。<span class="badge inf">推断</span>（机制是源码事实，性能归因为推断）</li>
+    <li><b>tail 必须按序推进。</b>注释原话（:20-23）："If there are other enqueues/dequeues in progress that preceded us, we need to wait for them to complete"。消费者以 <code>prod.tail</code> 为准判断可读数量，若允许乱序推 tail，消费者会读到还没搬完的槽位。代价：一个被抢占的生产者会卡住后面所有人的 tail（lock-free 但非 wait-free）。</li>
+  </ul>
+
+  <h2>四种同步模式</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>模式</th><th>枚举</th><th>适用</th><th>机制差异</th></tr></thead>
+    <tbody>
+      <tr><td>MT（默认）</td><td class="mono">RTE_RING_SYNC_MT :58</td><td>多产多消</td><td>CAS 预约 + 按序等 tail，如上文</td></tr>
+      <tr><td>ST</td><td class="mono">RTE_RING_SYNC_ST :59</td><td>单产或单消</td><td>head 普通写、tail 直接 store，<b>无 CAS 无等待</b>（c11_pvt.h:95-97 is_sp 分支）。创建时给 <code>RING_F_SP_ENQ/RING_F_SC_DEQ</code>（:151-152）</td></tr>
+      <tr><td>RTS</td><td class="mono">RTE_RING_SYNC_MT_RTS :60</td><td>多核高竞争</td><td>relaxed tail sync：tail 带引用计数，允许受控乱序，减少等待（rte_ring_rts_elem_pvt.h）</td></tr>
+      <tr><td>HTS</td><td class="mono">RTE_RING_SYNC_MT_HTS :61</td><td>多核串行化</td><td>head/tail sync：整个入队事务串行化，适合 peek 类 API（rte_ring_hts_elem_pvt.h）</td></tr>
+    </tbody>
+  </table></div>
+  <p>枚举定义 <code>lib/ring/rte_ring_core.h:57-62</code> <span class="badge src">源码实现</span>。RTS/HTS 细节本页不展开（超出 l2fwd 主线），标注：<span class="badge unk">未在本报告逐行核验</span>。</p>
+
+  <h2>关键参数</h2>
+  <div class="kv">
+    <dt>创建入口</dt><dd><code>rte_ring_create(name, count, socket_id, flags)</code>，lib/ring/rte_ring.c:316；count 必须是 2 的幂（除非 EXACT_SZ）</dd>
+    <dt>容量陷阱</dt><dd>默认 usable = count-1；请求 1024 实际只能放 1023 个。要精确容量用 <code>RING_F_EXACT_SZ</code>（内部会扩到 2048 槽）</dd>
+    <dt>bulk vs burst</dt><dd>FIXED：要么全 n 个要么 0 个；VARIABLE：能放多少放多少（behavior 参数，c11_pvt.h:87-89）</dd>
+    <dt>与 mempool 关系</dt><dd>默认 mempool ops "ring_mp_mc" 内部就是一对 SP/SC 可配的 ring（drivers/mempool/ring/rte_mempool_ring.c:146）</dd>
+  </div>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>"无锁 = 无等待"。</b>lock-free 只保证系统整体有进展，个体仍可能在 <code>rte_wait_until_equal_32</code> 里自旋等前序线程。把 lcore 绑到会被内核调度抢占的核上，ring 延迟会出现毛刺。</div>
+  <div class="note danger"><b>"SP/SC 标志只是优化，随便设"。</b>设了 SP 却有两个线程入队 = 数据竞争直接损坏 ring（普通写覆盖彼此 head）。这是<b>正确性</b>约束不是性能选项。（is_sp 分支普通写，c11_pvt.h:95-97 <span class="badge src">源码实现</span>）</div>
+  <div class="note danger"><b>"ring 里存的是对象"。</b>默认存<b>指针</b>（8 字节）；elem API 才支持任意定长元素（esize 参数，rte_ring_elem_pvt.h:322）。mempool 传的是 mbuf 指针，不是 mbuf 本身。</div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · 下一篇 <a href="pmd.html">04 ethdev 与 PMD →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  'use strict';
+  var N = 8;
+  // 每步: cells 状态(0空/1有对象/2预约/3新写入), 指针位置 {ph,pt,ch,ct}
+  var STEPS = [
+    { t: '初始状态', s: '2 个对象在队', cells: [1,1,0,0,0,0,0,0], ph:2, pt:2, ch:0, ct:0,
+      h: '初始：槽 0、1 有对象', p: 'prod.head = prod.tail = 2（生产到 2 号位），cons.head = cons.tail = 0。已入队数量 = prod.tail - cons.head = 2。四个指针都是永不回绕的 uint32_t，槽位 = 指针 & mask（mask=7）。', where: 'rte_ring_core.h:69-74 rte_ring_headtail' },
+    { t: 'A 读指针算空间', s: 'c11_pvt.h:66-84', cells: [1,1,0,0,0,0,0,0], ph:2, pt:2, ch:0, ct:0,
+      h: '生产者 A：读 head/tail，算 free_entries', p: 'A 想入队 2 个。relaxed 读 prod.head=2，acquire fence 后读 cons.tail=0。free_entries = capacity + cons_tail - old_head = 7 + 0 - 2 = 5 ≥ 2，够放。new_head = 2 + 2 = 4。', where: 'lib/ring/rte_ring_c11_pvt.h:66-94' },
+    { t: 'A CAS 预约成功', s: 'c11_pvt.h:100', cells: [1,1,2,2,0,0,0,0], ph:4, pt:2, ch:0, ct:0,
+      h: 'A 的 CAS 成功：head 2→4，槽 2、3 归 A', p: 'CAS(&prod.head, 期望 2, 新值 4) 成功。此刻 prod.head=4 但 prod.tail 仍=2——<b>预约与完成分离</b>。槽 2、3 已被 A 独占，其他生产者不可能再碰。', where: 'lib/ring/rte_ring_c11_pvt.h:100-103' },
+    { t: 'B CAS 失败重试', s: 'do-while 循环', cells: [1,1,2,2,0,0,0,0], ph:4, pt:2, ch:0, ct:0,
+      h: '生产者 B：CAS 失败（head 已被 A 改）', p: 'B 想入队 1 个，但它读到的 old_head=2 已过期，CAS(&prod.head, 2, 3) 失败并把 old_head 更新为 4。do-while 重来：重算 free=7+0-4=3，new_head=5，第二次 CAS(4→5) 成功。<b>这就是无锁竞争的全部代价：失败者重读重试，没有睡眠没有锁。</b>', where: 'lib/ring/rte_ring_c11_pvt.h:66-104' },
+    { t: 'B 预约+双方搬运', s: 'elem_pvt.h:334', cells: [1,1,2,2,2,0,0,0], ph:5, pt:2, ch:0, ct:0,
+      h: 'B 抢到槽 4；A、B 并行 memcpy', p: 'prod.head=5。A 往槽 2、3 拷指针，B 往槽 4 拷——<b>各写各的区间，无需任何同步</b>（__rte_ring_enqueue_elems，rte_ring_elem_pvt.h:334）。假设 B 手快先拷完。', where: 'lib/ring/rte_ring_elem_pvt.h:321-341' },
+    { t: 'B 等 A（关键!）', s: 'c11_pvt.h:24-26', cells: [1,1,2,2,3,0,0,0], ph:5, pt:2, ch:0, ct:0,
+      h: 'B 拷完了，但 tail 不能越位', p: 'B 调 __rte_ring_update_tail(old=4, new=5)：发现 prod.tail=2 ≠ 4，进入 rte_wait_until_equal_32 自旋——<b>必须等 A 先把 tail 推到 4</b>。否则消费者会以为槽 4 可读，而槽 2、3 还没搬完，顺序就乱了。', where: 'lib/ring/rte_ring_c11_pvt.h:15-29' },
+    { t: 'A 推 tail 2→4', s: 'release store', cells: [1,1,3,3,3,0,0,0], ph:5, pt:4, ch:0, ct:0,
+      h: 'A 完成：release 写 prod.tail=4', p: 'A 的 update_tail(old=2)：tail 当前就是 2，无需等待，直接 release store tail=4。release 语义保证槽 2、3 的数据写入对随后 acquire 读 tail 的消费者可见。', where: 'lib/ring/rte_ring_c11_pvt.h:28' },
+    { t: 'B 推 tail 4→5', s: '全部完成', cells: [1,1,3,3,3,0,0,0], ph:5, pt:5, ch:0, ct:0,
+      h: 'B 解除等待，tail=5，入队全部完成', p: 'B 的自旋条件满足（tail==4），store tail=5。现在消费者可见 5 个对象。整个过程中<b>唯一的原子竞争点是 head 的 CAS</b>；数据搬运完全并行；tail 用"等前序"保证发布顺序。出队是完全对称的镜像操作（cons.head CAS + cons.tail 按序，c11_pvt.h:132-186）。', where: 'lib/ring/rte_ring_elem_pvt.h:368-390' }
+  ];
+  var idx = 0, timer = null;
+  var svgCells = document.getElementById('ringCells');
+  var CW = 100, X0 = 60, Y0 = 60;
+  function cellX(i) { return X0 + i * CW; }
+  function buildCells() {
+    var html = '';
+    for (var i = 0; i < N; i++) {
+      html += '<rect class="rc" id="rc' + i + '" x="' + cellX(i) + '" y="' + Y0 + '" width="' + (CW - 8) + '" height="52" rx="8"/>';
+      html += '<text class="rt" x="' + (cellX(i) + 38) + '" y="' + (Y0 + 32) + '" id="rct' + i + '">slot ' + i + '</text>';
+    }
+    svgCells.innerHTML = html;
+  }
+  function ptrLabel(id, pos, row) {
+    var el = document.getElementById(id);
+    el.setAttribute('x', cellX(pos % N) + 4);
+    el.setAttribute('y', row);
+    el.textContent = el.textContent.split('=')[0] + '=' + pos;
+  }
+  function render() {
+    var s = STEPS[idx];
+    for (var i = 0; i < N; i++) {
+      var c = document.getElementById('rc' + i);
+      c.setAttribute('class', 'rc' + (s.cells[i] === 1 ? ' full' : s.cells[i] === 2 ? ' resv' : s.cells[i] === 3 ? ' new' : ''));
+      document.getElementById('rct' + i).textContent = s.cells[i] === 1 ? 'obj' : s.cells[i] === 2 ? 'A/B 预约' : s.cells[i] === 3 ? '已写入' : 'slot ' + i;
+    }
+    ptrLabel('lblPH', s.ph, 40); ptrLabel('lblPT', s.pt, 52);
+    ptrLabel('lblCH', s.ch, 140); ptrLabel('lblCT', s.ct, 152);
+    document.getElementById('ringState').textContent = '已发布对象数 = prod.tail - cons.tail = ' + (s.pt - s.ct) + '（capacity=7, mask=7）';
+    var list = document.getElementById('rStages');
+    list.innerHTML = '';
+    STEPS.forEach(function (st, i) {
+      var d = document.createElement('div');
+      d.className = 'stage' + (i === idx ? ' on' : i < idx ? ' done' : '');
+      d.innerHTML = '<span class="stage-no">' + (i + 1) + '</span><div><div class="stage-t">' + st.t + '</div><div class="stage-s">' + st.s + '</div></div>';
+      d.onclick = function () { stop(); idx = i; render(); };
+      list.appendChild(d);
+    });
+    document.getElementById('rDetail').innerHTML = '<div class="where">' + s.where + '</div><h4>' + s.h + '</h4><p>' + s.p + '</p>';
+    document.getElementById('rCount').textContent = (idx + 1) + ' / ' + STEPS.length;
+    document.getElementById('rProg').style.width = ((idx + 1) / STEPS.length * 100) + '%';
+    document.getElementById('rPrev').disabled = idx === 0;
+    document.getElementById('rNext').disabled = idx === STEPS.length - 1;
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } document.getElementById('rPlay').textContent = '▶ 自动播放'; }
+  document.getElementById('rPrev').onclick = function () { stop(); if (idx > 0) { idx--; render(); } };
+  document.getElementById('rNext').onclick = function () { stop(); if (idx < STEPS.length - 1) { idx++; render(); } };
+  document.getElementById('rPlay').onclick = function () {
+    if (timer) { stop(); return; }
+    document.getElementById('rPlay').textContent = '⏸ 暂停';
+    timer = setInterval(function () { if (idx < STEPS.length - 1) { idx++; render(); } else stop(); }, 3400);
+  };
+  buildCells();
+  ['lblPH','lblPT','lblCH','lblCT'].forEach(function(id){ document.getElementById(id).textContent = id==='lblPH'?'prod.head':id==='lblPT'?'prod.tail':id==='lblCH'?'cons.head':'cons.tail'; });
+  render();
+})();
+</script>
+</body>
+</html>

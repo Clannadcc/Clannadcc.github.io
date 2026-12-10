@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 参数手册</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .tag-hi { color: var(--coral); border-color: var(--coral); }
+  .tag-freq { color: var(--accent); border-color: var(--accent); }
+  .tag-trap { color: var(--amber); border-color: var(--amber); }
+  .badge.tag-hi, .badge.tag-freq, .badge.tag-trap { background: transparent; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / params</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>参数手册</h1>
+  <p class="lead">三个数据源，全部脚本解析（<a href="assets/gen_facts.py">gen_facts.py</a> → assets/data.js）：① EAL 长选项表（eal_common_options.c:70-107 + eal_options.h）；② 宏默认值（各头文件 #define）；③ meson 构建选项（meson_options.txt）。<b>筛选标准</b>（三条，满足其一即入"精选手册"）：<span class="badge tag-hi">影响大</span> 改变性能量级或正确性；<span class="badge tag-freq">常调</span> 部署时几乎必改；<span class="badge tag-trap">易误解</span> 名字/默认值与直觉不符。其余选项列入全量表备查。讲解文字为讲师补充 <span class="badge inf">推断/讲解</span>，行号与默认值为 <span class="badge src">源码实现</span>。</p>
+
+  <h2>精选手册（按三标准筛出）</h2>
+  <div class="toolbar">
+    <input type="search" id="pq" placeholder="搜索参数 / 说明…">
+    <select id="pfilter">
+      <option value="">全部标签</option>
+      <option value="hi">影响大</option>
+      <option value="freq">常调</option>
+      <option value="trap">易误解</option>
+    </select>
+    <span class="count" id="pcount"></span>
+  </div>
+  <div class="table-wrap"><table id="ptable" data-sortable>
+    <thead><tr><th class="sortable">参数</th><th>默认值</th><th class="sortable">分类</th><th>标签</th><th>说明与源码位置（点击行展开）</th></tr></thead>
+    <tbody id="pbody"></tbody>
+  </table></div>
+
+  <h2>EAL 长选项全量表（37 项，脚本解析）</h2>
+  <p>来源：<code>eal_long_options[]</code>（lib/eal/common/eal_common_options.c:70）与字符串宏（lib/eal/common/eal_options.h）。"需参数"列来自 getopt 表的 has_arg 字段（1=必须带值，2=可选，0=开关）。<span class="badge src">源码实现</span></p>
+  <div class="toolbar">
+    <input type="search" id="eq" placeholder="搜索 EAL 选项…">
+    <span class="count" id="ecount"></span>
+  </div>
+  <div class="table-wrap"><table id="etable" data-sortable>
+    <thead><tr><th class="sortable">选项</th><th>需参数</th><th class="sortable">枚举名</th><th>表行号</th><th>宏行号</th></tr></thead>
+    <tbody id="ebody"></tbody>
+  </table></div>
+
+  <h2>宏与构建默认值全量表（脚本解析）</h2>
+  <div class="table-wrap"><table id="mtable" data-sortable>
+    <thead><tr><th class="sortable">宏 / 选项</th><th>值（源码原文）</th><th>文件:行号</th></tr></thead>
+    <tbody id="mbody"></tbody>
+  </table></div>
+
+  <div class="footer">数据源：assets/data.js · 基线 commit 80ecef6d1f71 · <a href="glossary.html">术语表 →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.DPDK_DATA;
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function findMacro(name) {
+    for (var i = 0; i < D.macros.length; i++) if (D.macros[i].name === name) return D.macros[i];
+    return null;
+  }
+  function findMeson(name) {
+    for (var i = 0; i < D.meson_options.length; i++) if (D.meson_options[i].name === name) return D.meson_options[i];
+    return null;
+  }
+  function mac(name) { var m = findMacro(name); return m ? m.value : '?'; }
+  function loc(m) { return m ? m.path + ':' + m.line : '未确认'; }
+
+  // 精选手册：讲师筛选 + 讲解；默认值一律引用脚本数据
+  var CURATED = [
+    { p: '-l / --lcores', def: '自动探测', cat: 'EAL', tags: ['hi','freq'],
+      d: '数据面用哪些核。--lcores 支持 (lcore集)@(cpu集) 映射。绑错核（跨 NUMA/超线程兄弟）直接掉性能。解析：eal_common_options.c:1667(-c)/1699(-l)。' },
+    { p: '--socket-mem', def: '0（动态按需）', cat: 'EAL', tags: ['hi','freq'],
+      d: '按 NUMA 节点预留大页 MB，如 --socket-mem 1024,1024。不指定则运行时动态增长。解析 lib/eal/linux/eal.c:697；与 --no-huge 互斥（eal_common_options.c:2090）。' },
+    { p: '--no-huge', def: 'off；开启后仅 ' + mac('MEMSIZE_IF_NO_HUGE_PAGE') + ' 内存', cat: 'EAL', tags: ['trap'],
+      d: '名字像"只是不用大页"，实际连内存都缩到 64MB 且物理地址不稳定，物理网卡 DMA 不可用。eal.c:58 + 1133-1136。' },
+    { p: '--file-prefix', def: 'rte', cat: 'EAL', tags: ['freq','trap'],
+      d: '运行时文件前缀。同机跑第二个 DPDK 应用不改它 → 撞共享配置直接起不来。eal_options.h:28。' },
+    { p: '-a / -b（allow/block）', def: '全部允许', cat: 'EAL', tags: ['freq'],
+      d: 'PCI 白/黑名单，生产用 BDF 钉设备防 port_id 漂移。eal_common_options.c:1651-1665。' },
+    { p: '--proc-type', def: 'auto 探测', cat: 'EAL', tags: ['trap'],
+      d: 'primary 建共享内存，secondary attach。auto 按运行时目录判断——目录残留时会误判。eal_common_options.c:2028-2029。' },
+    { p: '--iova-mode', def: '自动（VFIO 优先 VA）', cat: 'EAL', tags: ['hi','trap'],
+      d: 'pa=设备用物理地址（需 UIO 或 VFIO+物理地址可读）；va=设备用虚拟地址（必须 IOMMU）。与 mbuf 是否含 buf_iova 字段联动（RTE_IOVA_IN_MBUF）。eal.c:1106-1112。' },
+    { p: '--main-lcore', def: '核列表第一个', cat: 'EAL', tags: ['trap'],
+      d: '主核跑控制/统计。注释原话 "default main lcore is the first one"（eal_common_options.c:2032-2037）。' },
+    { p: '--force-max-simd-bitwidth', def: '硬件最大', cat: 'EAL', tags: ['hi'],
+      d: '限制向量宽度（64/128/256/512）。设 64 可强制驱动回退标量收包——对比测试利器。eal_options.h（OPT_FORCE_MAX_SIMD_BITWIDTH）。' },
+    { p: '--vdev', def: '无', cat: 'EAL', tags: ['freq'],
+      d: '创建虚拟设备：net_null/net_pcap/net_ring 等，无网卡跑通全流程。eal_options.h:68。' },
+    { p: 'l2fwd -p PORTMASK', def: '0（必须指定）', cat: 'l2fwd', tags: ['freq','trap'],
+      d: '十六进制位图！-p 3 = 端口 0+1，不是"3 个端口"。奇数个端口时最后一个自转发（main.c:730-733）。' },
+    { p: 'l2fwd -q NQ', def: '1', cat: 'l2fwd', tags: ['freq'],
+      d: '每 lcore 负责的端口队列数（main.c:81 l2fwd_rx_queue_per_lcore=1）。端口多核少时加大。' },
+    { p: 'l2fwd -T PERIOD', def: '10 秒', cat: 'l2fwd', tags: ['trap'],
+      d: '统计刷新周期，0 关闭，上限 86400（main.c:111-113）。内部乘 rte_get_timer_hz() 转 TSC 周期（main.c:682）——传的是秒不是周期数。' },
+    { p: 'l2fwd --no-mac-updating', def: 'MAC 更新开启', cat: 'l2fwd', tags: ['trap'],
+      d: '默认改 MAC（main.c:44 mac_updating=1）：目的 MAC 被写成 02:00:00:00:00:口号。抓包看到"怪 MAC"不是 bug。' },
+    { p: 'MAX_PKT_BURST', def: mac('MAX_PKT_BURST'), cat: '宏', tags: ['hi'],
+      d: '一次 rx_burst/tx_buffer 的批大小（' + loc(findMacro('MAX_PKT_BURST')) + '）。加大摊薄开销但增延迟与栈占用。' },
+    { p: 'BURST_TX_DRAIN_US', def: mac('BURST_TX_DRAIN_US') + ' µs', cat: '宏', tags: ['hi','trap'],
+      d: 'TX 缓冲强制 flush 周期（' + loc(findMacro('BURST_TX_DRAIN_US')) + '）——小包延迟上界的来源。调小延迟低但 MMIO 变多。' },
+    { p: 'MEMPOOL_CACHE_SIZE', def: mac('MEMPOOL_CACHE_SIZE'), cat: '宏', tags: ['hi','trap'],
+      d: 'l2fwd 每核缓存（' + loc(findMacro('MEMPOOL_CACHE_SIZE')) + '）。上限 RTE_MEMPOOL_CACHE_MAX_SIZE=' + mac('RTE_MEMPOOL_CACHE_MAX_SIZE') + '；建议 ≤ 池大小/1.5（rte_mempool.h:1033 注释）。' },
+    { p: 'RX_DESC_DEFAULT / TX_DESC_DEFAULT', def: mac('RX_DESC_DEFAULT') + ' / ' + mac('TX_DESC_DEFAULT'), cat: '宏', tags: ['hi','freq'],
+      d: '网卡环深度（' + loc(findMacro('RX_DESC_DEFAULT')) + '）。深环抗突发但占 mbuf 且增 cache 压力；受驱动 32~4096 限制（ixgbe_rxtx.h:27-28）。' },
+    { p: 'RTE_PKTMBUF_HEADROOM', def: (findMeson('pkt_mbuf_headroom') || {}).value, cat: '构建', tags: ['hi','trap'],
+      d: '数据前预留字节（meson_options.txt:' + (findMeson('pkt_mbuf_headroom') || {}).line + '）。封装隧道加外层头全靠它，不够就得挪数据（慢路径）。' },
+    { p: 'RTE_MBUF_DEFAULT_DATAROOM', def: mac('RTE_MBUF_DEFAULT_DATAROOM'), cat: '宏', tags: ['hi'],
+      d: '单 mbuf 数据容量（' + loc(findMacro('RTE_MBUF_DEFAULT_DATAROOM')) + '）。BUF_SIZE=2048+headroom=2176。9K 巨帧要么加大要么 scatter。' },
+    { p: 'enable_iova_as_pa（RTE_IOVA_IN_MBUF）', def: (findMeson('enable_iova_as_pa') || {}).value, cat: '构建', tags: ['hi','trap'],
+      d: '关掉后 mbuf 无 buf_iova 字段（省 8B），但只能 VFIO+IOMMU VA 模式。config/meson.build:371 联动。' },
+    { p: 'max_ethports', def: (findMeson('max_ethports') || {}).value, cat: '构建', tags: ['trap'],
+      d: 'RTE_MAX_ETHPORTS 上限（meson_options.txt:' + (findMeson('max_ethports') || {}).line + '）。端口超 32 需重编译，运行时报错不会提示这个宏。' },
+    { p: 'max_lcores', def: (findMeson('max_lcores') || {}).value + '（按平台）', cat: '构建', tags: ['trap'],
+      d: 'RTE_MAX_LCORE 上限。detect 模式按本机核数（config/meson.build:392-407）。大核数机器用小默认值编译的库会"看不到"多余核。' },
+    { p: 'ixgbe rx_free_thresh', def: mac('IXGBE_DEFAULT_RX_FREE_THRESH'), cat: '驱动', tags: ['hi'],
+      d: '攒多少空描述符才写 RDT（' + loc(findMacro('IXGBE_DEFAULT_RX_FREE_THRESH')) + '）。太大网卡缺空位 imissed 上涨。' },
+    { p: 'ixgbe tx_rs_thresh / tx_free_thresh', def: mac('IXGBE_DEFAULT_TX_RSBIT_THRESH') + ' / ' + mac('IXGBE_DEFAULT_TX_FREE_THRESH'), cat: '驱动', tags: ['hi','trap'],
+      d: 'RS 位插入间隔/TX 回收批量（ixgbe_ethdev.c:86-90）。rs_thresh 必须 ≤ free_thresh 且整除关系有约束（细则未逐行核验）。' },
+    { p: 'RTE_ETH_TX_OFFLOAD_MBUF_FAST_FREE', def: '能力位 ' + mac('RTE_ETH_TX_OFFLOAD_MBUF_FAST_FREE'), cat: 'offload', tags: ['hi','trap'],
+      d: '契约型加速：同队列 mbuf 必须同池且 refcnt=1（rte_ethdev.h:1591-1595 注释）。违约=池污染。l2fwd 自动探测开启（main.c:802-804）。' },
+    { p: 'RING_F_SP_ENQ / SC_DEQ', def: mac('RING_F_SP_ENQ') + ' / ' + mac('RING_F_SC_DEQ'), cat: 'ring', tags: ['hi','trap'],
+      d: '单产/单消模式开关（' + loc(findMacro('RING_F_SP_ENQ')) + '）。是正确性约束不是性能选项：设了 SP 再多线程入队=数据竞争。' },
+    { p: 'RING_F_EXACT_SZ', def: mac('RING_F_EXACT_SZ'), cat: 'ring', tags: ['trap'],
+      d: '默认 capacity=size-1！要精确容量加此标志（内部向上取 2 的幂）。rte_ring_core.h:161。' }
+  ];
+
+  var TAGNAME = { hi: '影响大', freq: '常调', trap: '易误解' };
+  var TAGCLS = { hi: 'tag-hi', freq: 'tag-freq', trap: 'tag-trap' };
+  var pq = '', pf = '';
+
+  function renderCurated() {
+    var body = document.getElementById('pbody');
+    var rows = CURATED.filter(function (r) {
+      if (pf && r.tags.indexOf(pf) < 0) return false;
+      if (pq && (r.p + ' ' + r.d + ' ' + r.cat + ' ' + r.def).toLowerCase().indexOf(pq) < 0) return false;
+      return true;
+    });
+    body.innerHTML = rows.map(function (r, i) {
+      return '<tr class="prow" data-i="' + i + '" style="cursor:pointer">' +
+        '<td class="mono"><b>' + esc(r.p) + '</b></td>' +
+        '<td class="mono" data-sort="' + esc(r.def) + '">' + esc(r.def) + '</td>' +
+        '<td>' + esc(r.cat) + '</td>' +
+        '<td>' + r.tags.map(function (t) { return '<span class="badge ' + TAGCLS[t] + '">' + TAGNAME[t] + '</span>'; }).join(' ') + '</td>' +
+        '<td style="font-size:12.5px;color:var(--ink-3)">点击展开 ▾</td></tr>' +
+        '<tr class="detail-row" id="pd' + i + '" style="display:none"><td colspan="5">' + esc(r.d) + '</td></tr>';
+    }).join('');
+    document.getElementById('pcount').textContent = rows.length + ' / ' + CURATED.length + ' 条';
+    body.querySelectorAll('.prow').forEach(function (tr) {
+      tr.onclick = function () {
+        var d = document.getElementById('pd' + tr.getAttribute('data-i'));
+        d.style.display = d.style.display === 'none' ? '' : 'none';
+      };
+    });
+  }
+
+  function renderEal() {
+    var q = document.getElementById('eq').value.trim().toLowerCase();
+    var rows = D.eal_options.filter(function (o) {
+      return !q || (o.opt + ' ' + o.enum).toLowerCase().indexOf(q) >= 0;
+    });
+    document.getElementById('ebody').innerHTML = rows.map(function (o) {
+      return '<tr><td class="mono"><b>' + esc(o.opt) + '</b></td>' +
+        '<td>' + (o.has_arg === 1 ? '必须' : o.has_arg === 2 ? '可选' : '开关') + '</td>' +
+        '<td class="mono" style="font-size:11.5px">' + esc(o.enum) + '</td>' +
+        '<td class="mono">eal_common_options.c:' + o.table_line + '</td>' +
+        '<td class="mono">eal_options.h:' + o.hdr_line + '</td></tr>';
+    }).join('');
+    document.getElementById('ecount').textContent = rows.length + ' / ' + D.eal_options.length + ' 项';
+  }
+
+  function renderMacros() {
+    var html = D.macros.map(function (m) {
+      return '<tr><td class="mono"><b>' + esc(m.name) + '</b></td><td class="mono">' + esc(m.value) + '</td><td class="mono" style="font-size:11.5px">' + esc(m.path) + ':' + m.line + '</td></tr>';
+    }).join('');
+    html += D.meson_options.map(function (m) {
+      return '<tr><td class="mono"><b>meson: ' + esc(m.name) + '</b></td><td class="mono">' + esc(m.value) + ' (' + esc(m.type) + ')</td><td class="mono" style="font-size:11.5px">' + esc(m.path) + ':' + m.line + '</td></tr>';
+    }).join('');
+    document.getElementById('mbody').innerHTML = html;
+  }
+
+  document.getElementById('pq').addEventListener('input', function (e) { pq = e.target.value.trim().toLowerCase(); renderCurated(); });
+  document.getElementById('pfilter').addEventListener('change', function (e) { pf = e.target.value; renderCurated(); });
+  document.getElementById('eq').addEventListener('input', renderEal);
+  renderCurated(); renderEal(); renderMacros();
+  ['ptable','etable','mtable'].forEach(function (id) { window.makeSortable(document.getElementById(id)); });
+})();
+</script>
+</body>
+</html>

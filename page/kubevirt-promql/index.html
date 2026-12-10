@@ -1,0 +1,308 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>KubeVirt 虚拟机 PromQL 查询手册 | clannadcc's Blog</title><meta name="author" content="clannadcc"><meta name="copyright" content="clannadcc"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="环境：KubeVirt &#x2F; 命名空间 vm-188e1ac &#x2F; 节点 node02用途：查虚拟机 ID、VM↔节点↔Pod 映射，以及配合 10:19 &#x2F; 10:58 &#x2F; 11:12 卡死排查  0. 先确认数据源（很重要，否则下面全是空结果）KubeVirt 指标不是默认就被采集的，取决于有没有对应的 ServiceMonitor。先验一">
+<meta property="og:type" content="website">
+<meta property="og:title" content="KubeVirt 虚拟机 PromQL 查询手册">
+<meta property="og:url" content="https://clannadcc.github.io/page/kubevirt-promql/index.html">
+<meta property="og:site_name" content="clannadcc&#39;s Blog">
+<meta property="og:description" content="环境：KubeVirt &#x2F; 命名空间 vm-188e1ac &#x2F; 节点 node02用途：查虚拟机 ID、VM↔节点↔Pod 映射，以及配合 10:19 &#x2F; 10:58 &#x2F; 11:12 卡死排查  0. 先确认数据源（很重要，否则下面全是空结果）KubeVirt 指标不是默认就被采集的，取决于有没有对应的 ServiceMonitor。先验一">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://clannadcc.github.io/img/cover-3.svg">
+<meta property="article:published_time" content="2026-11-06T09:56:00.000Z">
+<meta property="article:modified_time" content="2026-12-10T06:44:32.440Z">
+<meta property="article:author" content="clannadcc">
+<meta property="article:tag" content="源码分析,Kubernetes,KubeVirt,虚拟化,eBPF,AI 基础设施,故障排查">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://clannadcc.github.io/img/cover-3.svg"><link rel="shortcut icon" href="/favicon.ico"><link rel="canonical" href="https://clannadcc.github.io/page/kubevirt-promql/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=4.13.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.min.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"找不到您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  noticeOutdate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false},
+  copy: {
+    success: '复制成功',
+    error: '复制错误',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'fancybox',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.11.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyload: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'KubeVirt 虚拟机 PromQL 查询手册',
+  isPost: false,
+  isHome: false,
+  isHighlightShrink: false,
+  isToc: false,
+  postUpdate: '2026-12-10 14:44:32'
+}</script><script>(win=>{
+      win.saveToLocal = {
+        set: (key, value, ttl) => {
+          if (ttl === 0) return
+          const now = Date.now()
+          const expiry = now + ttl * 86400000
+          const item = {
+            value,
+            expiry
+          }
+          localStorage.setItem(key, JSON.stringify(item))
+        },
+      
+        get: key => {
+          const itemStr = localStorage.getItem(key)
+      
+          if (!itemStr) {
+            return undefined
+          }
+          const item = JSON.parse(itemStr)
+          const now = Date.now()
+      
+          if (now > item.expiry) {
+            localStorage.removeItem(key)
+            return undefined
+          }
+          return item.value
+        }
+      }
+    
+      win.getScript = (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        script.onerror = reject
+        script.onload = script.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          script.onload = script.onreadystatechange = null
+          resolve()
+        }
+
+        Object.keys(attr).forEach(key => {
+          script.setAttribute(key, attr[key])
+        })
+
+        document.head.appendChild(script)
+      })
+    
+      win.getCSS = (url, id = false) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onerror = reject
+        link.onload = link.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          link.onload = link.onreadystatechange = null
+          resolve()
+        }
+        document.head.appendChild(link)
+      })
+    
+      win.activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      win.activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+      const t = saveToLocal.get('theme')
+    
+          const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+          const isLightMode = window.matchMedia('(prefers-color-scheme: light)').matches
+          const isNotSpecified = window.matchMedia('(prefers-color-scheme: no-preference)').matches
+          const hasNoSupport = !isDarkMode && !isLightMode && !isNotSpecified
+
+          if (t === undefined) {
+            if (isLightMode) activateLightMode()
+            else if (isDarkMode) activateDarkMode()
+            else if (isNotSpecified || hasNoSupport) {
+              const now = new Date()
+              const hour = now.getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            window.matchMedia('(prefers-color-scheme: dark)').addListener(e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else if (t === 'light') activateLightMode()
+          else activateDarkMode()
+        
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        if (asideStatus === 'hide') {
+          document.documentElement.classList.add('hide-aside')
+        } else {
+          document.documentElement.classList.remove('hide-aside')
+        }
+      }
+    
+      const detectApple = () => {
+        if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
+          document.documentElement.classList.add('apple')
+        }
+      }
+      detectApple()
+    })(window)</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img is-center"><img src="/data/avt.jpeg" onerror="onerror=null;src='/img/friend_404.gif'" alt="avatar"/></div><div class="sidebar-site-data site-data is-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">99</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><hr class="custom-hr"/><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/page/wiki/"><i class="fa-fw fas fa-book-open"></i><span> 知识库</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/page/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header" style="background-image: url('/img/banner.svg')"><nav id="nav"><span id="blog-info"><a href="/" title="clannadcc's Blog"><span class="site-name">clannadcc's Blog</span></a></span><div id="menus"><div id="search-button"><a class="site-page social-icon search" href="javascript:void(0);"><i class="fas fa-search fa-fw"></i><span> 搜索</span></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/page/wiki/"><i class="fa-fw fas fa-book-open"></i><span> 知识库</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/page/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><a class="site-page" href="javascript:void(0);"><i class="fas fa-bars fa-fw"></i></a></div></div></nav><div id="page-site-info"><h1 id="site-title">KubeVirt 虚拟机 PromQL 查询手册</h1></div></header><main class="layout" id="content-inner"><div id="page"><div id="article-container"><blockquote><span class="custom-blockquote-svg"><svg width="24" height="24" viewBox="0 0 24 24" fill="" xmlns="http://www.w3.org/2000/svg" data-reactroot="">
+<path fill="" d="M22 12C22 6.5 17.5 2 12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C13.8 22 15.5 21.5 17 20.6L22 22L20.7 17C21.5 15.5 22 13.8 22 12Z" undefined="1"></path>
+<path fill="" d="M15.97 11.5H16.04C17.12 11.5 18 12.38 18 13.47V13.53C18 14.62 17.12 15.5 16.03 15.5H15.96C14.88 15.5 14 14.62 14 13.53V13.46C14 12.38 14.88 11.5 15.97 11.5Z" undefined="1"></path>
+<path fill="" d="M7.97 11.5H8.04C9.12 11.5 10 12.38 10 13.47V13.53C10 14.62 9.12 15.5 8.03 15.5H7.97C6.88 15.5 6 14.62 6 13.53V13.46C6 12.38 6.88 11.5 7.97 11.5Z" undefined="1"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M17 8.5C15.23 8.97 14.07 10.84 14.01 13.27C14 13.33 14 13.4 14 13.47V13.5"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M9 8.5C7.23 8.97 6.07 10.84 6.01 13.27C6 13.33 6 13.4 6 13.47V13.5"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M15.97 11.5H16.04C17.12 11.5 18 12.38 18 13.47V13.53C18 14.62 17.12 15.5 16.03 15.5H15.96C14.88 15.5 14 14.62 14 13.53V13.46C14 12.38 14.88 11.5 15.97 11.5Z"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M7.97 11.5H8.04C9.12 11.5 10 12.38 10 13.47V13.53C10 14.62 9.12 15.5 8.03 15.5H7.97C6.88 15.5 6 14.62 6 13.53V13.46C6 12.38 6.88 11.5 7.97 11.5Z"></path>
+</svg>
+</span><p>环境：KubeVirt &#x2F; 命名空间 <code>vm-188e1ac</code> &#x2F; 节点 node02<br>用途：查虚拟机 ID、VM↔节点↔Pod 映射，以及配合 10:19 &#x2F; 10:58 &#x2F; 11:12 卡死排查</p></blockquote>
+<hr>
+<h2 id="0-先确认数据源（很重要，否则下面全是空结果）"><a href="#0-先确认数据源（很重要，否则下面全是空结果）" class="headerlink" title="0. 先确认数据源（很重要，否则下面全是空结果）"></a>0. 先确认数据源（很重要，否则下面全是空结果）</h2><p>KubeVirt 指标不是默认就被采集的，取决于有没有对应的 ServiceMonitor。先验一下：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"># 有没有 KubeVirt 指标</span><br><span class="line">count(kubevirt_vmi_info)</span><br><span class="line"></span><br><span class="line"># 有没有 kube-state-metrics</span><br><span class="line">count(kube_node_info)</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>两个都 &gt; 0 → 继续往下；</li>
+<li><code>kubevirt_vmi_info</code> 为空 → 只能用 kube-state-metrics 那条路（§2），或者让平台补采集；</li>
+<li>都为空 → 这个 Prometheus 压根没采这两个 target，需要先配 scrape。</li>
+</ul>
+<p>指标名对不上时（KubeVirt 版本差异较大），直接拉全量名字列表：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl -s <span class="string">&#x27;http://127.0.0.1:19090/api/v1/label/__name__/values&#x27;</span> | <span class="built_in">tr</span> <span class="string">&#x27;,&#x27;</span> <span class="string">&#x27;\n&#x27;</span> | grep -i kubevirt | <span class="built_in">sort</span></span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="1-虚拟机-ID-——-四种”ID”要分清"><a href="#1-虚拟机-ID-——-四种”ID”要分清" class="headerlink" title="1. 虚拟机 ID —— 四种”ID”要分清"></a>1. 虚拟机 ID —— 四种”ID”要分清</h2><p>KubeVirt 里说”虚拟机 ID”，可能指四个不同的东西，按需取：</p>
+<table>
+<thead>
+<tr>
+<th>想拿什么</th>
+<th>取值方式</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>VM &#x2F; VMI 名字</strong></td>
+<td><code>kubevirt_vmi_info</code> 的 <code>name</code> 标签</td>
+<td>最常用，就是你 <code>kubectl get vmi</code> 看到的名字</td>
+</tr>
+<tr>
+<td><strong>VMI UID</strong>（真正的唯一 ID）</td>
+<td><code>kube_pod_labels</code> 的 <code>label_kubevirt_io_created_by</code></td>
+<td>UUID 形式，重建后变化；提工单&#x2F;对账用这个</td>
+</tr>
+<tr>
+<td><strong>virt-launcher Pod 名</strong></td>
+<td><code>kube_pod_labels</code> 的 <code>pod</code> 标签</td>
+<td>排查宿主机问题时用它定位</td>
+</tr>
+<tr>
+<td><strong>VM 对象名</strong></td>
+<td><code>label_vm_kubevirt_io_name</code></td>
+<td>VM 和 VMI 同名时两者一致</td>
+</tr>
+</tbody></table>
+<h3 id="1-1-列出所有虚拟机（名字-节点-状态）"><a href="#1-1-列出所有虚拟机（名字-节点-状态）" class="headerlink" title="1.1 列出所有虚拟机（名字 + 节点 + 状态）"></a>1.1 列出所有虚拟机（名字 + 节点 + 状态）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<p>在 <code>/graph</code> 里切到 <strong>Table</strong> 视图，就能看到 <code>name</code> &#x2F; <code>node</code> &#x2F; <code>phase</code> &#x2F; <code>kubevirt_os</code> 几列。只想看名字和节点：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">sort by (name) (</span><br><span class="line">  kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;&#125;</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<p>只要名字列表：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">group by (name) (kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;&#125;)</span><br></pre></td></tr></table></figure>
+
+<h3 id="1-2-拿-VM-的-UID（唯一-ID）"><a href="#1-2-拿-VM-的-UID（唯一-ID）" class="headerlink" title="1.2 拿 VM 的 UID（唯一 ID）"></a>1.2 拿 VM 的 UID（唯一 ID）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kube_pod_labels&#123;namespace=&quot;vm-188e1ac&quot;, label_kubevirt_io_created_by!=&quot;&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<p>结果的 <code>label_kubevirt_io_created_by</code> 就是 VMI 的 UID。用 Table 视图看得最清楚。</p>
+<h3 id="1-3-按-VM-名字精确查一台"><a href="#1-3-按-VM-名字精确查一台" class="headerlink" title="1.3 按 VM 名字精确查一台"></a>1.3 按 VM 名字精确查一台</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;, name=&quot;你的虚拟机名&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="1-4-只查”正在运行”的"><a href="#1-4-只查”正在运行”的" class="headerlink" title="1.4 只查”正在运行”的"></a>1.4 只查”正在运行”的</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;, phase=&quot;Running&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="1-5-各状态数量"><a href="#1-5-各状态数量" class="headerlink" title="1.5 各状态数量"></a>1.5 各状态数量</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubevirt_vmi_phase_count&#123;namespace=&quot;vm-188e1ac&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="2-VM-↔-节点-↔-virt-launcher-Pod-三张表对齐"><a href="#2-VM-↔-节点-↔-virt-launcher-Pod-三张表对齐" class="headerlink" title="2. VM ↔ 节点 ↔ virt-launcher Pod 三张表对齐"></a>2. VM ↔ 节点 ↔ virt-launcher Pod 三张表对齐</h2><h3 id="2-1-VM-→-节点"><a href="#2-1-VM-→-节点" class="headerlink" title="2.1 VM → 节点"></a>2.1 VM → 节点</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<p>（<code>node</code> 标签），或聚合成节点维度：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">count by (node) (kubevirt_vmi_info&#123;namespace=&quot;vm-188e1ac&quot;&#125;)</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-2-Pod-→-VM（kube-state-metrics-路径，不依赖-KubeVirt-指标）"><a href="#2-2-Pod-→-VM（kube-state-metrics-路径，不依赖-KubeVirt-指标）" class="headerlink" title="2.2 Pod → VM（kube-state-metrics 路径，不依赖 KubeVirt 指标）"></a>2.2 Pod → VM（kube-state-metrics 路径，不依赖 KubeVirt 指标）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">kube_pod_labels&#123;</span><br><span class="line">  namespace=&quot;vm-188e1ac&quot;,</span><br><span class="line">  pod=~&quot;virt-launcher-.*&quot;,</span><br><span class="line">  label_vm_kubevirt_io_name!=&quot;&quot;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>Table 视图里三列直接对上：<code>pod</code>（virt-launcher-xxx）、<code>label_vm_kubevirt_io_name</code>（VM 名）、<code>label_kubevirt_io_node</code>（节点）。</p>
+<h3 id="2-3-哪些-pod-最近重启过（对应-10-19-10-58-11-12-那批）"><a href="#2-3-哪些-pod-最近重启过（对应-10-19-10-58-11-12-那批）" class="headerlink" title="2.3 哪些 pod 最近重启过（对应 10:19 &#x2F; 10:58 &#x2F; 11:12 那批）"></a>2.3 哪些 pod 最近重启过（对应 10:19 &#x2F; 10:58 &#x2F; 11:12 那批）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"># 重启次数 &gt; 0</span><br><span class="line">kube_pod_container_status_restarts_total&#123;namespace=&quot;vm-188e1ac&quot;, container=&quot;compute&quot;&#125; &gt; 0</span><br><span class="line"></span><br><span class="line"># pod 启动时间（Unix 时间戳，换算后就是 AGE 的起点）</span><br><span class="line">kube_pod_start_time&#123;namespace=&quot;vm-188e1ac&quot;, pod=~&quot;virt-launcher-.*&quot;&#125;</span><br><span class="line"></span><br><span class="line"># 用启动时间算出&quot;几小时前启动的&quot;，直接对比 5-6 小时</span><br><span class="line">(time() - kube_pod_start_time&#123;namespace=&quot;vm-188e1ac&quot;, pod=~&quot;virt-launcher-.*&quot;&#125;) / 3600</span><br></pre></td></tr></table></figure>
+
+<p>最后一条特别有用：<strong>结果在 5~7 之间的，就是今天上午那批卡死重启的 VM</strong>，比手工算 AGE 准。</p>
+<hr>
+<h2 id="3-卡死时段（09-00–12-00）专用查询"><a href="#3-卡死时段（09-00–12-00）专用查询" class="headerlink" title="3. 卡死时段（09:00–12:00）专用查询"></a>3. 卡死时段（09:00–12:00）专用查询</h2><p>把 <code>name</code> 换成具体 VM，或去掉只看全局。</p>
+<h3 id="3-1-vCPU-延迟（卡死最灵敏的指标）"><a href="#3-1-vCPU-延迟（卡死最灵敏的指标）" class="headerlink" title="3.1 vCPU 延迟（卡死最灵敏的指标）"></a>3.1 vCPU 延迟（卡死最灵敏的指标）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"># vCPU 等待延迟，卡死时会飙高</span><br><span class="line">rate(kubevirt_vmi_vcpu_delay_seconds_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-2-存储-IOPS-是否归零（配合-dm-11-dm-17-的线索）"><a href="#3-2-存储-IOPS-是否归零（配合-dm-11-dm-17-的线索）" class="headerlink" title="3.2 存储 IOPS 是否归零（配合 dm-11 &#x2F; dm-17 的线索）"></a>3.2 存储 IOPS 是否归零（配合 dm-11 &#x2F; dm-17 的线索）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rate(kubevirt_vmi_storage_iops_read_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br><span class="line">rate(kubevirt_vmi_storage_iops_write_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br></pre></td></tr></table></figure>
+
+<blockquote><span class="custom-blockquote-svg"><svg width="24" height="24" viewBox="0 0 24 24" fill="" xmlns="http://www.w3.org/2000/svg" data-reactroot="">
+<path fill="" d="M22 12C22 6.5 17.5 2 12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C13.8 22 15.5 21.5 17 20.6L22 22L20.7 17C21.5 15.5 22 13.8 22 12Z" undefined="1"></path>
+<path fill="" d="M15.97 11.5H16.04C17.12 11.5 18 12.38 18 13.47V13.53C18 14.62 17.12 15.5 16.03 15.5H15.96C14.88 15.5 14 14.62 14 13.53V13.46C14 12.38 14.88 11.5 15.97 11.5Z" undefined="1"></path>
+<path fill="" d="M7.97 11.5H8.04C9.12 11.5 10 12.38 10 13.47V13.53C10 14.62 9.12 15.5 8.03 15.5H7.97C6.88 15.5 6 14.62 6 13.53V13.46C6 12.38 6.88 11.5 7.97 11.5Z" undefined="1"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M17 8.5C15.23 8.97 14.07 10.84 14.01 13.27C14 13.33 14 13.4 14 13.47V13.5"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M9 8.5C7.23 8.97 6.07 10.84 6.01 13.27C6 13.33 6 13.4 6 13.47V13.5"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M15.97 11.5H16.04C17.12 11.5 18 12.38 18 13.47V13.53C18 14.62 17.12 15.5 16.03 15.5H15.96C14.88 15.5 14 14.62 14 13.53V13.46C14 12.38 14.88 11.5 15.97 11.5Z"></path>
+<path stroke-linejoin="round" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="" d="M7.97 11.5H8.04C9.12 11.5 10 12.38 10 13.47V13.53C10 14.62 9.12 15.5 8.03 15.5H7.97C6.88 15.5 6 14.62 6 13.53V13.46C6 12.38 6.88 11.5 7.97 11.5Z"></path>
+</svg>
+</span><p>判读：正常虚拟机持续有写 IOPS。<strong>如果某台 VM 的写 IOPS 在 10:56 和 11:10 前后突然掉到 0 并持续</strong>，就是 qemu 卡在 I&#x2F;O 上、写不下去的直接证据——这和内核那条 <code>exclusive opened block device</code> 完全吻合。</p></blockquote>
+<h3 id="3-3-存储吞吐"><a href="#3-3-存储吞吐" class="headerlink" title="3.3 存储吞吐"></a>3.3 存储吞吐</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rate(kubevirt_vmi_storage_read_traffic_bytes_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br><span class="line">rate(kubevirt_vmi_storage_write_traffic_bytes_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-4-内存-是否被-balloon-回收异常"><a href="#3-4-内存-是否被-balloon-回收异常" class="headerlink" title="3.4 内存 &#x2F; 是否被 balloon 回收异常"></a>3.4 内存 &#x2F; 是否被 balloon 回收异常</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">kubevirt_vmi_memory_resident_bytes&#123;namespace=&quot;vm-188e1ac&quot;&#125;</span><br><span class="line">kubevirt_vmi_memory_available_bytes&#123;namespace=&quot;vm-188e1ac&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-5-网络是否断（排除”网络不通”被误判成卡死）"><a href="#3-5-网络是否断（排除”网络不通”被误判成卡死）" class="headerlink" title="3.5 网络是否断（排除”网络不通”被误判成卡死）"></a>3.5 网络是否断（排除”网络不通”被误判成卡死）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rate(kubevirt_vmi_network_receive_bytes_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br><span class="line">rate(kubevirt_vmi_network_transmit_bytes_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[5m])</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-6-节点侧：是不是整个节点-I-O-挂了"><a href="#3-6-节点侧：是不是整个节点-I-O-挂了" class="headerlink" title="3.6 节点侧：是不是整个节点 I&#x2F;O 挂了"></a>3.6 节点侧：是不是整个节点 I&#x2F;O 挂了</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">rate(node_pressure_io_stalled_seconds_total[5m])</span><br><span class="line">rate(node_disk_io_time_seconds_total[5m])</span><br><span class="line">rate(node_disk_write_time_seconds_total[5m]) / rate(node_disk_writes_completed_total[5m])</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="4-一句话定位：卡死到底是”VM-自己”还是”节点-存储”"><a href="#4-一句话定位：卡死到底是”VM-自己”还是”节点-存储”" class="headerlink" title="4. 一句话定位：卡死到底是”VM 自己”还是”节点&#x2F;存储”"></a>4. 一句话定位：卡死到底是”VM 自己”还是”节点&#x2F;存储”</h2><p>按顺序在 09:00–12:00 窗口看：</p>
+<ol>
+<li>§3.6 节点 I&#x2F;O 时间是否打满 → 打满 → 主机&#x2F;存储问题，不是单台 VM；</li>
+<li>§3.2 多台 VM 的写 IOPS 是否<strong>同时</strong>归零 → 同时 → 共因（存储路径）；</li>
+<li>§3.1 vCPU delay 是否飙高但 IOPS 正常 → CPU 争抢，查节点 load；</li>
+<li>全部正常但 VM 就是不动 → 上宿主机抓 <code>sysrq-w</code>（见 <code>vm-hang-triage.sh --live --sysrq</code>）。</li>
+</ol>
+<hr>
+<h2 id="5-可加的告警表达式"><a href="#5-可加的告警表达式" class="headerlink" title="5. 可加的告警表达式"></a>5. 可加的告警表达式</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"># VM 写 IOPS 归零超过 3 分钟（疑似 I/O 挂起）</span><br><span class="line">sum by (namespace, name) (</span><br><span class="line">  rate(kubevirt_vmi_storage_iops_write_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[3m])</span><br><span class="line">) == 0</span><br><span class="line">and on (namespace, name)</span><br><span class="line">sum by (namespace, name) (</span><br><span class="line">  rate(kubevirt_vmi_storage_iops_write_total&#123;namespace=&quot;vm-188e1ac&quot;&#125;[3m] offset 5m)</span><br><span class="line">) &gt; 0</span><br><span class="line"></span><br><span class="line"># virt-launcher 重启</span><br><span class="line">increase(kube_pod_container_status_restarts_total&#123;namespace=&quot;vm-188e1ac&quot;, container=&quot;compute&quot;&#125;[10m]) &gt; 0</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="6-用法提示"><a href="#6-用法提示" class="headerlink" title="6. 用法提示"></a>6. 用法提示</h2><ul>
+<li>查到的 <code>name</code> 直接拿去 <code>kubectl -n vm-188e1ac get vmi &lt;name&gt; -o yaml</code> 看详情；</li>
+<li>想从 VM 反查 dm 设备：先拿 <code>pod</code> 名，再在 node02 上<br><code>ps -eo pid,args | grep &lt;pod 内的 qemu&gt;</code> 或按 <code>/proc/&lt;pid&gt;/cmdline</code> 里的 <code>file=/dev/dm-XX</code> 对；</li>
+<li><code>/graph</code> 里切换 <strong>Graph &#x2F; Table</strong>：找 ID 用 Table，看趋势用 Graph；</li>
+<li>时间范围一定要手动选 <code>09:00</code>–<code>12:00</code>，默认是最近 1 小时，看不到今天上午的现场。</li>
+</ul>
+
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="is-center"><div class="avatar-img"><img src="/data/avt.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info__name">clannadcc</div><div class="author-info__description">把一件小事拆成十几个环节，每个环节都小到可以单独读完。</div></div><div class="card-info-data site-data is-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">99</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Clannadcc"><i class="fab fa-github"></i><span>GitHub</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">源码研读写架构与主流程，故障排查给可直接抄的步骤。两栏都在导航里。</div></div><div class="sticky_layout"><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/post/flashinfer-source-code-course.html" title="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel"><img src="/img/cover-1.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel"/></a><div class="content"><a class="title" href="/post/flashinfer-source-code-course.html" title="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel">FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel</a><time datetime="2026-12-09T06:30:00.000Z" title="发表于 2026-12-09 14:30:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/nanogpt-source-code-course.html" title="nanoGPT 源码课 · 330 行读懂 Transformer"><img src="/img/cover-4.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="nanoGPT 源码课 · 330 行读懂 Transformer"/></a><div class="content"><a class="title" href="/post/nanogpt-source-code-course.html" title="nanoGPT 源码课 · 330 行读懂 Transformer">nanoGPT 源码课 · 330 行读懂 Transformer</a><time datetime="2026-12-09T03:30:00.000Z" title="发表于 2026-12-09 11:30:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"><img src="/img/cover-5.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"/></a><div class="content"><a class="title" href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码">智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码</a><time datetime="2026-12-09T03:00:00.000Z" title="发表于 2026-12-09 11:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/mooncake-source-code-course.html" title="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅"><img src="/img/cover-3.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅"/></a><div class="content"><a class="title" href="/post/mooncake-source-code-course.html" title="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅">Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅</a><time datetime="2026-12-09T03:00:00.000Z" title="发表于 2026-12-09 11:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记"><img src="/img/cover-2.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CPython 源码课 · 一行 print 的 16 步诞生记"/></a><div class="content"><a class="title" href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记">CPython 源码课 · 一行 print 的 16 步诞生记</a><time datetime="2026-12-08T12:00:00.000Z" title="发表于 2026-12-08 20:00:00">2026-12-08</time></div></div></div></div><div class="card-widget card-categories"><div class="item-headline">
+            <i class="fas fa-folder-open"></i>
+            <span>分类</span>
+            <a class="card-more-btn" href="/categories/" title="查看更多">
+    <i class="fas fa-angle-right"></i></a>
+            </div>
+            <ul class="card-category-list" id="aside-cat-list">
+            <li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/"><span class="card-category-list-name">源码分析</span><span class="card-category-list-count">19</span></a><ul class="card-category-list child"><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/"><span class="card-category-list-name">AI 基础设施</span><span class="card-category-list-count">8</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/Linux-1-0/"><span class="card-category-list-name">Linux 1.0</span><span class="card-category-list-count">1</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/Linux-%E5%86%85%E6%A0%B8/"><span class="card-category-list-name">Linux 内核</span><span class="card-category-list-count">1</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/%E5%86%85%E6%A0%B8%E7%BD%91%E7%BB%9C/"><span class="card-category-list-name">内核网络</span><span class="card-category-list-count">1</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/%E5%AE%B9%E5%99%A8%E7%BC%96%E6%8E%92/"><span class="card-category-list-name">容器编排</span><span class="card-category-list-count">3</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E8%BF%90%E8%A1%8C%E6%97%B6/"><span class="card-category-list-name">编程语言运行时</span><span class="card-category-list-count">1</span></a></li><li class="card-category-list-item "><a class="card-category-list-link" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/%E7%BD%91%E7%BB%9C%E6%8A%93%E5%8C%85/"><span class="card-category-list-name">网络抓包</span><span class="card-category-list-count">1</span></a></li></ul></li>
+            </ul></div><div class="card-widget card-tags"><div class="item-headline"><i class="fas fa-tags"></i><span>标签</span></div><div class="card-tag-cloud"><a href="/tags/HAMi/" style="font-size: 1.1em; color: #999">HAMi</a> <a href="/tags/free-threading/" style="font-size: 1.1em; color: #999">free-threading</a> <a href="/tags/Rail-optimized/" style="font-size: 1.1em; color: #999">Rail-optimized</a> <a href="/tags/OVS/" style="font-size: 1.18em; color: #999ca1">OVS</a> <a href="/tags/FlashInfer/" style="font-size: 1.1em; color: #999">FlashInfer</a> <a href="/tags/DPDK/" style="font-size: 1.1em; color: #999">DPDK</a> <a href="/tags/Kubernetes/" style="font-size: 1.42em; color: #99a6b7">Kubernetes</a> <a href="/tags/SIMD/" style="font-size: 1.1em; color: #999">SIMD</a> <a href="/tags/llama-cpp/" style="font-size: 1.1em; color: #999">llama.cpp</a> <a href="/tags/%E6%8A%93%E5%8C%85/" style="font-size: 1.1em; color: #999">抓包</a> <a href="/tags/vGPU/" style="font-size: 1.1em; color: #999">vGPU</a> <a href="/tags/%E8%A7%A3%E9%87%8A%E5%99%A8/" style="font-size: 1.1em; color: #999">解释器</a> <a href="/tags/GPU%E8%99%9A%E6%8B%9F%E5%8C%96/" style="font-size: 1.1em; color: #999">GPU虚拟化</a> <a href="/tags/%E5%AD%97%E8%8A%82%E7%A0%81/" style="font-size: 1.1em; color: #999">字节码</a> <a href="/tags/CFS%E8%B0%83%E5%BA%A6/" style="font-size: 1.1em; color: #999">CFS调度</a> <a href="/tags/CUDA-Graph/" style="font-size: 1.1em; color: #999">CUDA Graph</a> <a href="/tags/Self-Attention/" style="font-size: 1.1em; color: #999">Self-Attention</a> <a href="/tags/GGML/" style="font-size: 1.1em; color: #999">GGML</a> <a href="/tags/%E8%BF%9E%E7%BB%AD%E6%89%B9%E5%A4%84%E7%90%86/" style="font-size: 1.1em; color: #999">连续批处理</a> <a href="/tags/libbpf/" style="font-size: 1.1em; color: #999">libbpf</a> <a href="/tags/%E9%A1%B5%E7%BC%93%E5%AD%98/" style="font-size: 1.1em; color: #999">页缓存</a> <a href="/tags/%E5%A4%A7%E9%A1%B5%E5%86%85%E5%AD%98/" style="font-size: 1.1em; color: #999">大页内存</a> <a href="/tags/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/" style="font-size: 1.5em; color: #99a9bf">源码分析</a> <a href="/tags/%E6%97%A0%E9%94%81%E9%98%9F%E5%88%97/" style="font-size: 1.1em; color: #999">无锁队列</a> <a href="/tags/CPython/" style="font-size: 1.1em; color: #999">CPython</a> <a href="/tags/%E8%B7%AF%E7%BA%BF%E5%9B%BE/" style="font-size: 1.1em; color: #999">路线图</a> <a href="/tags/Transfer-Engine/" style="font-size: 1.1em; color: #999">Transfer Engine</a> <a href="/tags/etcd/" style="font-size: 1.1em; color: #999">etcd</a> <a href="/tags/PMD/" style="font-size: 1.1em; color: #999">PMD</a> <a href="/tags/XDP/" style="font-size: 1.1em; color: #999">XDP</a> <a href="/tags/libpcap/" style="font-size: 1.1em; color: #999">libpcap</a> <a href="/tags/OVSDB/" style="font-size: 1.1em; color: #999">OVSDB</a> <a href="/tags/GPT-2/" style="font-size: 1.1em; color: #999">GPT-2</a> <a href="/tags/CUDA/" style="font-size: 1.26em; color: #999fa8">CUDA</a> <a href="/tags/LLM-%E8%AE%AD%E7%BB%83/" style="font-size: 1.1em; color: #999">LLM 训练</a> <a href="/tags/KV-Cache/" style="font-size: 1.34em; color: #99a3b0">KV Cache</a> <a href="/tags/MIG/" style="font-size: 1.1em; color: #999">MIG</a> <a href="/tags/InfiniBand/" style="font-size: 1.1em; color: #999">InfiniBand</a> <a href="/tags/RadixAttention/" style="font-size: 1.1em; color: #999">RadixAttention</a> <a href="/tags/OpenFlow/" style="font-size: 1.1em; color: #999">OpenFlow</a></div></div><div class="card-widget card-archives"><div class="item-headline"><i class="fas fa-archive"></i><span>归档</span></div><ul class="card-archive-list"><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/12/"><span class="card-archive-list-date">十二月 2026</span><span class="card-archive-list-count">16</span></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2026/11/"><span class="card-archive-list-date">十一月 2026</span><span class="card-archive-list-count">3</span></a></li><li class="card-archive-list-item"><a class="card-archive-list-link" href="/archives/2023/11/"><span class="card-archive-list-date">十一月 2023</span><span class="card-archive-list-count">2</span></a></li></ul></div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>网站资讯</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count">21</div></div><div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">本站总访问量 :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-10T06:44:39.188Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2023 - 2026 By clannadcc</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="浅色和深色模式转换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=4.13.0"></script><script src="/js/main.js?v=4.13.0"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.umd.min.js"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="is-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据库加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章" type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=4.13.0"></script></div></div></body></html>

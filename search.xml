@@ -1,0 +1,2413 @@
+<?xml version="1.0" encoding="utf-8"?>
+<search>
+  <entry>
+    <title>CPython 源码课 · 一行 print 的 16 步诞生记</title>
+    <url>/post/cpython-source-code-course.html</url>
+    <content><![CDATA[<p>一行 <code>print(&quot;hello&quot;)</code>，从 <code>python hello.py</code> 敲下去到字符出现在终端，中间经过了谁的手？CPython 的答案是<strong>一个进程、四级套娃、两条流水线</strong>：<strong>启动层</strong>（main.c + initconfig.c）把 CLI&#x2F;env 合并成 PyConfig，初始化 runtime → interpreter → thread state；<strong>编译期</strong>五步把源码变成 PyCodeObject（tokenize → PEG parse → AST 预处理 → codegen → CFG 优化 + assemble）；<strong>执行期</strong> ceval 主循环一条条吃 16-bit code unit，纯 Python 调用<strong>内联压帧不进 C 递归</strong>，热循环被特化和 Tier 2 JIT 逐级加速；全程由 pymalloc 三层分配器、引用计数 + 三代 GC、GIL 协作调度托底。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过解释器内部」的读者，覆盖<strong>源码、原理、运维、优化</strong>四项。基线是 <strong>main（commit <code>d25d85c</code>，3.16.0a2，2026-12-08）</strong>——free-threading、Tier 2 优化器、lazy import 都是新东西，旧博客里「字节码就是 switch 大循环」「GIL 每 100 条指令切换」早已过时，本课全部按新源码核对。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CPython</td>
+<td><code>~/git/cpython</code> · main · commit <code>d25d85c</code> · <strong>3.16.0a2</strong> · <strong>1,141 个 C&#x2F;H 文件 &#x2F; 1,065,923 行</strong></td>
+</tr>
+<tr>
+<td>指令体系</td>
+<td><strong>247 个 opcode 编号</strong> + <strong>448 条 DSL 指令</strong>（inst&#x2F;macro&#x2F;op&#x2F;pseudo&#x2F;spec_op 五类，含栈效果与特化家族）</td>
+</tr>
+<tr>
+<td>配置体系</td>
+<td><strong>25 个 CLI 选项</strong> + <strong>23 个 -X 选项</strong> + <strong>50 个环境变量</strong> + <strong>89 个 PyConfig 字段</strong>（脚本解析，含条件编译标注）</td>
+</tr>
+<tr>
+<td>关键符号</td>
+<td><strong>195 个函数行号</strong>，12 个核心结构体 213 个字段表，16 个关键常量，全部脚本定位、构建期逐条校验</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/cpython/index.html">CPython 源码课</a>（交互式：四级套娃 + 编译&#x2F;执行流水线可点击架构图、16 步主流程动画（含快慢路径切换）、12 个结构体 + 247 opcode + 448 DSL 指令浏览器、36 个策展参数 + 全量选项表、50 条术语表、66 条自检清单）</p>
+<h2 id="先建立心智模型：一家有翻译车间的自动化工厂"><a href="#先建立心智模型：一家有翻译车间的自动化工厂" class="headerlink" title="先建立心智模型：一家有翻译车间的自动化工厂"></a>先建立心智模型：一家有翻译车间的自动化工厂</h2><ul>
+<li><strong>四级套娃是厂房的四级门禁</strong>：<code>pyruntimestate</code>（整个厂区：分配器、信号）、<code>PyInterpreterState</code>（一个车间：modules 字典、builtins、GIL、GC 状态）、<code>PyThreadState</code>（一个工人：当前帧、异常状态）、<code>_PyInterpreterFrame</code>（工人手里正在做的一件活）。GIL 是<strong>车间级</strong>的锁，不是厂区级——这是子解释器能并行的根基。</li>
+<li><strong>编译期是翻译车间</strong>：源码（人话）→ token（词）→ AST（句法树）→ 指令序列（工单草稿）→ CFG 优化（删冗余工序）→ PyCodeObject（正式工单）。字节码是 <strong>16-bit code unit</strong>（8-bit opcode + 8-bit oparg），不是「一条指令一个 int」。有 pyc 缓存时整个车间跳过。</li>
+<li><strong>执行期是流水线</strong>：ceval 主循环按工单一条条执行。指令实现写在 <code>bytecodes.c</code> 的 DSL 里，构建时代码生成器展开成 <code>generated_cases.c.h</code>。纯 Python 调用<strong>内联压帧</strong>——新帧压进每线程数据栈，主循环直接跳进去执行，不进 C 递归，这是 3.11+ 快起来的关键之一。</li>
+<li><strong>托底层是水电煤</strong>：pymalloc 三层分配器（arena&#x2F;pool&#x2F;block，≤512 字节走小对象快路径）、引用计数为主 + 三代 GC 收循环、GIL 在安全点协作交接（默认 5ms 间隔，只是「鼓励」不强制）。free-threading 构建下换成偏置引用计数 + QSBR + mimalloc，是另一套世界。</li>
+</ul>
+<h2 id="最容易踩的六个旧认知陷阱"><a href="#最容易踩的六个旧认知陷阱" class="headerlink" title="最容易踩的六个旧认知陷阱"></a>最容易踩的六个旧认知陷阱</h2><ol>
+<li><strong>「GIL 每 100 条指令切换一次」——Python 2 的事。</strong> 现在是<strong>时间间隔</strong>（默认 5ms，<code>DEFAULT_INTERVAL=5000</code> 微秒，ceval_gil.c:147），且是<strong>协作式让出</strong>：等待线程给持有者的 eval_breaker 置 DROP 位，持有者在检查点（check_periodics）才让出。注释明说「encourages a defined switching period… doesn’t enforce it」（ceval_gil.c:33）——长 C 调用可以占 GIL 远超间隔。</li>
+<li><strong>「Python 函数调用会进 C 递归，深递归爆 C 栈」——3.11 前的事。</strong> 纯 Python 调用满足三条件时 <code>_DO_CALL</code> 走 <code>DISPATCH_INLINED</code>：新帧压进每线程数据栈（<code>_PY_DATA_STACK_CHUNK_SIZE=16*1024</code>，不够翻倍），主循环直接跳进去，<strong>不增加 C 栈深度</strong>。生成器&#x2F;协程帧嵌在对象里，也不占 C 栈。</li>
+<li><strong>「字节码是一个 switch 大循环」——过时。</strong> 指令实现写在 <code>Python/bytecodes.c</code> 的 DSL（InternalDocs&#x2F;interpreter.md:11 原话「a DSL」），构建时生成 <code>generated_cases.c.h</code>；分派用 computed goto 或 <code>_Py_TAIL_CALL_INTERP</code> 尾调用，不是朴素 switch。求值栈元素是 <code>_PyStackRef</code> tagged pointer（低 3 位标 borrowed&#x2F;immortal&#x2F;tagged-int）。</li>
+<li><strong>「特化就是 JIT」——两回事。</strong> 特化是 Tier 1：通用指令跑够次数换成带守卫的特化变体（16 个家族，CALL 21 变体、BINARY_OP 16 变体），守卫失败 <code>DEOPT_IF</code> 回退 + backoff 计数。JIT 是 Tier 2：<code>JUMP_BACKWARD_JIT</code> 触发 → 翻译成 trace → uop 优化 → <code>make_executor</code> → copy-and-patch 生成机器码（build 时 LLVM stencil + 运行时 memcpy&#x2F;patch），适应度预算 <code>FITNESS_INITIAL=2500</code> 用完即弃。</li>
+<li><strong>「free-threading 是运行时开关」——构建选项。</strong> <code>-X gil</code> 只在 <code>Py_GIL_DISABLED</code> 构建存在；标准构建里这个选项直接被拒。FT 下引用计数变偏置式（ob_ref_local 非原子 + ob_ref_shared 原子）、回收走 QSBR 静默态、GC 仍要 stop_the_world、分配器强制 mimalloc 四堆。</li>
+<li><strong>「GC 计数超阈值立刻收集」——错。</strong> <code>_Py_ScheduleGC</code> 只置 eval_breaker 位，等解释器到检查点才 <code>_Py_RunGC</code>。三代阈值 (2000,10,10) 里 gen1&#x2F;gen2 是<strong>次数</strong>不是对象数；还有 25% 启发式（long_lived_pending &lt; long_lived_total&#x2F;4 才升代）。3.14 已删除 dict 延迟跟踪（gc.c:1572 注释原话「removed the lazy dict tracking machinery entirely」）。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构</strong>——四级套娃：pyruntimestate → PyInterpreterState → PyThreadState → _PyInterpreterFrame；GIL 是 interpreter 级（interp-&gt;ceval.gil）</li>
+<li><strong>主流程：16 步</strong>——CLI&#x2F;env 合并→初始化→启动四分支→pyc 探测→tokenize→PEG→AST 预处理→codegen→CFG+assemble→压帧→RESUME+LOAD_NAME→LOAD_CONST+CALL→_DO_CALL→builtin_print+RETURN→检查点→INTERPRETER_EXIT，可单步动画、可切快慢路径</li>
+<li><strong>对象与内存</strong>——PyObject 头两种条件编译布局、pymalloc 三层（512&#x2F;arena 2^18&#x2F;pool 2^14）、小整数 -5..1024 缓存、immortal 对象（3ULL&lt;&lt;30）</li>
+<li><strong>C API 与 import</strong>——C 快路径查 sys.modules + Python importlib 查找加载、pyc magic+mtime&#x2F;hash、3.15 lazy import 代理、vectorcall 协议</li>
+<li><strong>执行引擎</strong>——bytecodes.c DSL 五类指令、computed goto&#x2F;尾调用分派、_PyStackRef、帧压数据栈、内联调用三条件</li>
+<li><strong>高性能路径</strong>——16 特化家族 + backoff 计数器（MAX_BACKOFF&#x3D;6）、Tier 2 uop 优化器、copy-and-patch JIT、side exit vs deopt</li>
+<li><strong>资源控制</strong>——GIL 交接时序（take_gil→DROP 位→check_periodics→drop_gil）、GC 预算与 25% 启发式、递归护栏（默认 1000）、FT 的 QSBR</li>
+<li><strong>CLI 与运维</strong>——25 CLI + 23 -X + 50 env 三层合并（CLI &gt; env &gt; 默认）；条件编译选项的存在性陷阱（gil&#x2F;tlbc 需 FT、pystats 需 Py_STATS、showrefcount 需 Py_DEBUG）</li>
+<li><strong>构建测试调试</strong>——configure 选项（–disable-gil&#x2F;–with-mimalloc）、DSL 代码生成、InternalDocs 地图、-X dev&#x2F;importtime&#x2F;tracemalloc 排障三件套</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 用正则&#x2F;括号配平解析源码生成 <code>facts.json</code>（247 个 opcode、448 条 DSL 指令、195 个符号行号、12 个结构体 213 个字段、25 CLI&#x2F;23 -X&#x2F;50 env&#x2F;89 PyConfig 字段、16 个关键常量）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——行号对不上<strong>直接构建失败</strong>。每条结论标三种可信度：<strong>源码支撑 39 条 &#x2F; 注释原话 23 条 &#x2F; 推断 4 条</strong>（共 66 条自检清单），注释原话大量引自 InternalDocs&#x2F;*.md（interpreter&#x2F;compiler&#x2F;frames&#x2F;stackrefs&#x2F;jit&#x2F;qsbr&#x2F;garbage_collector），推断注明推理依据，查不到的明写「未在源码中确认」，不编。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/linux1/index.html">Linux 1.0 源码课</a>（C 语言读内核的方法论）与 AI 推理三部曲（<a href="/course/llama-cpp/index.html">llama.cpp</a>、<a href="/course/vllm/index.html">vLLM</a>、<a href="/course/sglang/index.html">SGLang</a>）。本课补上<strong>编程语言运行时视角</strong>：同样是 C 写的大型系统，CPython 展示的是「虚拟机」这一层——字节码分派、帧管理、特化&#x2F;JIT、GC 与 GIL。与 Linux 1.0 课在「读 C 的方法论」上衔接（先心智模型后代码细节、行号脚本校验）；与 AI 课在「解释器&#x2F;虚拟机」层互补——vLLM 的 torch.compile、llama.cpp 的图缓存，和 CPython 的特化&#x2F;JIT 是同一类「热路径逐级加速」思想在不同栈的投影。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>编程语言运行时</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>CPython</tag>
+        <tag>Python</tag>
+        <tag>解释器</tag>
+        <tag>GIL</tag>
+        <tag>字节码</tag>
+        <tag>JIT</tag>
+        <tag>free-threading</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>llama.cpp 源码课 · 一个 token 的 16 步诞生记</title>
+    <url>/post/llama-cpp-source-code-course.html</url>
+    <content><![CDATA[<p>一条 <code>POST /completion</code> 请求，从进 HTTP 到第一个 token 流出去，中间经过了谁的手？和 SGLang 的三进程流水线不同，llama.cpp 的答案是<strong>一个进程、三层世界</strong>：httplib 线程池接单排队，<strong>1 条推理 worker 线程</strong>跑 <code>update_slots</code> 大循环（选槽→组 batch→找 KV 格子→建图→执行→采样），最底下 ggml 的<strong>两个线程池</strong>（生成&#x2F;批处理）把算子图分给 CPU 核心或 GPU。没有 ZMQ、没有子进程，一个 <code>while(true)</code> 扛起所有调度——这就是「能在笔记本上跑大模型」的引擎的全部秘密。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 LLM 推理引擎」的读者，覆盖<strong>源码、原理、运维、优化</strong>四项。基线是 <strong>master（commit <code>422534b</code>，2026-12-08）</strong>——这一版 API 刚经历大改：<code>llama_decode</code> 已标 DEPRECATED、<code>--no-mmap</code> 换成了 <code>--load-mode</code>、<code>--fit</code> 显存自适应默认开启，旧博客里一半的说法已经对不上了，本课全部按新源码核对。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>llama.cpp</td>
+<td><code>~/git/llama.cpp</code> · master · commit <code>422534b</code> · <strong>1,691 个 C&#x2F;C++ 文件 &#x2F; 821,089 行</strong></td>
+</tr>
+<tr>
+<td>CLI 参数</td>
+<td><code>common/arg.cpp</code> · <strong>368 个参数定义</strong>（含 help 原文与 env 名，脚本括号配平解析）</td>
+</tr>
+<tr>
+<td>server 路由</td>
+<td><strong>42 条</strong>（OpenAI 兼容 + 原生 + 运维）</td>
+</tr>
+<tr>
+<td>ggml 后端</td>
+<td><strong>19 个</strong>（CPU&#x2F;CUDA&#x2F;Metal&#x2F;Vulkan&#x2F;SYCL&#x2F;CANN…）· <strong>36 种数据类型</strong> · <strong>27 个量化块布局</strong></td>
+</tr>
+<tr>
+<td>关键符号</td>
+<td><strong>270 个函数&#x2F;结构体行号</strong>，全部脚本定位，构建期逐条校验</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/llama-cpp/index.html">llama.cpp 源码课</a>（交互式：单进程三层可点击架构图、16 步主流程动画（含快慢路径切换）、6 个核心结构体 + 27 个量化块浏览器、36 个策展参数 + 368 个参数全量表 + 42 条路由、40 条术语表、72 条自检清单）</p>
+<h2 id="先建立心智模型：一家小面馆"><a href="#先建立心智模型：一家小面馆" class="headerlink" title="先建立心智模型：一家小面馆"></a>先建立心智模型：一家小面馆</h2><ul>
+<li><strong>httplib 线程池是服务员</strong>：接单（parse HTTP）、翻译成后厨术语（tokenize）、把单子放进队列就去接待下一位。绝不进后厨。</li>
+<li><strong>update_slots 循环是唯一的厨师</strong>：一个人管所有灶眼（slot）。每轮巡视：谁的单子该下锅（prefill）、谁的菜该续一勺（decode）、灶眼不够就把最闲的客人挪到打包区（context shift）。单线程意味着<strong>不需要锁来协调推理决策</strong>——这是 llama.cpp 和 vLLM&#x2F;SGLang 最大的架构分野。</li>
+<li><strong>ggml 线程池是帮厨团伙</strong>：厨师把「菜谱」（算子图）递给帮厨头（backend scheduler），帮厨头看每个工序谁擅长（supports_op）就分给 CPU 帮厨或 GPU 帮厨，CPU 帮厨之间用 barrier 对齐工序。</li>
+<li><strong>KV cache 是一排格子柜</strong>：每个客人的对话历史占一排格子。新客人来了先问「你前几位点的菜和柜里哪排一样？」（前缀匹配），一样就直接复用，只补做不同的部分。</li>
+</ul>
+<h2 id="这一版最容易踩的六个旧认知陷阱"><a href="#这一版最容易踩的六个旧认知陷阱" class="headerlink" title="这一版最容易踩的六个旧认知陷阱"></a>这一版最容易踩的六个旧认知陷阱</h2><ol>
+<li><strong>「server 默认端口 8080」——过时。</strong> 默认 <strong>9931</strong>（common&#x2F;common.h:653）。老教程的 <code>curl localhost:8080</code> 会连不上。host 默认仍是 <code>127.0.0.1</code>，容器&#x2F;远程部署必须 <code>--host 0.0.0.0</code>（common&#x2F;arg.cpp:3339）。</li>
+<li><strong>「llama_decode 是主入口」——过时。</strong> <code>llama_decode</code> 已标 <strong>DEPRECATED</strong>（include&#x2F;llama.h:1014），新入口是 <code>llama_process</code>（include&#x2F;llama.h:1110），用 <code>LLAMA_PROCESS_TYPE_DECODE/ENCODE</code> 区分模式。context 内部走 <code>process_ubatch</code>（src&#x2F;llama-context.cpp:1822）。</li>
+<li><strong>「–no-mmap 关内存映射」——过时。</strong> 换成了 <code>--load-mode</code>（common&#x2F;arg.cpp:2678），可选 auto&#x2F;none&#x2F;mmap&#x2F;mlock&#x2F;mmap+mlock&#x2F;dio，默认 <strong>auto</strong>（设备支持就 mmap）。GGUF 数据区 32 字节对齐，映射后张量指针直接指进页缓存，<strong>加载零拷贝</strong>。</li>
+<li><strong>「ngl&#x2F;n_ctx 不设置就是默认值」——不完全对。</strong> <code>--fit</code> 显存自适应<strong>默认开</strong>：未显式设置的 ngl、n_ctx 会按你的显存现场推导，不同机器结果不同。查实际值看启动日志或 <code>/props</code>，别背文档。</li>
+<li><strong>「swa_full 有个统一的默认值」——错，两层默认值在打架。</strong> common 层默认 <strong>false</strong>（common&#x2F;common.h:601），libllama 层默认 <strong>true</strong>（src&#x2F;llama-context.cpp:4495）。走 llama-server 用前者，直接调 C API 用后者——同一模型两种 KV 内存占用。本课把这类「两层默认值」全部列成了对照表。</li>
+<li><strong>「Q4 量化要先解压再算矩阵乘」——错。</strong> 量化直算：Q4_K 权重块（144 字节装 256 个权重，4.5 bit&#x2F;权重，ggml&#x2F;src&#x2F;ggml-common.h:337）不解压，激活现场量化成 Q8_K，SIMD 整数点积直接出结果。省的不只是内存，还有<strong>解压这一步的带宽</strong>。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构</strong>——单进程三层世界，httplib 线程池 + 1 条 queue worker + 2 个 ggml 线程池，三种线程各自的世界观</li>
+<li><strong>主流程：16 步</strong>——启动期铺路（1-5：参数与显存适配→mmap 加载 GGUF→建 context&#x2F;KV 池&#x2F;双线程池→装配采样链→worker 线程 + warmup）+ 请求期跑车（6-16：收请求→选槽与前缀匹配→batch 切分→find_slot 找格子→建图或复用→分片执行→采样→detokenize→SSE→accept→回环），可单步动画、可切快慢路径</li>
+<li><strong>GGUF 与 mmap 加载</strong>——魔数 + 元数据 KV + 张量目录 + 对齐数据区；零拷贝的代价与 mlock 的取舍</li>
+<li><strong>HTTP 协议栈与采样链</strong>——42 条路由；采样责任链 penalties→dry→top_n_sigma→top_k→typical_p→top_p→min_p→xtc→temperature→dist，sample&#x2F;accept 分离设计</li>
+<li><strong>GGML 执行引擎</strong>——惰性建图、supports_op 切 split、gallocr 内存复用、CPU worker 逐节点 + barrier（OpenMP 与原子自旋两种条件编译展开都讲了）</li>
+<li><strong>高性能路径</strong>——量化直算 SIMD 点积、16×16 block tiling、llamafile_sgemm、图复用 can_reuse、CUDA graph 捕获、CACHE_LINE_SIZE padding 防 false sharing</li>
+<li><strong>资源控制</strong>——KV 格子 find_slot 环形搜索（src&#x2F;llama-kv-cache.cpp:935）、prepare 预演回滚、碎片整理重试、K-shift（RoPE 重旋转建小图）、context shift、连续批处理</li>
+<li><strong>命令行与运维</strong>——工具矩阵（server&#x2F;cli&#x2F;bench&#x2F;quantize&#x2F;perplexity…）、368 个参数全量表、&#x2F;props &#x2F;slots &#x2F;metrics 可观测性</li>
+<li><strong>构建测试调试</strong>——CMake 后端开关、GGML_DEBUG、test-backend-ops 逐算子对拍、常见编译坑</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 用正则 + 括号配平静态解析 C&#x2F;C++ 源码生成 <code>facts.json</code>（368 个 CLI 参数含 help&#x2F;env&#x2F;默认值、270 个符号行号、6 个结构体字段表、27 个量化块布局、42 条路由、19 个后端、36 种数据类型、三组默认值初始化列表）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——<code>R()</code> 要求符号在扫描结果里，<code>L()</code> 打开真实源码文件确认该行包含预期文本，行号对不上<strong>直接构建失败</strong>。全课 <strong>140 条带行号引用</strong>全部过了这道闸。每条结论标三种可信度：<strong>源码支撑 54 条 &#x2F; 注释原话 10 条 &#x2F; 推断 8 条</strong>（共 72 条自检清单），推断都注明了推理依据，查不到的写「未在源码中确认」，不编。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/sglang/index.html">SGLang 源码课</a>（Python 服务层：三进程调度、RadixAttention、投机解码），本课是 <strong>C&#x2F;C++ 引擎层视角</strong>：讲一个进程内线程怎么分工、张量图怎么在 CPU&#x2F;GPU 上被切分执行、4.5 bit 的权重怎么不解压直接算。两课在「KV cache 复用」「连续批处理」「CUDA graph」处互为镜像——同一个问题，Python 世界用多进程 + 显存池解决，C 世界用单线程循环 + 格子柜解决。与 <a href="/course/linux1/index.html">Linux 1.0 源码课</a> 的「读 C 代码的方法论」一脉相承，与 <a href="/course/dpdk/index.html">DPDK 源码课</a> 的 SIMD&#x2F;缓存行优化哲学异曲同工。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>LLM 推理</tag>
+        <tag>KV Cache</tag>
+        <tag>AI 基础设施</tag>
+        <tag>llama.cpp</tag>
+        <tag>GGML</tag>
+        <tag>GGUF</tag>
+        <tag>量化</tag>
+        <tag>SIMD</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Open vSwitch 源码学习报告 · 从进程模型到数据面</title>
+    <url>/post/ovs-source-code.html</url>
+    <content><![CDATA[<p>Open vSwitch 是一个”看着简单、读起来吓人”的项目：核心就一句话——<strong>第一次见到的包走慢路径问用户态，再见到的包在内核里直接转发</strong>。但围绕这一句话，它长出了三个进程、一套数据库、四层 OpenFlow 栈、一套 netlink 方言和三套缓存。</p>
+<p>这份报告的目标不是”读完”，而是<strong>建立心智模型</strong>：先看全景，再看数据包怎么走，最后才进各个模块的源码。每一处结论都标 <code>文件:行号</code>，并且区分<strong>源码实现</strong>、<strong>注释说明</strong>与<strong>推断</strong>；本仓库里确实查不到的，直接写”未在源码中确认”。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>/Users/cooldercoolder/git/ovs</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>e77c3bac93f5f62234e5e586b6b02488a43e4557</code></td>
+</tr>
+<tr>
+<td>版本</td>
+<td>v4.0.90（分支 main）</td>
+</tr>
+<tr>
+<td>关键前提</td>
+<td><strong>仓库已无 <code>datapath/</code> 目录</strong>，2022 年由 <code>422e90437</code>「make: Remove the Linux datapath」移除，内核模块随内核树维护</td>
+</tr>
+<tr>
+<td>核心文件</td>
+<td><code>ofproto/ofproto.c</code> 9543 行 · <code>ofproto/ofproto-dpif.c</code> 7572 行 · <code>ofproto/ofproto-dpif-upcall.c</code> 3825 行 · <code>ofproto/ofproto-dpif-xlate.c</code> 8931 行 · <code>lib/dpif-netlink.c</code> 4472 行 · <code>lib/dpif-netdev.c</code> 9442 行</td>
+</tr>
+<tr>
+<td>OVSDB</td>
+<td><code>vswitchd/vswitch.ovsschema</code> 749 行，19 张表</td>
+</tr>
+</tbody></table>
+<h2 id="已产出模块"><a href="#已产出模块" class="headerlink" title="已产出模块"></a>已产出模块</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>模块</th>
+<th>一句话重点</th>
+<th>页面</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>01</td>
+<td>整体架构与进程模型</td>
+<td>三个进程 + 内核模块；<code>datapath_type</code> 空串归一化为 <code>system</code></td>
+<td><a href="/course/ovs/arch.html">进入</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td>数据包处理全流程</td>
+<td>可播放动画：8 步慢路径 &#x2F; 4 步快路径，<code>xlate</code> 一次翻译同时算 mask</td>
+<td><a href="/course/ovs/packet.html">进入</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td>OVSDB</td>
+<td>19 张表树状浏览器；precommit 八步；IDL 的 <code>wait</code> 乐观并发</td>
+<td><a href="/course/ovs/ovsdb.html">进入</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td>OpenFlow 协议栈</td>
+<td><strong>FlowMod 不写内核流表</strong>，只改用户态 classifier，失效靠 <code>tables_version</code></td>
+<td><a href="/course/ovs/ofproto.html">进入</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td>Datapath 接口层</td>
+<td><strong>一套编码两个消费者</strong>：同一串 nlattr 既下内核也自己执行</td>
+<td><a href="/course/ovs/datapath.html">进入</a></td>
+</tr>
+</tbody></table>
+<p>行前提醒：本站首页的<a href="/course/ovs/index.html">全景架构图</a>节点可以点击跳转，是理解全局最快的方式。</p>
+<h2 id="手册"><a href="#手册" class="headerlink" title="手册"></a>手册</h2><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="/course/ovs/params.html">参数手册</a></td>
+<td>20 条高频&#x2F;易误解配置，按”影响大 &#x2F; 常调 &#x2F; 易误解”筛选，支持搜索、模块筛选、排序、展开</td>
+</tr>
+<tr>
+<td><a href="/course/ovs/glossary.html">术语表</a></td>
+<td>29 个术语中英对照，每条附源码位置与常见坑</td>
+</tr>
+</tbody></table>
+<h2 id="三个最容易踩的坑"><a href="#三个最容易踩的坑" class="headerlink" title="三个最容易踩的坑"></a>三个最容易踩的坑</h2><p><strong>① <code>ovs-dpctl dump-flows</code> 行数 ≠ 下发的规则数。</strong><br><code>rule_construct()</code>（<code>ofproto-dpif.c:4931-4951</code>）里**没有 <code>dpif_flow_put</code>**，只做校验和统计初始化。内核流表是第一个包触发 upcall 时才生成的，所以下 10 万条规则，内核里可能只有几百条。</p>
+<p><strong>② 下标 254 是隐藏表，不是 255。</strong><br>可用表 0–253，<code>TBL_INTERNAL = 254</code>（<code>ofproto-dpif.h:68</code>）。写 255 会直接被拒。</p>
+<p><strong>③ 用户态流表和内核流表不是同一份东西。</strong><br><code>OVS_KEY_ATTR_PACKET_TYPE</code>（29 号）是用户态”抢占”的号段，uAPI 注释写着 <em>should not be sent to the kernel</em>，下发前会被 <code>put_exclude_packet_type()</code>（<code>dpif-netlink.c:4248</code>）剥掉。所以 <code>dump-flows</code> 里看到的字段，内核流表里不一定有。</p>
+<h2 id="源码引用约定"><a href="#源码引用约定" class="headerlink" title="源码引用约定"></a>源码引用约定</h2><ul>
+<li>每个结论后标 <code>路径:行号</code> 或 <code>路径:函数名</code>；</li>
+<li>标注区分：<strong>源码实现</strong>（有代码）&#x2F; <strong>注释说明</strong>（作者原话）&#x2F; <strong>推断</strong>（我的判断）；</li>
+<li>涉及内核内部实现的地方一律写”未在源码中确认”——因为本仓库不含内核模块代码，只含 uAPI 契约（<code>include/linux/openvswitch.h</code>，1238 行）与用户态侧实现。</li>
+</ul>
+<h2 id="后续"><a href="#后续" class="headerlink" title="后续"></a>后续</h2><p>还差四个模块：DPDK 与高性能转发、QoS &#x2F; 流控、命令行工具与运维入口、构建测试与调试，以及最后的自检清单页（逐条标注哪些结论有源码支撑）。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>网络虚拟化</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>OVS</tag>
+        <tag>OpenFlow</tag>
+        <tag>OVSDB</tag>
+        <tag>数据面</tag>
+        <tag>内核网络</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Hello World</title>
+    <url>/post/hello-world.html</url>
+    <content><![CDATA[<p>Welcome to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a> for more info. If you get any problems when using Hexo, you can find the answer in <a href="https://hexo.io/docs/troubleshooting.html">troubleshooting</a> or you can ask me on <a href="https://github.com/hexojs/hexo/issues">GitHub</a>.</p>
+<h2 id="Quick-Start"><a href="#Quick-Start" class="headerlink" title="Quick Start"></a>Quick Start</h2><h3 id="Create-a-new-post"><a href="#Create-a-new-post" class="headerlink" title="Create a new post"></a>Create a new post</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">$ hexo new <span class="string">&quot;My New Post&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>More info: <a href="https://hexo.io/docs/writing.html">Writing</a></p>
+<h3 id="Run-server"><a href="#Run-server" class="headerlink" title="Run server"></a>Run server</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">$ hexo server</span><br></pre></td></tr></table></figure>
+
+<p>More info: <a href="https://hexo.io/docs/server.html">Server</a></p>
+<h3 id="Generate-static-files"><a href="#Generate-static-files" class="headerlink" title="Generate static files"></a>Generate static files</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">$ hexo generate</span><br></pre></td></tr></table></figure>
+
+<p>More info: <a href="https://hexo.io/docs/generating.html">Generating</a></p>
+<h3 id="Deploy-to-remote-sites"><a href="#Deploy-to-remote-sites" class="headerlink" title="Deploy to remote sites"></a>Deploy to remote sites</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">$ hexo deploy</span><br></pre></td></tr></table></figure>
+
+<p>More info: <a href="https://hexo.io/docs/one-command-deployment.html">Deployment</a></p>
+
+]]></content>
+  </entry>
+  <entry>
+    <title>源码分析 · 栏目路线图</title>
+    <url>/post/source-code-roadmap.html</url>
+    <content><![CDATA[<p>这个栏目只做一件事：<strong>把一份真实工程的源码读薄</strong>。不是 API 用法，不是调优技巧，是”这段代码为什么必须这么写”。</p>
+<p>记录一下栏目怎么组织、已完成的进度、以及后面 OVS 和 Kubernetes 打算怎么做，免得下次开工先花半小时想格式。</p>
+<span id="more"></span>
+
+<h2 id="分类结构"><a href="#分类结构" class="headerlink" title="分类结构"></a>分类结构</h2><p>站点按「领域 → 项目」两级分类，不搞更多层级（再深一层在列表页就看不清了）：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">源码分析</span><br><span class="line">├── Linux 1.0          ← 已完结，10 课</span><br><span class="line">├── Open vSwitch       ← 进行中</span><br><span class="line">└── Kubernetes         ← 已发布（v1.38 控制面）</span><br></pre></td></tr></table></figure>
+
+<p>新开一个项目就在 <code>源码分析</code> 下加一个二级分类，不要另起一级。一级分类留给”内容类型”（源码分析 &#x2F; 工具 &#x2F; 方法论），二级才是项目名。这样「整个站点有哪几类内容」永远是一眼能看完的。</p>
+<h2 id="进度"><a href="#进度" class="headerlink" title="进度"></a>进度</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>版本 &#x2F; 规模</th>
+<th>状态</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Linux 1.0</td>
+<td>1.0.0 · 506 文件 &#x2F; 17 万行</td>
+<td>✅ 完结</td>
+<td><a href="/post/linux1-source-code-course.html">十课课程</a></td>
+</tr>
+<tr>
+<td>Open vSwitch</td>
+<td>待定 · 数据平面核心</td>
+<td>🚧 进行中</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Kubernetes</td>
+<td>v1.38.0-beta.0 · 1.4 万文件 &#x2F; 422 万行</td>
+<td>✅ 已发布</td>
+<td><a href="/post/kubernetes-internals.html">内部机制导读</a></td>
+</tr>
+</tbody></table>
+<h2 id="OVS-打算怎么切"><a href="#OVS-打算怎么切" class="headerlink" title="OVS 打算怎么切"></a>OVS 打算怎么切</h2><p>OVS 的坑在于它有三层完全不同的世界，混着读一定读不下去：</p>
+<ol>
+<li><strong>用户态守护进程</strong>（<code>ovs-vswitchd</code>）——流表、OpenFlow、ofproto 抽象层。逻辑最重，但和内核无关。</li>
+<li><strong>datapath 内核模块</strong>（<code>openvswitch.ko</code>）——收包、查 flow key、执行 actions。这是性能的真正来源。</li>
+<li><strong>两者之间的 netlink 通道</strong>——<code>dpif-netlink</code>，也是”为什么改一条流表要几百微秒”的答案。</li>
+</ol>
+<p>按 1 → 3 → 2 的顺序读：先搞清楚”想要什么行为”，再看”怎么下发给内核”，最后看”内核怎么执行”。反过来读会卡在 megaflow 掩码上。</p>
+<h2 id="Kubernetes-打算怎么切"><a href="#Kubernetes-打算怎么切" class="headerlink" title="Kubernetes 打算怎么切"></a>Kubernetes 打算怎么切</h2><p>K8s 代码量比 Linux 1.0 大两个数量级，只能挑主链路：</p>
+<ul>
+<li><strong>apiserver 的请求生命周期</strong>：一个 <code>create pod</code> 从 HTTP handler 到 etcd 到 watch 事件广播</li>
+<li><strong>controller 的 reconcile 循环</strong>：为什么”事件驱动 + 定时全量”要同时存在</li>
+<li><strong>kubelet 的 Pod 同步</strong>：从 <code>syncLoop</code> 到一个容器真的被 runtime 拉起来</li>
+</ul>
+<p>每个主题独立成篇，不追求覆盖全，追求”这条链路能自己讲清楚”。</p>
+<h2 id="文章体例（给自己定的规矩）"><a href="#文章体例（给自己定的规矩）" class="headerlink" title="文章体例（给自己定的规矩）"></a>文章体例（给自己定的规矩）</h2><p>每篇源码分析都按这个骨架写，读者的预期才稳定：</p>
+<ol>
+<li><strong>直觉先行</strong>——先给一个生活类比或一张图，让人知道这东西在解决什么问题。</li>
+<li><strong>带坐标</strong>——所有结论标 <code>文件:行号</code>（或 <code>函数名</code>），可核对，不许含糊说”大概在某处”。</li>
+<li><strong>不套现代概念</strong>——读 1.0 就说 1.0 的话；现代内核的术语回填进去会掩盖真实的设计动机。</li>
+<li><strong>一课一练</strong>——每篇末尾给 2–3 个能动手验证的任务，加几道自测题。</li>
+<li><strong>写明版本</strong>——老代码必须有明确 commit &#x2F; 版本号，否则半年后自己都对不上。</li>
+</ol>
+<h2 id="目录约定"><a href="#目录约定" class="headerlink" title="目录约定"></a>目录约定</h2><ul>
+<li>课程类长内容（多页、带自定义排版）放 <code>source/course/&lt;project&gt;/</code>，配 <code>skip_render</code>，按原样输出。</li>
+<li>单篇分析放 <code>_posts/</code>，进分类、进搜索、进归档。</li>
+<li>长课程在 <code>_posts/</code> 里只留<strong>一篇总览</strong>，指向课程页，不重复正文。</li>
+</ul>
+<p>这样站点首页和分类页不会被十篇同质文章刷屏，而深度内容仍然是完整的。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>OVS</tag>
+        <tag>Kubernetes</tag>
+        <tag>路线图</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>CentOS 7 内核源码导读 · 从一次 read() 走到底</title>
+    <url>/post/centos7-kernel-source-code-course.html</url>
+    <content><![CDATA[<p>CentOS 7 用的是 <code>3.10.0-862</code>，一个被 RHEL 打了五年补丁的 3.10。1,908 万行 C 与 H 代码，38,198 个文件，其中 63% 在 <code>drivers/</code>——真正决定”系统怎么运转”的 <code>kernel/ + mm/ + fs/ + net/</code> 加起来不到 13%。</p>
+<p>所以这份报告不按目录讲，按<strong>一条路径</strong>讲：一个字节从磁盘到你的 <code>buf</code>，中间经过了谁的锁、谁的队列、谁在什么时候被唤醒。看懂这条线，<code>write</code>、<code>mmap</code>、<code>recv</code> 都是它的变体。</p>
+<span id="more"></span>
+
+<h2 id="报告数据"><a href="#报告数据" class="headerlink" title="报告数据"></a>报告数据</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码版本</td>
+<td>3.10.0-862.2.3.el7（RHEL 7.5）</td>
+</tr>
+<tr>
+<td>文件与代码行</td>
+<td>38,198 个 <code>.c</code> <code>.h</code>，19,083,101 行</td>
+</tr>
+<tr>
+<td>已定位符号</td>
+<td>153 个（函数 &#x2F; 结构体 &#x2F; 表）</td>
+</tr>
+<tr>
+<td>解析结构体</td>
+<td>19 个 &#x2F; 611 个字段</td>
+</tr>
+<tr>
+<td>可查参数</td>
+<td>276 个运行期 sysctl + 27 个编译期 Kconfig</td>
+</tr>
+<tr>
+<td>默认值可溯源</td>
+<td>247 个（其余 29 个显示”未确认”）</td>
+</tr>
+<tr>
+<td>系统调用表</td>
+<td>357 条（含 ABI 与表行号）</td>
+</tr>
+<tr>
+<td>页面源码引用</td>
+<td>148 处，全部由脚本解析，零手抄</td>
+</tr>
+</tbody></table>
+<h2 id="十四个分节"><a href="#十四个分节" class="headerlink" title="十四个分节"></a>十四个分节</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>内容</th>
+<th>看点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td><a href="/course/centos7-kernel/#p0">全景与读法</a></td>
+<td>可点击架构图 · 仓库体量分布 · 可信度约定</td>
+</tr>
+<tr>
+<td>01</td>
+<td><a href="/course/centos7-kernel/#p1">架构与进程模型</a></td>
+<td><code>task_struct</code> 195 字段 · 进程与线程只是 clone 标志不同</td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="/course/centos7-kernel/#p2">主流程：一次 read()</a></td>
+<td><strong>分步动画，快&#x2F;慢路径可切换</strong> · 系统调用表浏览器</td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="/course/centos7-kernel/#p3">持久化：VFS &#x2F; ext4</a></td>
+<td>四对象生命周期 · 延迟分配 · 回写时间线</td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="/course/centos7-kernel/#p4">协议栈：TCP&#x2F;IP</a></td>
+<td>收包时序 · 头部预测快慢路径 · <code>sk_buff</code> 指针移动</td>
+</tr>
+<tr>
+<td>05</td>
+<td><a href="/course/centos7-kernel/#p5">执行引擎：调度 &#x2F; 内存</a></td>
+<td>CFS 记账 · 伙伴系统与 SLUB · 水位</td>
+</tr>
+<tr>
+<td>06</td>
+<td><a href="/course/centos7-kernel/#p6">高性能：软中断 &#x2F; NAPI</a></td>
+<td>10 轮上限 · per-CPU · GRO</td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="/course/centos7-kernel/#p7">资源控制：cgroup</a></td>
+<td>组即调度实体 · shares 与 quota 的区别</td>
+</tr>
+<tr>
+<td>08</td>
+<td><a href="/course/centos7-kernel/#p8">运维入口：proc &#x2F; sysctl</a></td>
+<td><code>ctl_table</code> 表驱动 · 写入路径</td>
+</tr>
+<tr>
+<td>09</td>
+<td><a href="/course/centos7-kernel/#p9">构建、测试与调试</a></td>
+<td>Kbuild 三步 · ftrace &#x2F; kprobe &#x2F; kdump</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="/course/centos7-kernel/#p10">数据结构浏览器</a></td>
+<td>19 个结构体 611 字段，带行号，可搜</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="/course/centos7-kernel/#p11">参数手册</a></td>
+<td>可搜索&#x2F;筛选&#x2F;排序，按重要性排序</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="/course/centos7-kernel/#p12">术语表</a></td>
+<td>36 条中英对照</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="/course/centos7-kernel/#p13">自检清单</a></td>
+<td>20 条结论逐条标可信度 + 脚本校验表</td>
+</tr>
+</tbody></table>
+<h2 id="怎么读"><a href="#怎么读" class="headerlink" title="怎么读"></a>怎么读</h2><p><strong>先看图，再看路，最后查表。</strong> 第 00 章那张架构图记住两条纵线（文件 &#x2F; 网络）和两层底座（内存 &#x2F; 调度中断），后面每一章都挂在这张图上。第 02 章是重心，动画走一遍比读十页文字管用。第 10–12 章是查表用的，不必一次读完。</p>
+<h2 id="几个容易记错的点"><a href="#几个容易记错的点" class="headerlink" title="几个容易记错的点"></a>几个容易记错的点</h2><p>备课过程中真实踩过的坑，提前说，省你时间：</p>
+<ul>
+<li><strong>这个仓库没有汇编。</strong> <code>git ls-files &#39;*.S&#39;</code> 输出为空，<code>arch/x86/kernel/entry_64.S</code> 根本不存在。所以”用户态怎么掉进内核”那几条指令、中断入口的寄存器保存，一律标”未确认”，只用 <code>Documentation/x86/entry_64.txt</code> 的文档描述补位。</li>
+<li><strong>3.10 的符号名和 4.x 不一样。</strong> 是 <code>do_fork</code> 不是 <code>_do_fork</code>，是 <code>do_sync_read</code> 不是 <code>new_sync_read</code>，是 <code>ext4_file_write</code> 不是 <code>ext4_file_write_iter</code>，是 <code>wb_writeback</code> 不是 <code>wb_workfn</code>，是 <code>run_ksoftirqd</code> 不是 <code>ksoftirqd()</code>。照着新书读老内核，会一路找不到函数。</li>
+<li><strong><code>sched_latency_ns</code> 不是时间片。</strong> CFS 没有固定时间片，片长由 <code>sched_slice()</code> 按当前负载现算；这个 6ms 只是”目标调度周期”。</li>
+<li><strong><code>somaxconn</code> 不是 SYN 队列。</strong> 它是 accept 队列（已完成三次握手的），半连接队列看 <code>tcp_max_syn_backlog</code>。</li>
+<li><strong><code>dirty_expire_centisecs</code> 不决定何时开始写。</strong> 它只决定”最晚多久必须写”，什么时候开始写由 <code>dirty_background_ratio</code> 决定。</li>
+<li><strong><code>swappiness</code> 不控制是否用 swap。</strong> 它只调”回收匿名页 vs 丢页缓存”的倾向，60 是默认值不是阈值。</li>
+</ul>
+<h2 id="数据是怎么来的"><a href="#数据是怎么来的" class="headerlink" title="数据是怎么来的"></a>数据是怎么来的</h2><p>页面里所有 <code>文件:行号</code> 都不是手打的。三个脚本：<code>scan_repo.py</code> 扫仓库出 <code>baseline.json</code>，<code>gen_data.py</code> 转成站点消费的 <code>data.js</code>，<code>verify.py</code> 在构建后校验”页面里每个引用是否真存在于数据中”——148 处引用、102 个唯一符号，0 处悬空。</p>
+<p>如果某处条目在数据里查不到，页面会显示 **”未在源码中确认”**，而不是显示一个编出来的行号。</p>
+<hr>
+<p>全部页面为自包含 HTML（一个文件 + 三个静态资源），离线可开，支持深色模式和手机浏览。源码路径：<code>~/git/linux/centos7-kernel</code>。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>Linux 内核</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>CentOS7</tag>
+        <tag>Linux内核</tag>
+        <tag>页缓存</tag>
+        <tag>CFS调度</tag>
+        <tag>TCP/IP</tag>
+        <tag>cgroup</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>DPDK 源码学习报告 · 收发包全链路，从网线到网线</title>
+    <url>/post/dpdk-source-code.html</url>
+    <content><![CDATA[<p>DPDK 的核心就一句话：<strong>内核不再碰网卡，用户态程序用独占的 CPU 核死循环轮询网卡队列，数据包通过 DMA 直接写进用户态大页内存里的 mbuf，全程零系统调用、零中断、零拷贝。</strong>但围绕这一句话，它长出了一套环境抽象层（EAL）、一个两 cacheline 布局的包描述符（mbuf）、一个三层借还的对象池（mempool）、一个四指针无锁环（rte_ring）、一层薄如纸的函数指针抽象（ethdev）和六十多个轮询驱动（PMD）。</p>
+<p>这份报告以 <code>examples/l2fwd</code> 为主线，把”一个包从网线进、从网线出”的每一环拆到源码级。目标不是读完 300 万行，而是<strong>建立心智模型</strong>：先看全景，再看包的旅程，最后才进各模块。每条结论标 <code>文件:行号</code>，区分<strong>源码实现 &#x2F; 注释说明 &#x2F; 推断 &#x2F; 未确认</strong>四种可信度；结构性事实（字段表、行号映射、参数默认值）全部由脚本从源码解析生成，不手抄。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>/Users/cooldercoolder/git/dpdk</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>80ecef6d1f71fcebc0a51d7cabc51f73ee142ff2</code></td>
+</tr>
+<tr>
+<td>版本</td>
+<td>v24.03.0-rc3</td>
+</tr>
+<tr>
+<td>主线</td>
+<td><code>examples/l2fwd/main.c</code> 932 行（二层转发骨架）</td>
+</tr>
+<tr>
+<td>驱动样本</td>
+<td><code>drivers/net/ixgbe/ixgbe_rxtx.c</code>（Intel 10G 标量+向量路径）</td>
+</tr>
+<tr>
+<td>关键文件</td>
+<td><code>lib/eal/linux/eal.c</code> 1443 行 · <code>lib/mbuf/rte_mbuf_core.h</code> 771 行 · <code>lib/mempool/rte_mempool.h</code> 1995 行 · <code>lib/ethdev/rte_ethdev.h</code> 6924 行</td>
+</tr>
+<tr>
+<td>事实生成</td>
+<td><code>gen_facts.py</code> 解析出 27 个 mbuf 字段、37 个 EAL 长选项、23 个宏默认值、45 个函数行号映射</td>
+</tr>
+</tbody></table>
+<h2 id="模块导览"><a href="#模块导览" class="headerlink" title="模块导览"></a>模块导览</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>模块</th>
+<th>一句话重点</th>
+<th>页面</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td>收发包主流程</td>
+<td>可播放动画：8 步标量路径 &#x2F; 向量路径切换，DMA→DD 位→mbuf 换血→攒批→门铃</td>
+<td><a href="/course/dpdk/packet.html">进入</a></td>
+</tr>
+<tr>
+<td>01</td>
+<td>EAL 与线程模型</td>
+<td><code>rte_eal_init</code> 20 余步流水；lcore&#x3D;绑死物理核的 pthread；VFIO 让用户态安全 DMA</td>
+<td><a href="/course/dpdk/eal.html">进入</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td>mbuf &#x2F; mempool</td>
+<td>128B 描述符两条 cacheline；per-lcore 缓存让借还<strong>零原子操作</strong></td>
+<td><a href="/course/dpdk/memory.html">进入</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td>无锁 ring</td>
+<td>CAS 只保护”预约”，搬运并行，tail 按序发布——附 8 步竞争动画</td>
+<td><a href="/course/dpdk/ring.html">进入</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td>ethdev 与 PMD</td>
+<td>通用层只有函数指针一跳；ixgbe 收包五件事逐段拆解</td>
+<td><a href="/course/dpdk/pmd.html">进入</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td>高性能路径</td>
+<td>SSE 一条指令处理 4 描述符；FAST_FREE 契约；RSS；LPM 查表</td>
+<td><a href="/course/dpdk/fastpath.html">进入</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td>运维与构建</td>
+<td>testpmd、devbind&#x2F;hugepages 工具、meson 构建、无网卡 vdev 实验</td>
+<td><a href="/course/dpdk/ops.html">进入</a></td>
+</tr>
+</tbody></table>
+<p>行前提醒：<a href="/course/dpdk/index.html">全景架构图</a>节点可点击跳转，是建立全局印象最快的方式。</p>
+<h2 id="工具页"><a href="#工具页" class="headerlink" title="工具页"></a>工具页</h2><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="/course/dpdk/structs.html">结构体浏览器</a></td>
+<td>rte_mbuf &#x2F; rte_ring &#x2F; rte_mempool_cache 逐字段表格，含行号、条件编译分支、源码注释原文，<strong>脚本生成</strong></td>
+</tr>
+<tr>
+<td><a href="/course/dpdk/params.html">参数手册</a></td>
+<td>28 条精选参数按”影响大 &#x2F; 常调 &#x2F; 易误解”筛选 + 37 个 EAL 选项全量表 + 宏默认值表，可搜索&#x2F;筛选&#x2F;排序</td>
+</tr>
+<tr>
+<td><a href="/course/dpdk/glossary.html">术语表</a></td>
+<td>35 个术语中英对照，每条附源码位置</td>
+</tr>
+<tr>
+<td><a href="/course/dpdk/check.html">自检清单</a></td>
+<td>56 条关键结论逐条标注可信度，含已知局限的诚实声明</td>
+</tr>
+</tbody></table>
+<h2 id="五个最值得记住的源码细节"><a href="#五个最值得记住的源码细节" class="headerlink" title="五个最值得记住的源码细节"></a>五个最值得记住的源码细节</h2><p><strong>① 收包的本质是”mbuf 换血”，不是拷贝。</strong><br><code>ixgbe_recv_pkts</code>（<code>ixgbe_rxtx.c:1784</code>）里，旧 mbuf 装着网卡 DMA 好的数据交给应用，同时从 mempool 拿一个新 mbuf 把它的 IOVA 填回描述符（<code>:1899-1905</code>）。交接的是指针，数据一直躺在大页里没动过——这就是零拷贝的实现形态。分配失败时<strong>不丢包</strong>：rx_tail 不推进，下轮重收（<code>:1846-1860</code> 注释原话 “This policy do not drop the packet”）。</p>
+<p><strong>② DD 位是软硬件之间唯一的同步协议。</strong><br>网卡 DMA 完数据最后置 DD（Descriptor Done）位；CPU 见 DD 才读其它字段。源码用 volatile + acquire fence 双保险防乱序（<code>ixgbe_rxtx.c:1813-1836</code>），注释明确解释了为什么 “the DD status bit must not be read after any other descriptor fields”。没有中断、没有锁，就靠这一个 bit。</p>
+<p><strong>③ 门铃寄存器要攒着按。</strong><br>每写一次 RDT&#x2F;TDT 都是一次几百 ns 的 PCIe 事务。ixgbe 攒够 <code>rx_free_thresh=32</code> 个空描述符才写一次 RDT（<code>ixgbe_rxtx.c:1971-1981</code>），而且写的是 <code>rx_id-1</code>——注释说这是防止 RDT&#x3D;&#x3D;RDH 被硬件误判为环满。应用侧同理：<code>tx_buffer</code> 攒 32 个包或超 100µs 才真正 <code>tx_burst</code>（<code>l2fwd/main.c:52,244-251</code>）。</p>
+<p><strong>④ 无锁 ring 的 CAS 只保护”预约”。</strong><br><code>__rte_ring_move_prod_head</code>（<code>rte_ring_c11_pvt.h:55</code>）用 CAS 抢 head 区间，抢到后各线程<strong>并行</strong> memcpy 自己的槽位，最后 tail 必须等前序完成才能按序 release（<code>:15-29</code>）。临界区被压缩到一条指令，这是它比自旋锁队列快的根本原因。注意 SP&#x2F;SC 标志是<strong>正确性约束</strong>：设了 SP 再多线程入队，head 普通写直接互相覆盖。</p>
+<p><strong>⑤ 热路径薄到只剩一次间接跳转。</strong><br><code>rte_eth_rx_burst</code>（<code>rte_ethdev.h:6079</code>）展开后就是 <code>rte_eth_fp_ops[port_id].rx_pkt_burst(qd, …)</code> 一跳。参数校验全包在 <code>#ifdef RTE_ETHDEV_DEBUG_RX</code> 里，默认构建不定义。fp_ops 表 RX&#x2F;TX 各占一条 cacheline（<code>rte_ethdev_core.h:87</code>），收包核只拉自己那 64 字节。</p>
+<h2 id="三个最容易踩的坑"><a href="#三个最容易踩的坑" class="headerlink" title="三个最容易踩的坑"></a>三个最容易踩的坑</h2><p><strong>① <code>--no-huge</code> 不是”只是不用大页”。</strong><br>它连内存都缩到 64MB（<code>MEMSIZE_IF_NO_HUGE_PAGE</code>，<code>eal.c:58</code>），物理地址不稳定，物理网卡 DMA 基本不可用。只配 vdev 做功能冒烟。</p>
+<p><strong>② ring 请求 1024 实际只能放 1023。</strong><br>默认 <code>capacity = size - 1</code>（留一格分辨满&#x2F;空，<code>rte_ring_core.h:126-128</code>）。要精确容量加 <code>RING_F_EXACT_SZ</code>，代价是内部向上取 2 的幂。</p>
+<p><strong>③ 开了 MBUF_FAST_FREE 就不能发 clone 包。</strong><br>契约写在注释里（<code>rte_ethdev.h:1591-1595</code>）：同队列所有 mbuf 必须同池且 refcnt&#x3D;1。违约后果是驱动把不该还的对象还进池——池污染，随后随机崩溃。这是<strong>用契约换性能</strong>的设计，机制不校验，全靠应用自觉。</p>
+<h2 id="与站内其它课程的关系"><a href="#与站内其它课程的关系" class="headerlink" title="与站内其它课程的关系"></a>与站内其它课程的关系</h2><p><a href="/course/libpcap/index.html">libpcap 课程</a>讲”包如何从内核拷到用户态”（慢），<a href="/course/ovs/index.html">OVS 课程</a>讲”内核流表缓存转发”（快），DPDK 则是”根本不让内核参与数据面”（更快）。三者对照读，Linux 网络栈的性能取舍就通了。</p>
+<h2 id="方法与局限"><a href="#方法与局限" class="headerlink" title="方法与局限"></a>方法与局限</h2><ul>
+<li>全部结构性事实由 <code>gen_facts.py</code> 从源码解析（字段表带条件编译分支标注，函数行号 45&#x2F;45 命中）。</li>
+<li>驱动只逐行核验了 ixgbe；RTS&#x2F;HTS ring 变体、meter&#x2F;sched 库仅确认存在，未逐行核验。</li>
+<li>无网卡 vdev 实验命令为组合推断，未实测（分析环境为 macOS）。</li>
+<li>性能数量级（14.88Mpps@10G 等）为算术推断，非实测。</li>
+<li>详见<a href="/course/dpdk/check.html">自检清单</a>：56 条结论逐条标注。</li>
+</ul>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>高性能网络</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>DPDK</tag>
+        <tag>PMD</tag>
+        <tag>mbuf</tag>
+        <tag>无锁队列</tag>
+        <tag>零拷贝</tag>
+        <tag>大页内存</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码</title>
+    <url>/post/zhisuan-network-source-code-course.html</url>
+    <content><![CDATA[<p>市面上智算方案到底有哪些？硬件怎么分布、网怎么组？一句话版本：<strong>NVIDIA 走「单机 8 卡 + IB rail 胖树」的 scale-out 路线（DGX SuperPOD），GB200 NVL72 把 scale-up 域扩到整机柜 72 卡，华为 CloudMatrix384 用 16 柜全光互联把 384 颗昇腾拼成「一台大计算机」</strong>。而无论哪家硬件，NCCL 都要在初始化时把机房布线「编译」成 Ring&#x2F;Tree——这份导读带你把这条编译链读穿。</p>
+<p>这份报告面向「会 C 和 Linux 命令行，但没接触过智算组网、RDMA、集合通信拓扑」的读者。不要求改源码，只要求读完脑子里有一张图：一台 DGX 的 8 张卡怎么经 NVLink 抱成团，8 张 IB 网卡怎么按 rail 对齐接上 leaf 交换机，NCCL 怎么探测拓扑、算距离、搜环树，以及卡在哪一环该看哪里。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>~/git/nccl</code> · <code>2.32.7</code> · commit <code>351f33f</code>（2026-11-23）· src 556 文件 &#x2F; 177,870 行</td>
+</tr>
+<tr>
+<td>组网核心</td>
+<td><code>src/graph/</code> 10 文件 &#x2F; 8,349 行（topo&#x2F;paths&#x2F;search&#x2F;connect&#x2F;xml）</td>
+</tr>
+<tr>
+<td>硬件规格</td>
+<td>DGX SuperPOD H100 参考架构、GB200 NVL72 公开资料、华为昇腾硬件彩页，逐条标出处</td>
+</tr>
+<tr>
+<td>第三方测算</td>
+<td>CloudMatrix384 光模块&#x2F;功耗（SemiAnalysis），单独标注不与官方规格混排</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/zhisuan-network/index.html">智算组网全景课</a>（交互式：可点击全景架构图、18 步跨机 AllReduce 动画、5 种拓扑形态浏览器、8 个结构体浏览器、39 个策展参数 + 240 个全量参数、25 条术语、42 条自检清单）</p>
+<h2 id="先建立心智模型：物流园区"><a href="#先建立心智模型：物流园区" class="headerlink" title="先建立心智模型：物流园区"></a>先建立心智模型：物流园区</h2><p>把一个智算集群想成一座物流园区：</p>
+<ul>
+<li><strong>每台 8 卡服务器是一栋厂房</strong>：厂房内部 8 个车间之间有高速传送带（NVLink，每卡 900GB&#x2F;s 双向），这是 scale-up 域。</li>
+<li><strong>厂房之间有 8 条专属货运通道</strong>（8 张 IB 网卡，NDR 各 50GB&#x2F;s）：同号通道直连同一个分拣中心（rail leaf 交换机），A 厂 3 号窗只对接 B 厂 3 号窗——这就是 <strong>rail-optimized</strong>。分拣中心之间才有高速公路（spine），跨 rail 流量才上去。</li>
+<li><strong>仓库和物业走另外的路</strong>：存储网（独立 IB，checkpoint&#x2F;数据集）和管理网（以太网，SSH&#x2F;监控&#x2F;BMC）与计算网物理分离，三种流量互不抢道。</li>
+</ul>
+<p>机内与机外带宽差约一个数量级（900 vs 8×50 GB&#x2F;s），这个落差就是所有组网设计的出发点：<strong>能不出机的流量绝不出机，必须出机的流量走最短路</strong>。</p>
+<h2 id="三种硬件方案，一句话分工"><a href="#三种硬件方案，一句话分工" class="headerlink" title="三种硬件方案，一句话分工"></a>三种硬件方案，一句话分工</h2><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>路线</th>
+<th>关键数字（出处见课程 12 节）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DGX SuperPOD (H100)</td>
+<td>scale-out · IB rail 胖树</td>
+<td>SU&#x3D;32 节点挂 8 leaf；4 SU&#x3D;127 节点 1016 GPU；计算&#x2F;存储&#x2F;带内&#x2F;带外四网分离</td>
+</tr>
+<tr>
+<td>GB200 NVL72</td>
+<td>scale-up 优先 · 机柜即机器</td>
+<td>72 B200+36 Grace 单柜 NVLink5 全互联，铜缆背板，每卡 1.8TB&#x2F;s 双向</td>
+</tr>
+<tr>
+<td>华为 CloudMatrix384</td>
+<td>系统工程 · 全光超节点</td>
+<td>384 昇腾+192 鲲鹏 16 柜；灵衢 D2D 784GB&#x2F;s；48TB 统一编址；307.2 PFLOPS@FP16</td>
+</tr>
+</tbody></table>
+<p>华为路线的本质是<strong>拿系统工程（光互联+液冷+电力）换单芯片代差</strong>：单卡落后就拼互联规模，代价是约 6912 个 400G 光模块与约 560kW 功耗（SemiAnalysis 测算，非官方口径）。</p>
+<h2 id="三个我认为最容易被讲错的地方"><a href="#三个我认为最容易被讲错的地方" class="headerlink" title="三个我认为最容易被讲错的地方"></a>三个我认为最容易被讲错的地方</h2><ol>
+<li><strong>「8 张网卡是为了冗余」——错。</strong> 是为了带宽聚合 + rail 对齐。NCCL 源码里 <code>railId</code> 由网卡 guid 哈希生成（<code>topo.cc</code> ncclTopoGetNetDevKey），搜索时 <code>CROSS_NIC=0</code> 强制同号 rail 配对（<code>search.cc</code> ncclTopoSearchCheckNet），Postset 还把奇偶机的 channel 对调摊平双向流量——注释原话 “Alternate rings to avoid crossing rails.”。</li>
+<li><strong>「NCCL 能自动发现交换机拓扑」——错。</strong> 它只看得到本机 PCIe&#x2F;NVLink 和网卡属性；交换机世界靠 railId&#x2F;planeId 约定。机房布线错了它只会报 QP 超时——但源码里内置了提示：”the NICs are not cross-rail connected”，让你设 <code>NCCL_CROSS_NIC=0</code> 验证（<code>ibvwrap.cc</code> printIbModifyQpHint）。</li>
+<li><strong>「GDR 有卡就能开」——错。</strong> 还要距离够近：<code>ncclTopoCheckGdr</code> 默认门槛 <code>PATH_PXB</code>（GPU 与 NIC 同 PCIe switch subtree）。DGX 机型把 NIC 和 GPU 放同一 PCIe switch 下就是为这个；距离超了就自动降级走 CPU 内存中转。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构</strong>——三层带宽（NVLink 域&#x2F;rail 计算网&#x2F;spine）与三网分离，一次画清</li>
+<li><strong>主流程：18 步接力</strong>——前 12 步铺路（TCP 引导&#x2F;拓扑融合&#x2F;距离矩阵&#x2F;图搜索&#x2F;QP 建链），后 6 步跑车（机内 ReduceScatter→跨机 rail RDMA→机内 AllGather），可单步动画、切快慢路径</li>
+<li><strong>拓扑与配置存储层</strong>——没有数据库：&#x2F;sys 是事实来源，XML 是运行时状态，环境变量是干预入口；NIC 估速 <code>mbps/8000</code> 一行值得盯</li>
+<li><strong>协议栈</strong>——TCP 引导、IB verbs 数据、以太网管理三张网；IB vs RoCE 的差异被 GID&#x2F;SL&#x2F;TC 参数吸收</li>
+<li><strong>执行引擎：图搜索</strong>——followPath 扣带宽、回溯找环树；预算 524288 步（注释：约一秒）；带宽档位是硬编码数组不是连续优化</li>
+<li><strong>高性能路径四件套</strong>——rail 对齐、PXN（借邻居 GPU 出网，4 条件缺一不可）、GDR、NVLS&#x2F;SHARP 在网归约，每个都有源码落点</li>
+<li><strong>资源控制</strong>——channel 数×带宽档×缓冲配额；BUFFSIZE&#x3D;-2 是哨兵，实际 4MiB</li>
+<li><strong>运维与排障</strong>——NCCL_DEBUG 决策日志→拓扑 dump→ib_write_bw→交换机计数器的证据链</li>
+<li><strong>构建与验证</strong>——nccl-tests 的 busbw 怎么和 rail 物理带宽对账</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 扫描 <code>~/git/nccl</code> 生成 <code>facts.json</code>（219 个 NCCL_PARAM + 21 个 DEFINE_NCCL_PARAM + 38 个 getenv 直读 + 332 个符号行号 + 8 个结构体字段表 + 67 个证据行 + 126 节官方 env 文档 + PATH&#x2F;LINK 宏 + 带宽常量与搜索档位数组）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——行号对不上直接构建失败，本次构建校验 175 条引用。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的写「未在源码中确认」，硬件数字一律标官方出处、第三方测算单独标。42 条结论级说法在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/nvidia-stack/index.html">NVIDIA 全栈源码课</a>（一次 AllReduce 从 GPU 硬件到 NCCL 的 20 步，<strong>单机 8 卡视角</strong>：硬件&#x2F;驱动&#x2F;NCCL 三层怎么协作）。本课是<strong>数据中心组网视角</strong>：不讲驱动产权，讲「几百台机器怎么拼成一个集群」——硬件方案对比、三网分离、rail&#x2F;胖树拓扑、跨机选路源码。两课在 NCCL 图搜索处接壤，但一个往机内深挖（kernel&#x2F;proxy&#x2F;协议），一个往机房铺开（布线&#x2F;QoS&#x2F;排障）。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>NCCL</tag>
+        <tag>RDMA</tag>
+        <tag>智算中心</tag>
+        <tag>组网</tag>
+        <tag>InfiniBand</tag>
+        <tag>RoCE</tag>
+        <tag>Rail-optimized</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>SGLang 源码课 · 一条请求从 HTTP 到 GPU 的全景之旅</title>
+    <url>/post/sglang-source-code-course.html</url>
+    <content><![CDATA[<p>一条 <code>POST /generate</code> 请求，从进 HTTP 到第一个 token 流出去，中间经过了谁的手？答案横跨三个进程：<strong>主进程</strong>（FastAPI + TokenizerManager，async 协程世界）接单翻译，<strong>Scheduler 子进程</strong>（内嵌 ModelRunner，管 GPU）匹配前缀、组 batch、forward、采样，<strong>Detokenizer 子进程</strong>把 token 变回文字送回主进程——ZMQ over ipc:&#x2F;&#x2F; 串成一条流水线，HTTP 进程绝不被 GPU 阻塞。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 LLM 推理引擎」的读者，覆盖<strong>源码、原理、运维、优化</strong>四项。基线是 <strong>v1.0.0</strong>——这一版参数体系、缓存实现、投机 worker 都刚经历大重构，旧博客里一半的函数名已经对不上了，本课全部按新源码核对。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SGLang</td>
+<td><code>~/git/sglang-tar</code> · <code>v1.0.0</code> · commit <code>168f85b3a</code> · srt 2,436 个 .py &#x2F; 1,063,838 行</td>
+</tr>
+<tr>
+<td>参数体系</td>
+<td><code>arg_groups/fields/</code> 12 个 namespace · <strong>563 个字段</strong>（CLI 542）· 28 个推导 hook · 8 个移除 flag</td>
+</tr>
+<tr>
+<td>attention 后端</td>
+<td><strong>24 个</strong>（fa3&#x2F;fa4&#x2F;flashinfer&#x2F;triton&#x2F;trtllm_mha&#x2F;aiter…），按 GPU 架构自动选</td>
+</tr>
+<tr>
+<td>关键依赖</td>
+<td><code>torch==2.14.1</code> · <code>flashinfer_python[cu13]==0.7.4</code> · setuptools-rust（<strong>无 sgl-kernel 独立包</strong>，kernel 已内置）</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/sglang/index.html">SGLang 源码课</a>（交互式：三进程可点击架构图、20 步动画、45 个类结构体浏览器、41 个策展参数 + 563 个字段全量表 + 80 条路由、50 条自检清单）</p>
+<h2 id="先建立心智模型：一家餐厅"><a href="#先建立心智模型：一家餐厅" class="headerlink" title="先建立心智模型：一家餐厅"></a>先建立心智模型：一家餐厅</h2><ul>
+<li><strong>主进程是前台</strong>：FastAPI 接单，tokenize 把菜单翻译成后厨术语，给每条请求建一个 ReqState（里面有个 <code>asyncio.Event</code>）。发完 ZMQ 就去接待下一位，绝不等菜。菜好了批量 <code>event.set()</code> 唤醒等待的协程，SSE 推给客户端。</li>
+<li><strong>Scheduler 是后厨</strong>：死循环「收请求→radix tree 匹配前缀→准入组 batch→GPU forward→采样→回传」。RadixAttention 缓存、两级显存池、准入预算、retract 回收都在这。TP&gt;1 时每 rank 一个进程，rank0 收请求后 broadcast 保证决策一致。</li>
+<li><strong>Detokenizer 是传菜员</strong>：token id 增量解码回文本（处理多字节字符边界），独立进程避免 CPU 开销拖累调度循环。</li>
+</ul>
+<h2 id="v1-0-最容易踩的六个旧认知陷阱"><a href="#v1-0-最容易踩的六个旧认知陷阱" class="headerlink" title="v1.0 最容易踩的六个旧认知陷阱"></a>v1.0 最容易踩的六个旧认知陷阱</h2><ol>
+<li><strong>「schedule_policy 默认 lpm」——过时。</strong> v1.0 默认 <strong>fcfs</strong>（fields&#x2F;schedule.py:92），lpm 要显式开。</li>
+<li><strong>「默认缓存是 RadixCache」——过时。</strong> 默认工厂走 <strong>UnifiedRadixCache</strong>（registry.py:85→179），树核心默认 <strong>Rust</strong>（environ.py:825）。<code>cache_finished_req</code>&#x2F;<code>cache_unfinished_req</code> 已删除，统一为 <code>checkpoint</code> + <code>release_kv_cache</code>（common.py:235&#x2F;385）。</li>
+<li><strong>「mem_fraction_static 默认 0.9」——错。</strong> 默认 <strong>None</strong>，启动时按显存公式推导（memory_hook.py:49），探测失败才兜底 0.95。chunked_prefill_size、cuda_graph_max_bs、attention_backend、投机参数同理——<strong>查实际值用 &#x2F;get_server_info，别背文档</strong>。</li>
+<li><strong>「–disable-cuda-graph 还能用」——错。</strong> 在 REMOVED_FLAGS 里（server_args.py:223），启动直接报错提示改用 <code>--disable-decode-cuda-graph</code> &#x2F; <code>--disable-prefill-cuda-graph</code>。共 8 个旧 flag 如此。</li>
+<li><strong>「host 默认可对外访问」——错。</strong> 默认 <code>127.0.0.1</code> 只监听本机，容器&#x2F;远程部署必须 <code>--host 0.0.0.0</code>。最常见的「服务起了连不上」。</li>
+<li><strong>「ForwardMode 在 forward_batch_info.py &#x2F; Req 有 prefix_indices 字段」——过时。</strong> ForwardMode 搬到独立 forward_mode.py:20；Req 的 KV 状态拆进 ReqKvInfo 子结构，<code>extend_len</code> 是 property（extend_end - prefix_len），没有 extend_input_len&#x2F;prefix_indices 字段。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>进程模型</strong>——三进程流水线，ZMQ ipc:&#x2F;&#x2F; 通道，TP rank0 收+broadcast</li>
+<li><strong>主流程：20 步</strong>——加载期铺路（1-10：参数推导→起进程→load_model→算 KV 容量→建池建树→capture graph→warmup）+ 运行期跑车（11-20：HTTP→tokenize→dispatch→排队→准入→forward→sample→detokenize→SSE），可单步动画</li>
+<li><strong>RadixAttention 与显存池</strong>——radix tree 前缀复用、lock_ref 保护、heapq LRU 级联淘汰；req_to_token（+1 padding 行给 CUDA graph dummy）+ token_to_kv 两级池</li>
+<li><strong>HTTP 与 OpenAI 协议栈</strong>——&#x2F;generate 全功能、&#x2F;v1&#x2F;chat&#x2F;completions 生态兼容、&#x2F;metrics 是 Mount 不是路由</li>
+<li><strong>ModelRunner 与 attention</strong>——forward 三级分派（decode graph replay→prefill piecewise→eager）、24 个后端注册表、LogitsProcessor 只取需要的位置</li>
+<li><strong>高性能路径</strong>——overlap 调度（FutureMap 免 D2H 等待）、CUDA graph 按 bs 档、EAGLE 投机（V2，参数按模型族推导）、TBO 双批重叠</li>
+<li><strong>调度与资源控制</strong>——PrefillAdder 双预算准入、new_token_ratio 预留（0.7 起 600 步衰减）、retract 回收不丢请求</li>
+<li><strong>server_args 与运维</strong>——563 字段 + 28 hook 推导管线、REMOVED_FLAGS、watchdog 300s、&#x2F;metrics、benchmark 三件套（已搬家到 python&#x2F;sglang&#x2F;benchmark&#x2F;）</li>
+<li><strong>构建测试调试</strong>——torch 钉死 2.14.1、内置 kernels + 9 个 Rust crate、Rust 树核心可回退、&#x2F;start_profile</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 用 ast 解析源码生成 <code>facts.json</code>（563 个参数字段含 help&#x2F;choices&#x2F;默认值、130 个符号行号、51 个类的字段表、80 条路由、24 个 attention 后端、8 个 ForwardMode、8 个移除 flag）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——行号对不上直接构建失败。全文 <strong>299 条引用</strong>全部过了这道闸。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的不编。<strong>50 条结论级说法</strong>在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/nvidia-stack/index.html">NVIDIA 全栈源码课</a>（GPU→驱动→NCCL，硬件与通信视角）与 <a href="/course/hami/index.html">HAMi 源码课</a>（GPU 虚拟化调度），均未覆盖 LLM 推理引擎内部。本课是<strong>推理引擎视角</strong>：讲一条请求怎么被调度、KV 怎么被缓存复用、GPU 时间怎么被 overlap&#x2F;graph&#x2F;投机榨干。与 NVIDIA 课在 CUDA graph&#x2F;NCCL 处衔接，与 <a href="/course/ebpf-cilium/index.html">eBPF + Cilium</a> 的「数据面绕过慢路径」设计哲学异曲同工。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>LLM 推理</tag>
+        <tag>KV Cache</tag>
+        <tag>AI 基础设施</tag>
+        <tag>CUDA</tag>
+        <tag>SGLang</tag>
+        <tag>RadixAttention</tag>
+        <tag>投机解码</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅</title>
+    <url>/post/mooncake-source-code-course.html</url>
+    <content><![CDATA[<p>Prefill 节点算完的 KV cache，怎么「飞」进 Decode 节点的显存？答案不是 socket，也不是把数据交给某个传输服务进程——而是嵌在推理进程里的一个 C++ 库 <strong>Mooncake Transfer Engine</strong>：把 KV 池注册成网卡能直接读的内存（拿 rkey 钥匙）、按名字查到对端的「地址簿」（SegmentDesc）、把大请求剁成 64KB 的片撒到多张 RNIC 上（多轨聚合）、用 RDMA 单边 READ 直接拉数据——<strong>对端 CPU 全程不知情</strong>。这就是 Kimi 在用的 KVCache 中心式 PD 分离架构的传输底座。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 RDMA 和推理分离架构」的读者，覆盖<strong>源码、原理、运维、优化</strong>四项。基线是 main 分支 commit <code>90368da</code>（2026-12-08），全部行号按这份源码逐条校验——论文（FAST’25）讲的是设计思想，多协议栈、SIEVE 端点缓存、三层熔断这些是论文之后的实现演进，本课以源码为准。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mooncake</td>
+<td><code>~/git/Mooncake</code> · <code>main</code> · commit <code>90368da</code>（2026-12-08）</td>
+</tr>
+<tr>
+<td>Transfer Engine</td>
+<td>738 个文件 &#x2F; 331,893 行（C++ 为主）</td>
+</tr>
+<tr>
+<td>Mooncake Store</td>
+<td>817 个文件 &#x2F; 352,155 行</td>
+</tr>
+<tr>
+<td>参数体系</td>
+<td>GlobalConfig <strong>83 字段</strong> · 环境变量 <strong>157 个</strong> · gflags <strong>145 个</strong> · CMake 选项 <strong>70 个</strong></td>
+</tr>
+<tr>
+<td>Python 绑定</td>
+<td>TransferEngine + Store 两个 pybind 类共 <strong>182 个方法</strong></td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/mooncake/index.html">Mooncake 源码课</a>（交互式：双节点可点击架构图、18 步主流程动画、16 个结构体浏览器、56 个策展参数 + 157 env&#x2F;145 gflags&#x2F;70 CMake 全量表、37 条术语表、56 条自检清单）</p>
+<h2 id="先建立心智模型：跨省搬家"><a href="#先建立心智模型：跨省搬家" class="headerlink" title="先建立心智模型：跨省搬家"></a>先建立心智模型：跨省搬家</h2><ul>
+<li><strong>注册内存 &#x3D; 给搬家公司配钥匙</strong>：<code>registerLocalMemory</code> 把 KV 池交给网卡（<code>ibv_reg_mr</code>），拿到 lkey&#x2F;rkey。没有钥匙，网卡碰不了这块内存——GPUDirect 场景还得先探测 <code>nvidia_peermem</code> 模块，不在就走 dma-buf 导出。</li>
+<li><strong>SegmentDesc &#x3D; 地址簿</strong>：每个节点把「名字 → 网卡列表 + 每块注册内存的 addr&#x2F;rkey + 拓扑矩阵」发布到元数据服务（HTTP 默认&#x2F;etcd&#x2F;Redis&#x2F;P2P 四后端）。对端 <code>openSegment(name)</code> 拉一份快照缓存住。数据面流量一个字节都不经过元数据服务。</li>
+<li><strong>切片发车 &#x3D; 大货拆箱走多条高速</strong>：大请求按 64KB 剁成 Slice，每片按拓扑选一张「离这块内存近的」源网卡，撒到多轨上聚合带宽；坏一片重试一片，不用重传整个请求。</li>
+<li><strong>单边 RDMA &#x3D; 自助提货</strong>：Decode 侧网卡发 READ，Prefill 侧网卡直接从显存 DMA 数据回去，Prefill 的 CPU 不参与、不感知。TCP 只在首次建链换 QP 号（握手）时用。</li>
+<li><strong>Store &#x3D; 小区共享仓库</strong>：Master 只管账本（谁有哪个 key、放哪、租约多久），数据客户端直写直读。两阶段写（PutStart→直写→PutEnd）保证读方永远看不到半个对象；租约（默认 10s）保证正在读的对象不被淘汰。</li>
+</ul>
+<h2 id="最容易踩的六个认知陷阱"><a href="#最容易踩的六个认知陷阱" class="headerlink" title="最容易踩的六个认知陷阱"></a>最容易踩的六个认知陷阱</h2><ol>
+<li><strong>「Transfer Engine 是个服务，要单独部署」——错。</strong> 它是进程内库，<code>init</code> 后在 vLLM&#x2F;SGLang 进程里起 worker 线程（每卡 2 个 transferWorker + 1 个 monitorWorker），没有独立的传输进程。</li>
+<li><strong>「MC_IB_TIMEOUT&#x3D;14 是 14 毫秒」——错。</strong> 它是 RC ACK 超时<strong>指数</strong>：4.096µs × 2^14 ≈ 67ms，合法范围 1-31。按毫秒理解会把重传超时调得面目全非。</li>
+<li><strong>「init 传的 rpc_port 一定生效」——错。</strong> 新式端口映射下该参数被显式忽略（源码 <code>(void)(rpc_port)</code>，transfer_engine_impl.cpp:215），实际端口从 15000-17000 随机选；只有 legacy&#x2F;P2P 模式用固定端口。</li>
+<li><strong>「软钉（soft pin）的对象不会被淘汰」——错。</strong> Store 的 <code>allow_evict_soft_pinned_objects</code> 默认 <strong>true</strong>：软钉只是延长 TTL（默认 30min），水位 90% 触发淘汰时照样可淘。要硬保护得显式关这个 flag。</li>
+<li><strong>「MC_TRANSFER_TIMEOUT 是引擎超时」——错。</strong> 它是 <strong>Python 绑定层</strong>的同步等待超时（默认 30s + 每 GiB 加 1s，下限 5s），C++ 引擎自己的 slice 超时是 MC_SLICE_TIMEOUT（默认 -1 不超时）。两层语义不同。</li>
+<li><strong>「设 MC_USE_TENT&#x3D;1 就能用新引擎」——错。</strong> TENT 需要构建时 <code>USE_TENT=ON</code>（默认 OFF）；没编译进去时环境变量无效，源码注释专门写了这一点（client_service.cpp:976）。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构</strong>——进程内库模型、控制面&#x2F;数据面分离、Segment + BatchTransfer 两个核心抽象</li>
+<li><strong>主流程：18 步</strong>——准备期铺路（1-8：globalConfig 定型→init→拓扑发现→装 transport→建 context&#x2F;worker→握手守护→注册内存→发布地址簿）+ 传输期跑车（9-18：openSegment→下订单→路由→切片→建链→post→单边 READ→poll CQ→重试熔断→轮询终态），可单步动画</li>
+<li><strong>元数据与 Store</strong>——四种元数据后端与 metacache、SegmentDesc 编解码、两阶段写、租约 10s&#x2F;软钉 30min&#x2F;水位 90% 每轮淘 5%</li>
+<li><strong>协议栈</strong>——C++&#x2F;C&#x2F;Python 三层门面、TCP RPC 握手、Python 层 GIL 释放与按 numContexts+1 重试</li>
+<li><strong>RDMA 三件套</strong>——RdmaContext（每卡 PD&#x2F;CQ&#x2F;MR）、RdmaEndPoint（每本地卡×对端卡 2 QP，SIEVE 缓存 65536）、WorkerPool（忙轮询 + 空闲 100ms 自旋后挂起、同 peer 哈希固定 worker）</li>
+<li><strong>高性能路径</strong>——TopologyMatrix 拓扑感知选卡（首发随机&#x2F;重试轮换）、多轨聚合、GPUDirect 双路径（peermem&#x2F;dma-buf）、Relaxed Ordering（dlsym 探测 ibv_reg_mr_iova2）</li>
+<li><strong>资源控制</strong>——max_wr&#x3D;256&#x2F;QP + max_cqe&#x3D;4096&#x2F;CQ 双深度背压、三层熔断（轨道 30s&#x2F;context 5s&#x2F;连接 TTL 默认 0）、k8s 滚动重启建议开 conn_pause</li>
+<li><strong>命令行与运维</strong>——mooncake_master（coro_rpc :50051）、元数据服务、transfer_engine_bench、日志与 metrics</li>
+<li><strong>构建测试调试</strong>——CMake 开关矩阵（USE_TCP&#x2F;USE_HTTP&#x2F;WITH_METRICS 默认 ON；USE_CUDA&#x2F;USE_TENT&#x2F;USE_ETCD 默认 OFF）、宏展开的实际含义、无硬件测试</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 用正则+括号配平解析源码生成 <code>facts.json</code>（83 个配置字段含默认值与前置注释、157 个环境变量的 getenv→字段映射与校验区间、145 个 gflags、70 个 CMake 选项、1192 个符号行号、16 个结构体字段表、7 个枚举、182 个 pybind 方法）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条读真实文件校验——行号对不上直接构建失败。全文 <strong>389 条引用</strong>全部过了这道闸。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的标「未确认」不编。<strong>56 条结论级说法</strong>在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/sglang/index.html">SGLang 源码课</a> 与 <a href="/course/vllm/index.html">vLLM 源码课</a>（推理引擎内部：请求怎么被调度、KV 怎么被缓存复用），以及 <a href="/course/nvidia-stack/index.html">NVIDIA 全栈源码课</a>（GPU→驱动→NCCL）。它们都停在「单机进程内」或「集合通信」这一层；本课往下钻一层：<strong>PD 分离之后，KV 在节点之间怎么搬</strong>——RDMA verbs 编程模型、注册内存与 rkey、QP 建链、CQ 收割、多轨拓扑，这些是 NCCL 课不展开的点对点传输视角。与 <a href="/course/dpdk/index.html">DPDK 源码课</a> 的「内核旁路」哲学同源：RDMA 旁路的是对端 CPU，DPDK 旁路的是本端内核。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>KV Cache</tag>
+        <tag>AI 基础设施</tag>
+        <tag>RDMA</tag>
+        <tag>GPUDirect</tag>
+        <tag>Mooncake</tag>
+        <tag>Transfer Engine</tag>
+        <tag>PD 分离</tag>
+        <tag>智算网络</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>nanoGPT 源码课 · 330 行读懂 Transformer</title>
+    <url>/post/nanogpt-source-code-course.html</url>
+    <content><![CDATA[<p>一个 token 从整数 id 进来，到「下一个词是词表里哪一个」的 50304 项打分表出去，中间经过了谁的手？和本站已讲的 vLLM&#x2F;SGLang&#x2F;llama.cpp 不同，这次不看推理引擎的调度魔法，看<strong>被它们优化的那个东西本身</strong>：Transformer。karpathy 的 nanoGPT 把 GPT-2 的全部模型定义压进 <strong>model.py 一个 330 行的文件</strong>——5 个类搭成一座塔：LayerNorm（稳压阀）→ CausalSelfAttention（会议室）→ MLP（加工车间）→ Block（标准楼层）→ GPT（整栋楼）。训练是一个 while True，生成是一个 for 循环，没有服务、没有 RPC、没有 KV cache。读懂这 330 行，attention、多头、因果掩码、残差、weight tying 这些词就不再是黑盒。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过注意力机制、张量运算、PyTorch、自回归生成」的读者。基线是 <strong>master（commit <code>3adf61e</code>，2025-11-12）</strong>，全部行号由 AST 脚本解析并构建期逐条校验。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>nanoGPT</td>
+<td><code>~/git/nanoGPT</code> · master · commit <code>3adf61e</code> · <strong>15 个 Python 文件 &#x2F; 1,220 行</strong></td>
+</tr>
+<tr>
+<td>模型定义</td>
+<td><code>model.py</code> <strong>330 行</strong>：6 个类（LayerNorm &#x2F; CausalSelfAttention &#x2F; MLP &#x2F; Block &#x2F; GPTConfig &#x2F; GPT）</td>
+</tr>
+<tr>
+<td>训练循环</td>
+<td><code>train.py</code> 336 行 · 42 个模块级配置变量 · 一个 while True</td>
+</tr>
+<tr>
+<td>配置系统</td>
+<td><code>configurator.py</code> <strong>47 行</strong> exec 黑魔法 + 7 个预设配置文件</td>
+</tr>
+<tr>
+<td>关键锚点</td>
+<td><strong>94 个源码行号</strong>，AST&#x2F;正则定位，构建期逐条校验（本次修正 8 处漂移后通过）</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/nanogpt/index.html">nanoGPT 源码课</a>（交互式：GPT 大楼可点击架构图、前向传播 12 步动画（训练&#x2F;推理路径切换）、注意力形状之旅时序图、GPTConfig + 5 个类成员 + checkpoint&#x2F;meta 键表浏览器、38 个策展参数 + 42 个全量变量、50 条术语表、69 条自检清单）</p>
+<h2 id="先建立心智模型：一栋写字楼"><a href="#先建立心智模型：一栋写字楼" class="headerlink" title="先建立心智模型：一栋写字楼"></a>先建立心智模型：一栋写字楼</h2><ul>
+<li><strong>token 是来访者</strong>：进门查档案换能力画像（wte 词嵌入 50304×768 查表），领座次胸牌（wpe 位置嵌入 1024×768），两者<strong>相加</strong>不是拼接（model.py:179）。</li>
+<li><strong>12 层楼是 12 个 Block</strong>：每层先开会（Attention：每个 token 听前面所有 token 说话），再独立深加工（MLP：768→3072→GELU→768）。门口有稳压器（LayerNorm），楼里有直通电梯（残差 <code>x = x + f(x)</code>，model.py:104-105）——电梯就是梯度高速公路，12 层训得动全靠它。</li>
+<li><strong>顶楼翻译部是 lm_head</strong>：768 维想法 → 50304 项打分表。它和进门档案柜<strong>共用同一块内存</strong>（weight tying，model.py:138），省 3860 万参数——124M 模型的 31%。</li>
+<li><strong>训练是对答案调旋钮</strong>：标准答案就是输入右移一位（train.py:125），交叉熵打分错误 → backward → AdamW 调权重，重复 60 万步。</li>
+<li><strong>生成是掷骰子接龙</strong>：打分 ÷ temperature → top-k 截断 → softmax → multinomial 抽签 → 拼回输入重读全文再来一轮（model.py:312-328）。没有 KV cache，这是它和推理引擎的本质定位差异。</li>
+</ul>
+<h2 id="这一课最容易踩的六个认知陷阱"><a href="#这一课最容易踩的六个认知陷阱" class="headerlink" title="这一课最容易踩的六个认知陷阱"></a>这一课最容易踩的六个认知陷阱</h2><ol>
+<li><strong>「多头注意力 &#x3D; 12 个独立模块」——错。</strong> 只有一个 <code>c_attn</code> Linear（768→2304），一次投影 split 三份，view+transpose 拆成 12 个 64 维分会场（model.py:35,56-59）。「多头」是 reshape，零拷贝换视角。</li>
+<li><strong>「缩放因子是 √768」——错。</strong> 是 <strong>√64</strong>（每头维度），<code>1.0 / math.sqrt(k.size(-1))</code>（model.py:67）。用错缩放 softmax 温度就不对。</li>
+<li><strong>「位置信息拼接在词向量后面」——错。</strong> 逐元素相加，维度不变。且 nanoGPT 的位置嵌入是<strong>可学习表</strong>不是原论文正弦函数——表只有 1024 行，这就是它无法外推更长上下文的结构原因。</li>
+<li><strong>「推理时只处理最后一个 token」——错。</strong> 整个序列都要过 12 层，只是 <strong>lm_head 这一步</strong>只算最后位置（model.py:190，注释原话 “inference-time mini-optimization”）。没有 KV cache，每生成 1 token 全部重算。</li>
+<li><strong>「–dropout&#x3D;0 能关 dropout」——启动即崩。</strong> configurator 的类型断言 <code>type(attempt) == type(globals()[key])</code>（configurator.py:42）：默认 0.0 是 float，你传 0 是 int，断言失败。必须写 <code>--dropout=0.0</code>。同类陷阱：<code>temperature=0</code> 会<strong>除零</strong>（generate 没有贪心分支，model.py:318）。</li>
+<li><strong>「bias 有个统一默认值」——三处不一致。</strong> GPTConfig.bias&#x3D;<strong>True</strong>（对齐 GPT-2，model.py:116）、train.py bias&#x3D;<strong>False</strong>（注释：a bit better and faster，train.py:56）、from_pretrained 强制 <strong>True</strong>（model.py:225）。实际训练走 False。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构</strong>——一个文件五个类、单进程单循环；DDP 是复制进程不是切模型</li>
+<li><strong>主流程：前向 12 步</strong>——(B,T) 整数 → 嵌入相加 → 12 层形状保持变换 → ln_f → lm_head → loss&#x2F;采样，可单步动画、切训练&#x2F;推理路径，每步标张量形状</li>
+<li><strong>数据层</strong>——uint16 裸流 + np.memmap（等价 C 的 mmap）+ 随机窗口；y&#x3D;x 右移一位，监督信号免费自带；每 batch 重建 memmap 防内存泄漏（注释原话）</li>
+<li><strong>配置系统</strong>——47 行 exec 黑魔法：配置文件是被执行的 Python 代码，作者自评 “Probably a terrible idea”；灵活与 RCE 的一体两面</li>
+<li><strong>注意力引擎</strong>——48 行逐段拆：QKV 合并投影、reshape 拆头、-inf 掩码、flash&#x2F;手动双路径（SDPA 融合 kernel 不物化 T×T 矩阵）</li>
+<li><strong>高性能六层</strong>——FlashAttention、torch.compile（README 实测 250→135ms&#x2F;iter）、bf16 autocast、TF32、fused AdamW、pin_memory 预取；外加词表补齐 64 倍数、推理 lm_head 剪裁。每层说清<strong>靠什么机制</strong>省时间</li>
+<li><strong>训练循环与资源控制</strong>——梯度累积 40 微步凑 0.5M token 大 batch；DDP 自动 &#x2F;&#x2F;&#x3D;world_size 保持有效批恒定；手写 no_sync 只在最后微步 all-reduce；warmup+余弦 lr；MFU 仪表盘（PaLM 公式 &#x2F; A100 312 TFLOPS）</li>
+<li><strong>生成与采样</strong>——25 行自回归循环：裁剪→前向→温度→top-k→softmax→multinomial；为什么没有 KV cache（教学优先）</li>
+<li><strong>命令行与调试</strong>——CPU 玩具 3 分钟 &#x2F; 单卡字符级 &#x2F; 8×A100 复现 GPT-2 四天 &#x2F; gpt2-xl 微调；bench.py 压测与 profiler；GPT-2 权重加载的 Conv1D 转置细节</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 用 AST 解析 <code>~/git/nanoGPT</code> 生成 <code>facts.json</code>（GPTConfig 7 字段、42 个 train 全局变量、94 个锚点、5 个类的 <code>__init__</code> 成员表、checkpoint&#x2F;meta 键表、GPT-2 四档规格表、7 个配置文件覆盖项）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——读真实文件确认该行包含预期文本，对不上直接构建失败。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的写「未在源码中确认」（如：仓库无单元测试目录，正确性锚点是 README 参考 loss）。69 条结论级说法在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/llama-cpp/index.html">llama.cpp</a>、<a href="/course/vllm/index.html">vLLM</a>、<a href="/course/sglang/index.html">SGLang</a> 三门推理引擎课——它们讲「怎么把 Transformer 跑得快」（KV cache、连续批处理、量化、PagedAttention）。本课讲「<strong>Transformer 本身是什么</strong>」：被那些引擎优化的模型结构、被 KV cache 缓存的 K&#x2F;V 到底是什么、被量化的权重矩阵长什么样。建议先读本课建立模型心智，再读引擎课看优化——顺序最顺。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>AI 基础设施</tag>
+        <tag>nanoGPT</tag>
+        <tag>Transformer</tag>
+        <tag>GPT-2</tag>
+        <tag>Attention</tag>
+        <tag>Self-Attention</tag>
+        <tag>PyTorch</tag>
+        <tag>LLM 训练</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>HAMi 全景源码课 · 一个「半张卡」Pod 的 15 步接力</title>
+    <url>/post/hami-source-code-course.html</url>
+    <content><![CDATA[<p>一张 A100 80GB，怎么「分给」十个容器，每个只许用 8GB 显存、30% 算力？NVIDIA 官方 device-plugin 的答案是「不分，整卡给一个人」。HAMi 的答案是：<strong>三个 Go 进程负责记账，一个 C 动态库负责执法</strong>。</p>
+<p>这份导读面向「会 C 和 Linux 命令行、用过 kubectl，但没接触过 GPU 虚拟化」的读者。不要求改源码，只要求读完脑子里有一张图：一个写着 <code>nvidia.com/gpumem: 8000</code> 的 Pod，从按下回车到容器里 CUDA 限额真正生效，中间经过了谁的手、状态存在哪、卡在哪一环该看哪里。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>~/git/HAMi</code>（含 <code>libvgpu</code> 子模块 &#x3D; HAMi-core）</td>
+</tr>
+<tr>
+<td>版本</td>
+<td><code>v2.11.0</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>57bccfc93</code>（2026-12-07）· HAMi-core <code>f0288c053</code></td>
+</tr>
+<tr>
+<td>规模</td>
+<td>Go 侧 167 个实现文件 &#x2F; 52,282 行（不含测试）；C 侧 49 文件 &#x2F; 19,437 行</td>
+</tr>
+<tr>
+<td>厂商后端</td>
+<td>15 家：nvidia &#x2F; ascend &#x2F; cambricon &#x2F; hygon &#x2F; metax &#x2F; mthreads &#x2F; iluvatar &#x2F; kunlun &#x2F; biren &#x2F; enflame &#x2F; vastai &#x2F; tecorigin &#x2F; amd &#x2F; awsneuron &#x2F; googletpu</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/hami/index.html">HAMi 全景源码课</a></p>
+<h2 id="先建立心智模型：四个角色"><a href="#先建立心智模型：四个角色" class="headerlink" title="先建立心智模型：四个角色"></a>先建立心智模型：四个角色</h2><p>把一张 GPU 想成一间合租房：</p>
+<ul>
+<li><strong>hami-scheduler</strong>（中介）：Pod 里跑两个容器——官方 kube-scheduler + HAMi extender。官方调度器筛 CPU&#x2F;内存&#x2F;亲和性，HAMi 只回答「GPU 维度谁合适」。选中后<strong>立即把结果写进 pod annotation 占坑</strong>（extender 协议没有 Unreserve，坑必须在 Filter 就占住）。</li>
+<li><strong>device-plugin</strong>（房东代理）：kubelet 的 Allocate gRPC <strong>不带 Pod 身份</strong>——这是全链路最反直觉的一点。plugin 靠读节点锁 annotation（<code>hami.io/mutex.lock</code>）反查「现在在为谁发货」，再照 pod annotation 逐容器弹单发货。</li>
+<li><strong>libvgpu.so</strong>（限额 App）：经 <code>/etc/ld.so.preload</code> 只读挂载注入每个受限容器，劫持 dlsym 与全部 CUDA Driver API。<code>cuMemAlloc</code> 先查 mmap 共享账本（超限返回 OOM 错误码，不 kill 进程）；<code>cuLaunchKernel</code> 先过令牌桶。</li>
+<li><strong>vGPUmonitor</strong>（物业）：算力限流默认<strong>不开</strong>——整卡只有你一个任务时限速纯亏。monitor 发现同卡有同&#x2F;高优先级的邻居，才把 enforcement 开关拨到 1。</li>
+</ul>
+<h2 id="三个我认为最容易被讲错的地方"><a href="#三个我认为最容易被讲错的地方" class="headerlink" title="三个我认为最容易被讲错的地方"></a>三个我认为最容易被讲错的地方</h2><ol>
+<li><strong><code>gpucores: 100</code> 不是「限速到 100%」，而是不限速。</strong> <code>rate_limiter</code> 里 <code>cached_sm_limit &gt;= 100 || == 0</code> 直接 return（<code>libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:53</code>）。100 的意义是账面独占，别人 Fit 不进来。</li>
+<li><code>gpucores: 30</code> 也不是拿到 30% 的 SM。它是「kernel 提交速率被限到长期利用率 ≈ 30%」——一个以 NVML 实测利用率为反馈的闭环控制器（watcher 线程 120ms 一轮），瞬时仍可能用满全部 SM。要硬切分走 MIG 模式。</li>
+<li><strong><code>nvidia.com/gpu: 2</code> 不是两张物理卡。</strong> 是两份 vGPU 份额，可能落在同一张卡上（每卡最多 <code>deviceSplitCount=10</code> 份）。反过来，只写 <code>gpumem: 8000</code> 不写数量，webhook 会自动补 <code>gpu: 1</code>；只写 <code>gpu: 1</code> 不要显存，webhook 自动补 <code>gpucores: 100</code>（独占语义）。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><table>
+<thead>
+<tr>
+<th>节</th>
+<th>主题</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td>全景与读法</td>
+<td>四个角色；三条可信度怎么标</td>
+</tr>
+<tr>
+<td>01</td>
+<td>架构与进程模型</td>
+<td>三个 Go 进程 + 一个 C 卧底；两组 HTTP 路由的安全边界</td>
+</tr>
+<tr>
+<td>02</td>
+<td><strong>主流程：15 步接力</strong></td>
+<td>webhook 改写 → Filter 占坑 → Bind 上锁 → Allocate 发货 → CUDA 过闸，可单步&#x2F;自动&#x2F;快慢路径</td>
+</tr>
+<tr>
+<td>03</td>
+<td>存储层</td>
+<td>没有数据库：注册表&#x2F;分配表&#x2F;节点锁三张 annotation「表」</td>
+</tr>
+<tr>
+<td>04</td>
+<td>协议栈</td>
+<td>Admission HTTPS &#x2F; Extender HTTP &#x2F; Device Plugin gRPC，各管一段</td>
+</tr>
+<tr>
+<td>05</td>
+<td>执行引擎</td>
+<td>libvgpu：ld.so.preload 注入、dlsym 劫持、共享账本、令牌桶</td>
+</tr>
+<tr>
+<td>06</td>
+<td>高性能路径</td>
+<td>informer 零 RTT、节点并行打分、CAS 无锁、写去重</td>
+</tr>
+<tr>
+<td>07</td>
+<td>资源控制</td>
+<td>显存双闸、算力反馈闭环、「独占不限速」的动态开关</td>
+</tr>
+<tr>
+<td>08</td>
+<td>CLI 与运维</td>
+<td>Pending&#x2F;ContainerCreating 两条排查路线，看哪层查哪个对象</td>
+</tr>
+<tr>
+<td>09</td>
+<td>构建与测试</td>
+<td>Go+C 双栈流水线；测试文件比实现还多的底气</td>
+</tr>
+</tbody></table>
+<p>另有工具页：8 个结构体浏览器、35 个策展参数 + 28 个 flag 全量表 + 91 条 Helm values 默认值（可搜索&#x2F;筛选&#x2F;排序）、30 个 annotation 总表、26 条术语表、35 条自检清单。</p>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 扫源码生成 <code>facts.json</code>（126 个符号行号、flag 注册、values 默认值、annotation 常量、结构体字段、C 侧 getenv&#x2F;宏）；<code>tools/refs.py</code> 在装配时逐条校验——每个 <code>line_ref()</code> 都去读真实文件确认那一行包含预期文本，对不上直接构建失败。每条结论标注「源码明确 &#x2F; 注释原话 &#x2F; 推断 &#x2F; 未确认」，未确认的（如 <code>CUDA_OVERSUBSCRIBE</code> 在 HAMi-core 当前 commit 的消费点）明确写出来，不编。</p>
+<h2 id="安全视角的两个彩蛋"><a href="#安全视角的两个彩蛋" class="headerlink" title="安全视角的两个彩蛋"></a>安全视角的两个彩蛋</h2><ul>
+<li><code>/filter</code> <code>/bind</code> <strong>不做调用方认证</strong>（源码注释原话：<em>the pod in the request body is input, not evidence</em>），所以默认只绑 127.0.0.1，且 Filter&#x2F;Bind 都拿 informer 活对象核对 Pod UID——把 extender 当不可信输入处理。</li>
+<li>用户自己往 Pod 上贴 <code>hami.io/vgpu-devices-to-allocate</code> 想「钦点」GPU？创建时 webhook 直接 Denied；UPDATE 改这些 key 要过 SubjectAccessReview（须有 node patch 权限）。合法通道是 <code>nvidia.com/use-gpuuuid</code>。</li>
+</ul>
+<p>读完这份，再去看 <a href="/course/kubernetes-internals/index.html">Kubernetes 内部机制</a> 的 17 步接力，你会发现 HAMi 就是在那条主干上长出来的一根精密侧枝。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>容器编排</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>Kubernetes</tag>
+        <tag>CUDA</tag>
+        <tag>HAMi</tag>
+        <tag>GPU虚拟化</tag>
+        <tag>vGPU</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>NVIDIA device-plugin 全景源码课 · 一个 GPU Pod 的 14 步接力</title>
+    <url>/post/nvidia-device-plugin-source-code-course.html</url>
+    <content><![CDATA[<p>一张 A100 插在节点上，<code>kubectl describe node</code> 里的 <code>nvidia.com/gpu: 8</code> 是谁写上去的？一个写着 <code>nvidia.com/gpu: 1</code> 的 Pod，从调度到容器里 <code>cudaGetDeviceCount()</code> 返回 1，中间经过了谁的手？答案全在这个不到 1.3 万行的仓库里：<strong>四个 Go 二进制 + 一套 kubelet gRPC 协议</strong>。</p>
+<p>这份导读面向「会 C 和 Linux 命令行、用过 kubectl，但没接触过 K8s 设备插件机制」的读者。不要求改源码，只要求读完脑子里有一张图：设备怎么被发现、资源怎么被上报、Pod 怎么拿到卡、共享模式的「限额」到底限了什么。它是 <a href="/course/hami/index.html">HAMi 课</a>的前传——先看官方怎么做，再看 HAMi 怎么加「半张卡」。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>~/git/k8s-device-plugin</code></td>
+</tr>
+<tr>
+<td>版本</td>
+<td><code>v0.20.0-134-gdf9a2c9</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>df9a2c9</code>（2026-12-03）</td>
+</tr>
+<tr>
+<td>规模</td>
+<td>93 个 Go 实现文件 &#x2F; 12,952 行（不含 vendor 与测试）；32 个测试文件</td>
+</tr>
+<tr>
+<td>二进制</td>
+<td>nvidia-device-plugin &#x2F; gpu-feature-discovery &#x2F; mps-control-daemon &#x2F; config-manager</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/nvidia-device-plugin/index.html">NVIDIA device-plugin 全景源码课</a></p>
+<h2 id="先建立心智模型：房管员与物业"><a href="#先建立心智模型：房管员与物业" class="headerlink" title="先建立心智模型：房管员与物业"></a>先建立心智模型：房管员与物业</h2><p>把 GPU 节点想成一栋公寓楼，kubelet 是物业总部：</p>
+<ul>
+<li><strong>nvidia-device-plugin</strong>（房管员）：上班先向前台报到（<code>Register</code>），把房间清单交上去（<code>ListAndWatch</code> 长连接流），有租客来了按订单发钥匙（<code>Allocate</code>）。它<strong>不参与任何 GPU 计算数据通路</strong>——容器跑起来后插件死掉都不影响 CUDA 程序。</li>
+<li><strong>gpu-feature-discovery</strong>（资料员）：把每间房的户型写成宣传页（<code>nvidia.com/gpu.product</code> 等节点标签），让调度器按型号挑卡。</li>
+<li><strong>mps-control-daemon</strong>（合租管理员）：只在 MPS 共享模式上班，给每个租客设显存和线程配额。</li>
+<li><strong>config-manager</strong>（传达室）：盯着节点 label，换房管员的规章手册（symlink 切配置文件），拍肩膀（SIGHUP）让他重读。</li>
+</ul>
+<p>最反直觉的一点：<strong>kubelet 的 Allocate 请求里没有 Pod 名字</strong>，只有设备 ID 列表。官方插件不需要 Pod 身份——同一资源每个容器的发货逻辑完全一样，无状态。HAMi 需要靠节点锁反查 Pod 的困境，根源就在这条协议。</p>
+<h2 id="四种共享模式，一张表看懂"><a href="#四种共享模式，一张表看懂" class="headerlink" title="四种共享模式，一张表看懂"></a>四种共享模式，一张表看懂</h2><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>显存隔离</th>
+<th>算力隔离</th>
+<th>本质</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>整卡（默认）</td>
+<td>独占</td>
+<td>独占</td>
+<td>kubelet 账本按卡计数</td>
+</tr>
+<tr>
+<td>time-slicing</td>
+<td><strong>无</strong></td>
+<td><strong>无</strong></td>
+<td>同一张卡上报 N 个副本（<code>GPU-uuid::0..N-1</code>），数字游戏</td>
+</tr>
+<tr>
+<td>MPS</td>
+<td>有</td>
+<td>有</td>
+<td>control daemon 设显存均分（TotalMemory&#x2F;N）+ 线程百分比（100&#x2F;N）</td>
+</tr>
+<tr>
+<td>MIG</td>
+<td>硬件级</td>
+<td>硬件级</td>
+<td>驱动&#x2F;硬件分区，插件只负责发现，不做切分</td>
+</tr>
+</tbody></table>
+<p>三个最容易踩的坑，都有源码坐标：</p>
+<ol>
+<li><strong><code>replicas: 10</code> 不切显存。</strong> <code>updateDeviceMapWithReplicas</code>（<code>internal/rm/device_map.go:286</code>）只改 ID 和 Replicas 字段，Paths&#x2F;Memory 全继承原卡。10 个容器都能把整卡显存吃光。</li>
+<li><strong><code>failRequestsGreaterThanOne</code> 两侧默认不对称。</strong> <code>NewConfig</code>（<code>api/config/v1/config.go:73</code>）只给 MPS 补默认 true，timeSlicing 保持 nil（允许单容器拿多副本）。</li>
+<li><strong>设备标 Unhealthy 后不会自己恢复。</strong> <code>ListAndWatch</code> 里的 FIXME 原话：<em>there is no way to recover from the Unhealthy state</em>（<code>internal/plugin/server.go:328</code>）。重启插件是唯一手段。</li>
+</ol>
+<h2 id="多卡训练为什么快：选卡不是随便选"><a href="#多卡训练为什么快：选卡不是随便选" class="headerlink" title="多卡训练为什么快：选卡不是随便选"></a>多卡训练为什么快：选卡不是随便选</h2><p><code>GetPreferredAllocation</code> 是 kubelet 发货前的「建议征询」。整卡路径走 go-gpuallocator 的 BestEffortPolicy——注释原话说它不是单次贪心，而是<strong>把全节点 GPU 枚举成所有可能的 size 分组，选总分最高的分区方案里最好的那组</strong>（NVLink&#x2F;PCIe 链路打分）。共享&#x2F;MIG 路径走自研贪心堆：distributed（摊开）&#x2F; packed（装箱）&#x2F; spread（跨卡）三策略共用一个 O(n log m) 循环，只换比较器（<code>internal/rm/allocate.go:45</code>）。</p>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><table>
+<thead>
+<tr>
+<th>节</th>
+<th>主题</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td>全景与读法</td>
+<td>四个二进制；三种可信度怎么标</td>
+</tr>
+<tr>
+<td>01</td>
+<td>架构与进程模型</td>
+<td>主循环 select 三事件源；goto restart 状态机</td>
+</tr>
+<tr>
+<td>02</td>
+<td><strong>主流程：14 步接力</strong></td>
+<td>注册 → ListAndWatch → 偏好选卡 → Allocate 发货 → CUDA 看到卡，可单步&#x2F;自动&#x2F;快慢路径</td>
+</tr>
+<tr>
+<td>03</td>
+<td>配置存储层</td>
+<td>没有数据库：flag&gt;env&gt;文件三级合并；label→symlink→SIGHUP 热切换</td>
+</tr>
+<tr>
+<td>04</td>
+<td>协议栈</td>
+<td>envvar &#x2F; volume-mounts &#x2F; CDI-annotations &#x2F; CDI-CRI 四种「发货方言」</td>
+</tr>
+<tr>
+<td>05</td>
+<td>设备发现与 MIG</td>
+<td>NVML 枚举；MIG 三路径（父卡+GI&#x2F;CI capability）；single&#x2F;mixed 约束</td>
+</tr>
+<tr>
+<td>06</td>
+<td>高性能路径</td>
+<td>拓扑对齐全局分区最优；三策略贪心堆</td>
+</tr>
+<tr>
+<td>07</td>
+<td>资源控制</td>
+<td>MPS 均分限额；7 个应用级 Xid 硬编码忽略；健康事件流</td>
+</tr>
+<tr>
+<td>08</td>
+<td>CLI 与运维</td>
+<td>GFD 标签链路；故障定位速查</td>
+</tr>
+<tr>
+<td>09</td>
+<td>构建与测试</td>
+<td>moq mock 无需真 GPU；几乎不用条件编译的 Go 惯例</td>
+</tr>
+</tbody></table>
+<p>另有工具页：18 个结构体浏览器、16 个策展参数 + 46 个 flag 全量表（四个二进制，含环境变量等价物，可搜索&#x2F;筛选&#x2F;排序）、环境变量与关键路径总表、24 条术语表、30 条自检清单。</p>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 扫源码生成 <code>data/*.json</code>（51 个符号锚点、46 个 flag 注册含默认值表达式求值、18 个结构体字段表、常量表）；<code>tools/build_data.py</code> 装配时每个行级引用都读真实文件确认该行包含预期文本，对不上直接构建失败。每条结论标「源码明确 &#x2F; 注释原话 &#x2F; 推断 &#x2F; 未确认」——未确认的（如 MPS 每副本差异化配额、time-slicing 算力公平性保证）明确写出来，不编。</p>
+<p>读完这份，再去看 <a href="/course/hami/index.html">HAMi 全景源码课</a>：HAMi 的 scheduler extender 正是在这条官方链路的「资源数字」上做文章，把整卡计数换成显存&#x2F;算力记账，再用一个 C 动态库在容器内执法。两篇对照，GPU 虚拟化的「记账」与「执法」就都齐了。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>容器编排</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>Kubernetes</tag>
+        <tag>NVIDIA</tag>
+        <tag>device-plugin</tag>
+        <tag>GPU调度</tag>
+        <tag>MIG</tag>
+        <tag>MPS</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel</title>
+    <url>/post/flashinfer-source-code-course.html</url>
+    <content><![CDATA[<p>同一个数学公式 softmax(QKᵀ&#x2F;√d)V，为什么 prefill 和 decode 要用<strong>两套完全不同的 kernel</strong>？prefill 是 compute-bound：Q 有几百上千行，GEMM 密集，Tensor Core 一次 16×8×16 小块翻得飞起；decode 是 memory-bound：Q 只有 1 行，全部时间花在把整个 KV cache 从 HBM 读进来——换更强的算力没用，要的是 split-KV 把 SM 填满、128bit 向量加载榨干带宽。这一课把两条数据通路拆到指令级：online softmax 的 (o, m, d) 状态货币、cp.async 双缓冲、FA3 的 warp specialization + TMA + WGMMA 三步交错、KV 页表的 divmod 地址翻译、JIT 的 URI 缓存与 DISPATCH 宏展开。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 GPU attention kernel」的读者。基线是 <strong>flashinfer <code>8b002849</code>（v0.7.8）+ flash-attention <code>c3d14b2</code>（FA2 2.8.4 &#x2F; FA3 3.0.1）</strong>，全部行号由脚本静态解析并构建期逐条校验。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>flashinfer</td>
+<td><code>~/git/flashinfer</code> · commit <code>8b002849</code> · v0.7.8</td>
+</tr>
+<tr>
+<td>flash-attention</td>
+<td><code>~/git/flash-attention</code> · commit <code>c3d14b2</code> · FA2 2.8.4 &#x2F; FA3 3.0.1</td>
+</tr>
+<tr>
+<td>FlashInfer 手写 CUDA 头文件</td>
+<td><strong>406 个文件 &#x2F; 186,885 行</strong>（include&#x2F;flashinfer&#x2F;）</td>
+</tr>
+<tr>
+<td>FlashInfer csrc（排除 generated）</td>
+<td>4,724 个文件（绝大多数是 AOT 模板实例化）</td>
+</tr>
+<tr>
+<td>FA hopper 手写核心</td>
+<td><strong>37 个文件 &#x2F; 16,663 行</strong> + 451 个 instantiations</td>
+</tr>
+<tr>
+<td>已校验符号</td>
+<td>148 个（双仓库，fi:&#x2F;fa: 前缀区分）</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/flashinfer/index.html">FlashInfer × FlashAttention 源码课</a>（交互式：双仓库可点击全景架构图、prefill+decode 16 步分步动画（完整&#x2F;快速路径切换）、页表地址翻译与 FA3 warp 乒乓时序图、10 个结构体字段浏览器、26 个策展参数 + 237 个 API 参数全量表、FA3 tile 尺寸 12 分支查表、4 个 DISPATCH 宏完整展开体、40 条术语表、46 条自检清单）</p>
+<h2 id="为什么选这个题"><a href="#为什么选这个题" class="headerlink" title="为什么选这个题"></a>为什么选这个题</h2><p>本站已有 <a href="/course/vllm/index.html">vLLM</a>、<a href="/course/sglang/index.html">SGLang</a>、<a href="/course/mooncake/index.html">Mooncake</a>、<a href="/course/llama-cpp/index.html">llama.cpp</a> 四门推理引擎课——它们讲「请求怎么走到 attention 门口」，prefill&#x2F;decode 只是调度器眼里的两种 token 进度。本课讲「<strong>门里面 kernel 怎么算</strong>」：为什么 prefill 喂 Tensor Core、decode 喂 HBM 带宽；为什么 online softmax 能把显存从 O(L²) 降到 O(L)；为什么 FA3 要把 warp 分成搬运组和计算组。引擎课与 kernel 课正好衔接。</p>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构与线程模型</strong>——算子库不是服务：Python Wrapper → JIT 内核工厂 → GPU 网格三层；FA2 风格 CTA &#x3D; NUM_WARPS_Q×NUM_WARPS_KV×32 线程 vs FA3 的 1 producer + 1~3 consumer warpgroup</li>
+<li><strong>主流程：16 步接力</strong>——plan 占用率估计 → 二分搜索 kv_chunk_size → 调度表物化 H2D → CUDA Graph 的 padded grid + valid mask → JIT URI → DISPATCH 宏 → prefill 的 [compute_qk → mask → update_mdo → compute_sfm_v] 流水 &#x2F; decode 的点积 + MergeStates。可单步动画、切快慢路径</li>
+<li><strong>KV 页表与 JIT 缓存</strong>——indptr&#x2F;indices&#x2F;last_page_len 三件套就是 OS 页表；uint_fastdiv 魔数除法；HND&#x2F;NHD 布局决定 stride；~&#x2F;.cache&#x2F;flashinfer 的 cached_ops&#x2F;generated 就是 ccache</li>
+<li><strong>API 协议栈</strong>——Python → tvm_ffi C ABI（plan&#x2F;workspace_size&#x2F;ragged_run&#x2F;paged_run 四导出符号）→ POD 参数结构体；FA3 走 TORCH_LIBRARY 另一条路；82 字段的 Flash_fwd_params 为什么这么宽</li>
+<li><strong>两条 kernel 数据通路</strong>——s_frag&#x2F;o_frag&#x2F;m&#x2F;d 寄存器账本、ldmatrix + mma.sync.m16n8k16、exp2 单指令 softmax（scale 预乘 log2e）、IEEE -inf 掩码（-5e4 哨兵已被注释点名弃用）、decode 的 vec8 点积 + warp shuffle 归约</li>
+<li><strong>FA3 高性能路径</strong>——warp specialization 的寄存器经济学（producer 24 &#x2F; consumer 240）、Use_TMA_Q&#x3D;!PackGQA 的两个例外、IntraWGOverlap 三步交错（注释原话）、tile_size_fwd_sm90 查表、split 的 0.8×SM &#x2F; L2&#x3D;50MB &#x2F; 85% 波效率启发式</li>
+<li><strong>split 调度与资源控制</strong>——batch×heads ≥ max_grid 就不 split；每段至少 128&#x2F;256 token；CUDA Graph 强制 split 的注释原话；prefill 2 CTA&#x2F;SM 预算；sm_margin&#x2F;num_colocated_ctas 给 PD 共置让位</li>
+<li><strong>CLI 与运维</strong>——python -m flashinfer 的 14 个子命令：module-status 查 JIT 状态、clear-cache 清产物、download-cubin 离线预装、export-compile-commands 喂 clangd</li>
+<li><strong>构建与调试</strong>——Jinja 模板 → nvcc flags（sm_90a 的 ‘a’ 是什么）→ ninja → tvm_ffi；DISPATCH_GQA_GROUP_SIZE 展开成 1&#x2F;2&#x2F;3&#x2F;4&#x2F;6&#x2F;8&#x2F;16 的 constexpr if-else 链；FLASHINFER_CUDA_CALL 在 NDEBUG 下静默返回的坑</li>
+</ol>
+<h2 id="这一课最容易踩的六个认知陷阱"><a href="#这一课最容易踩的六个认知陷阱" class="headerlink" title="这一课最容易踩的六个认知陷阱"></a>这一课最容易踩的六个认知陷阱</h2><ol>
+<li><strong>「decode 慢是因为算力不够」——错。</strong> decode 是 memory-bound：每步读整个 KV cache，算术强度极低。对策是 split-KV 提高并行度 + GQA&#x2F;量化减少读取量，不是换更强的卡。</li>
+<li><strong>「use_tensor_cores&#x3D;True 是 decode kernel 的 Tensor Core 版」——错。</strong> decode.cuh 根本不用 mma 指令；True 时 Python 侧直接改拿 prefill kernel，把 decode 当 q_len&#x3D;1 的 prefill 跑（decode.py:2157）。</li>
+<li><strong>「num_splits&#x3D;0 是不 split」——错。</strong> FA3 kvcache 接口 0&#x3D;启发式自动，1 才是强制不切；而 flash_attn_func 默认 1、flash_attn_with_kvcache 默认 0——两个接口默认值不同。</li>
+<li><strong>「causal 默认开」——错。</strong> FA3 两个接口 causal 默认都是 <strong>False</strong>，LLM 推理必须显式 True。FlashInfer 侧由 q_len_per_req 自动推导。</li>
+<li><strong>「改 window_left 只是运行时行为」——错。</strong> use_sliding_window 进 JIT URI：-1 → 63 会触发编译一个新 .so，首次调用分钟级延迟不是 bug。</li>
+<li><strong>「split-KV 段数越多越快」——错。</strong> 段数受 max_grid 约束、每段有 128&#x2F;256 token 下限，merge 还要再读一遍中间结果。FA3 启发式取「达到最优波效率 85% 的<strong>最小</strong>段数」。</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 静态解析两个仓库生成 <code>facts.json</code>（148 个符号行号、237 个 API 参数的 AST 签名默认值&#x2F;docstring、10 个结构体字段表、41 个环境变量、14 个 CLI 命令、tile_size_fwd_sm90 的 12 条 return 分支、4 个宏的完整宏体、11 条关键常量行）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——读真实文件确认该行包含预期文本，对不上直接构建失败。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的写「未在源码中确认」（如：trtllm-gen&#x2F;cudnn backend 内部、FA4 CuTe-DSL 细节、FP8 scale 布局）。46 条结论级说法在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p><a href="/course/vllm/index.html">vLLM</a> &#x2F; <a href="/course/sglang/index.html">SGLang</a> 讲调度与 KV 管理（attention 的「客户」），<a href="/course/nanogpt/index.html">nanoGPT</a> 讲模型结构（attention 的「数学」），本课讲 kernel 实现（attention 的「机器」）。三层各管一段：模型定义公式 → 引擎决定何时算多少 → kernel 决定怎么算得快。建议顺序：nanoGPT 建立数学心智 → 本课建立机器心智 → 引擎课看系统集成。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>LLM 推理</tag>
+        <tag>AI 基础设施</tag>
+        <tag>CUDA</tag>
+        <tag>Attention</tag>
+        <tag>FlashInfer</tag>
+        <tag>FlashAttention</tag>
+        <tag>Prefill</tag>
+        <tag>Decode</tag>
+        <tag>Kernel 优化</tag>
+        <tag>online softmax</tag>
+        <tag>split-KV</tag>
+        <tag>TMA</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Kubernetes 内部机制 · 一个 Pod 的 17 步接力</title>
+    <url>/post/kubernetes-internals.html</url>
+    <content><![CDATA[<p>读完 K8s 源码的人常说”太大了”。但真相可能相反：它是<strong>把一件小事拆成了 17 个环节</strong>，每个环节都小到可以单独读完。这件小事叫”让一个 Pod 跑起来”。</p>
+<p>这份导读不追求覆盖全仓库，只做一件事：让你在脑子里放一张图 —— 一个 YAML 从按下回车，到容器真正 running，中间经过了谁的手、谁在等谁、卡在哪一环该看哪里。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>/Users/cooldercoolder/git/kubernetes</code></td>
+</tr>
+<tr>
+<td>版本</td>
+<td><code>v1.38.0-beta.0</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>4738781fff52b9985c3bbf68e3a745a6e974a414</code>（2026-12-01）</td>
+</tr>
+<tr>
+<td>规模</td>
+<td>13,981 个 Go 文件 &#x2F; 4,225,855 行（不含 vendor）</td>
+</tr>
+<tr>
+<td>体量分布</td>
+<td>staging 2.04M 行 · pkg 1.45M 行 · test 0.57M 行</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/kubernetes-internals/index.html">读懂 Kubernetes 内部机制</a></p>
+<h2 id="这一版和网上文章不一样的两处"><a href="#这一版和网上文章不一样的两处" class="headerlink" title="这一版和网上文章不一样的两处"></a>这一版和网上文章不一样的两处</h2><p>如果你照着一篇 2023 年的博客去找函数，很可能会扑空。这版有两处重构：</p>
+<ol>
+<li><strong>调度主流程搬家了</strong>。<code>schedule_one.go</code> 现在只剩编排（<code>ScheduleOne</code> → <code>scheduleOnePod</code> → <code>schedulingCycle</code> &#x2F; <code>bindingCycle</code>），真正的过滤打分在 <code>pkg/scheduler/algorithm.go:162 SchedulePod</code>。而 <code>ScheduleOne</code> 已按实体类型分派，除了 Pod 还能处理 <code>QueuedPodGroupInfo</code> —— Gang 调度进了主流程。</li>
+<li><strong>etcd 写入换了门面</strong>。<code>etcd3/store.go:336</code> 调的是 <code>client.Kubernetes.OptimisticPut</code>，不是裸 <code>clientv3.Txn</code>。实现在 <code>vendor/go.etcd.io/etcd/client/v3/kubernetes/client.go:83</code>，展开就是一句 <code>If(ModRevision(key) == expectedRevision).Then(Put)</code>。</li>
+</ol>
+<p>第二点特别值得说：<strong>K8s 的乐观并发没有任何锁</strong>。<code>resourceVersion</code> 就是 etcd 的 <code>ModRevision</code>，更新冲突只是这个比较失败了。理解这一点，”为什么改 CRD 会 409”就不再是玄学。</p>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><table>
+<thead>
+<tr>
+<th>节</th>
+<th>主题</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td>全景与读法</td>
+<td>六个进程，六种活法；三条可信度怎么标</td>
+</tr>
+<tr>
+<td>01</td>
+<td>架构与进程模型</td>
+<td>一切经过 apiserver；无状态与有状态的边界在哪</td>
+</tr>
+<tr>
+<td>02</td>
+<td><strong>主流程：一次 apply</strong></td>
+<td>17 步动画，可单步、可自动、可切快慢路径</td>
+</tr>
+<tr>
+<td>03</td>
+<td>存储层</td>
+<td>etcd 只存 key→字节，读的人却从不直接找它</td>
+</tr>
+<tr>
+<td>04</td>
+<td>协议栈</td>
+<td>对外只有带 watch 的 REST；gRPC 只在内部</td>
+</tr>
+<tr>
+<td>05</td>
+<td>执行引擎</td>
+<td>kubelet 不认识 Docker，只认识 CRI；靠反复对账</td>
+</tr>
+<tr>
+<td>06</td>
+<td>高性能路径</td>
+<td>四个机制：缓存、抽样、排队、批量复用</td>
+</tr>
+<tr>
+<td>07</td>
+<td>资源控制</td>
+<td>requests 决定去哪，limits 决定怎么死</td>
+</tr>
+<tr>
+<td>08</td>
+<td>CLI 与运维</td>
+<td>describe &#x2F; events &#x2F; 日志级别，各自看的是哪一层</td>
+</tr>
+<tr>
+<td>09</td>
+<td>构建与测试</td>
+<td><code>make all WHAT=cmd/kubelet</code>，不编全部</td>
+</tr>
+</tbody></table>
+<h2 id="三个我认为最容易被讲错的地方"><a href="#三个我认为最容易被讲错的地方" class="headerlink" title="三个我认为最容易被讲错的地方"></a>三个我认为最容易被讲错的地方</h2><p><strong>其一，过滤器链不是”14 层”。</strong> 脚本统计 <code>DefaultBuildHandlerChain</code> 里有 38 次 <code>handler = </code> 赋值：11 次是纯延迟埋点，27 次是真正的过滤器包裹；再叠加 3 组二选一（APF vs max-inflight、两种 impersonation、两种 authorization）和 5 处按配置启用，<strong>运行时实际是 19–24 层</strong>，浮动的。</p>
+<p><strong>其二，调度不会遍历所有节点。</strong> 默认 <code>percentageOfNodesToScore=0</code> 不是”不打分”，而是走自适应公式：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">percentage = max(50 - numAllNodes/125, 5)</span><br></pre></td></tr></table></figure>
+
+<p>500 节点只评估 46%，但无论百分比多小，至少找 100 个可行节点。所以小集群等于全量、大集群不线性变慢。这就是”调度器为什么扛得住大集群”的机制级答案。</p>
+<p><strong>其三，feature gate 不是编译开关。</strong> Go 没有 <code>#ifdef</code>。关掉一个 gate 只是让 <code>Enabled()</code> 返回 false，二进制里两份代码都在 —— 这也解释了为什么你能给编好的二进制传 <code>--feature-gates</code> 改变行为。</p>
+<h2 id="关于行号"><a href="#关于行号" class="headerlink" title="关于行号"></a>关于行号</h2><p>页面里每条结论后面都有 <code>文件:行号</code>，点一下可复制路径。这些行号不是我手抄的：</p>
+<ul>
+<li><code>tools/scan.py</code> 扫源码，产出 139 个符号行号、212 个 flag、89 条默认值赋值、234 个 feature gate、7 个结构体字段；</li>
+<li><code>tools/refs.py</code> 做引用校验，<code>line_ref()</code> 会真去读那一行、确认包含预期文本；</li>
+<li><code>tools/build_data.py</code> 装配数据，任一引用失效就构建失败。</li>
+</ul>
+<p>开发过程中这套机制抓出了我 6 个手误（行号偏一行、符号名记错），也提前暴露了 21 个在 1.38 里已不存在的函数名。<strong>所以页面上的行号是构建时从源码读出来的，不是写文章时抄的。</strong></p>
+<p>自检清单在课程第 14 节：15 条”源码支撑”、2 条”注释说明”、2 条”推断”、2 条”未确认”。标”未确认”的两条（Events 默认 TTL、apiserver 是否有内置 6443）我没有找到证据，就照实写了，没有编。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>容器编排</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>Kubernetes</tag>
+        <tag>etcd</tag>
+        <tag>调度器</tag>
+        <tag>kubelet</tag>
+        <tag>CRI</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>How to use chatgpt to generate dialgram</title>
+    <url>/post/Dialgram%20GPT4.html</url>
+    <content><![CDATA[<p>use gpt4 to generate diagram in 10 seconds, mermaid, plantUML, and other powerful visualization language</p>
+<hr>
+<h1 id="mermaid"><a href="#mermaid" class="headerlink" title="mermaid"></a>mermaid</h1><ol>
+<li>use gpt4 generate a <code>calculator</code></li>
+<li>ask gpt4 for mermaid code using <code>please generate UML class in mermaid syntax</code></li>
+<li>ask gpt4 for mermaid code using <code>please generate flow chat for print_hello function</code></li>
+</ol>
+<h1 id="PlantUML"><a href="#PlantUML" class="headerlink" title="PlantUML"></a>PlantUML</h1><p>ask cursor or chatgpt to generate plantuml code for the graph using <code>gernate plantUML for this file</code> or <code>使用plantUML语法画出__init__函数的流程图</code>  or <code>draw sequence dialgram in plantuml</code>and then use online visualization at <a href="http://www.plantuml.com/plantuml/uml/JP1HJiCm38RVSueyUjhO0NX0Gzm03X2vZbUofaaLfqY0k3isAzhU_lpwFjljIJgslixPKKOH__Bilzt3o3qGWbIQmZdkt3w4L58F0NRknstewvknUovK8yCiuy4lBOM9FrM8_DTIMjwvtKasahjvrmJA3gb4m1WRY-Wp9-bSO42QSXsrG29UbFIF7gxMmTzmORKZTjJSc3vWMC-IljXmgs-xBrABRSuLeu0OK8UBthhEYu16QwGtC_G_78zFsxdRoxxuFzeiT-AYRlu5">online generator</a></p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">@startuml  </span><br><span class="line">class CA &#123;  </span><br><span class="line">-get_ca(sock_fd)  </span><br><span class="line">+__init__()  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">class RSA &#123;  </span><br><span class="line">+encode(msg, pri_key)  </span><br><span class="line">+decode(cipher)  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">class socket &#123;  </span><br><span class="line">+socket()  </span><br><span class="line">+bind(address)  </span><br><span class="line">+listen(backlog)  </span><br><span class="line">+accept() : (socket, address)  </span><br><span class="line">+send(data)  </span><br><span class="line">+recv(bufsize) : data  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">class json &#123;  </span><br><span class="line">+loads(s) : obj  </span><br><span class="line">+dumps(obj) : str  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">CA ..&gt; socket  </span><br><span class="line">CA ..&gt; RSA  </span><br><span class="line">CA ..&gt; json  </span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<h2 id="类图"><a href="#类图" class="headerlink" title="类图"></a>类图</h2><p>![[Pasted image 20230508233225.png]]</p>
+<h2 id="流程图"><a href="#流程图" class="headerlink" title="流程图"></a>流程图</h2><p>![[Pasted image 20230508234308.png]]</p>
+<p>![[Pasted image 20230508232846.png]]</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">@startuml</span><br><span class="line">start</span><br><span class="line">if (condition1) then (yes)</span><br><span class="line">  :Action 1;</span><br><span class="line">else (no)</span><br><span class="line">  if (condition2) then (yes)</span><br><span class="line">    :Action 2;</span><br><span class="line">  else (no)</span><br><span class="line">    :Action 3;</span><br><span class="line">  endif</span><br><span class="line">endif</span><br><span class="line">stop</span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<h2 id="时序图"><a href="#时序图" class="headerlink" title="时序图"></a>时序图</h2><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">@startuml</span><br><span class="line">title &quot;get_ca Sequence Diagram&quot;</span><br><span class="line"></span><br><span class="line">actor Client</span><br><span class="line">Client -&gt; CA : sock_fd</span><br><span class="line"></span><br><span class="line">activate CA</span><br><span class="line">activate sock_fd</span><br><span class="line"></span><br><span class="line">Client -&gt; sock_fd : request data</span><br><span class="line">sock_fd -&gt; CA : recv_data(request)</span><br><span class="line"></span><br><span class="line">CA -&gt; CA : generate certificate info</span><br><span class="line">CA -&gt; RSA : rsa.encode(j_certi_info, pri_key)</span><br><span class="line">RSA -&gt; RSA : encryption</span><br><span class="line">RSA --&gt; CA : encoded message</span><br><span class="line">CA -&gt; sock_fd : send_data(encoded)</span><br><span class="line"></span><br><span class="line">sock_fd -&gt; Client : certificate info</span><br><span class="line"></span><br><span class="line">deactivate CA</span><br><span class="line">deactivate sock_fd</span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<p>![[Pasted image 20230508233439.png]]</p>
+<h2 id="ER图"><a href="#ER图" class="headerlink" title="ER图"></a>ER图</h2><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">@startuml</span><br><span class="line">entity area &#123;</span><br><span class="line">  + areaId [PK]</span><br><span class="line">  --</span><br><span class="line">  areaCode</span><br><span class="line">  areaName</span><br><span class="line">  level</span><br><span class="line">  cityCode</span><br><span class="line">  center</span><br><span class="line">  parentId</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">entity customization &#123;</span><br><span class="line">  + id [PK]</span><br><span class="line">  --</span><br><span class="line">  uid</span><br><span class="line">  start_areaName</span><br><span class="line">  end_areaName</span><br><span class="line">  start_date</span><br><span class="line">  days</span><br><span class="line">  number</span><br><span class="line">  percapita_consumption</span><br><span class="line">  person_name</span><br><span class="line">  phone</span><br><span class="line">  remarks</span><br><span class="line">  status</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">area ||--o&#123; customization</span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<p>![[Pasted image 20230513181253.png]]</p>
+<h1 id="Graphviz"><a href="#Graphviz" class="headerlink" title="Graphviz"></a>Graphviz</h1><h1 id="Example"><a href="#Example" class="headerlink" title="Example"></a>Example</h1><pre class="mermaid">graph LR
+A[Packet Sniffer] --> B[Capture Packets];
+B --> C{Packet Type}
+C -- IP --> D{Protocol}
+C -- TCP --> E{Flags}
+E -- FIN --> F[FIN Scan Detection]
+E -- NULL --> G[NULL Scan Detection]
+E -- XMAS --> H[XMAS Scan Detection]
+D -- HTTP --> I[HTTP Check]
+D -- FTP --> J[FTP Check]
+D -- SSH --> K[SSH Check]
+D -- Telnet --> L[Telnet Check]
+D -- DNS --> M[DNS Check]
+D -- SMTP --> N[SMTP Check]</pre>
+
+<pre class="mermaid">classDiagram
+    class CA{
+        +__init__()
+        +get_ca(sock_fd)
+    }
+    class RSA{
+        +encode(data, key)
+        +decode(data, key)
+    }
+    class socket{
+        +socket()
+        +bind(address)
+        +listen(backlog)
+        +accept()
+        +send(data)
+        +recv(bufsize)
+        +close()
+    }
+    class json{
+        +loads(s)
+        +dumps(obj)
+    }
+    class datetime{
+        +date(year, month, day)
+    }
+    class struct{
+        +pack(format, v1, v2, ...)
+        +unpack(format, buffer)
+        +calcsize(format)
+    }
+    class bytes{
+        +bytes(string, encoding)
+    }
+    class str{
+        +split(sep)
+    }
+    class int{
+        +__mod__(other)
+        +__floordiv__(other)
+    }
+    class print{
+        +print(*objects, sep=' ', end='\n', file=sys.stdout, flush=False)
+    }
+    class sys{
+        +stdout
+    }
+    CA --> RSA
+    CA --> socket
+    CA --> json
+    CA --> datetime
+    CA --> struct
+    CA --> bytes
+    CA --> str
+    CA --> int
+    CA --> print
+    print --> sys</pre>
+
+<pre class="mermaid">classDiagram
+    class Response {
+        << (D,green) Response >>
+        - max_rtt: any
+        - min_rtt: any
+        - avg_rtt: any
+        - packet_lost: any
+        - ret_code: any
+        - messages: any[]
+        - packet_size: any
+        - timeout: any
+        - dest: any
+        - dest_ip: any
+        + __init__()
+        + __str__(): str
+        + to_dict(): dict
+        + is_reached(): bool
+        + print_messages()
+    }</pre>
+
+<pre class="mermaid">graph TD
+    Start[Start] --> A(Call print_messages)
+    A --> B{Any messages?}
+    B -- Yes --> C(Loop through messages)
+    C --> D(Print message)
+    D --> B
+    B -- No --> End[End]</pre>
+
+<pre class="mermaid">graph TD;
+    A(input string s) --get frequency of each character--> B(freqs)
+    B --calculate entropy for each character frequency--> C(entropy)
+    C --sum entropy values for all characters--> D(final entropy value)
+    D --return final entropy value--> E(output entropy)</pre>
+
+<pre class="mermaid">
+graph TD
+A[num1] -->|operator| B(operator)
+C[num2] -->|operator| B(operator)
+B(operator) -->|result| D[result]</pre>
+
+<pre class="mermaid">classDiagram
+class Ping {
++timeout : int
++packet_size : int
++own_id : Type[int, None]
++udp : bool
++bind : Type[None, tuple]
++quiet : bool
+-max_wait : int
+-seq_number : int
++_to_ip(addr: str) : str
++_is_valid_ip(addr: str) : bool
++_checksum(source_string: str) : str
++__init__(timeout: int, packet_size: int, own_id: Type[int, None], udp: bool, bind: Type[None, tuple], quiet: bool) : None
+}</pre>
+
+<pre class="mermaid">classDiagram
+    class Response {
+        << (D,green) Response >>
+        - max_rtt: any
+        - min_rtt: any
+        - avg_rtt: any
+        - packet_lost: any
+        - ret_code: any
+        - messages: any[]
+        - packet_size: any
+        - timeout: any
+        - dest: any
+        - dest_ip: any
+        + __init__()
+        + __str__(): str
+        + to_dict(): dict
+        + is_reached(): bool
+        + print_messages()
+    }</pre>
+
+<pre class="mermaid">classDiagram
+    class QMainWindow{
+        +__init__()
+    }
+    
+    QMainWindow <|-- MainWindow
+    
+    class Ui_MainWindow {
+        +setupUi()
+    }
+    
+    MainWindow *-- Ui_MainWindow
+
+    class Settings
+
+    MainWindow *-- Settings
+    
+    class UIFunctions {
+        +selectMenu()
+        +resetStyle()
+        +toggleMenu()
+        +toggleLeftBox()
+        +toggleRightBox()
+        +resize_grips()
+        +uiDefinitions()
+        +theme()
+    }
+    
+    MainWindow *-- UIFunctions
+    
+    class AppFunctions {
+        +setThemeHack()
+    }
+    
+    MainWindow *-- AppFunctions</pre>
+<pre class="mermaid">classDiagram
+    class Packet {
+        <<Data Type>>
+        -srcIP: str
+        -protocol: int
+        -rawData: str
+        -flags: int
+        +Packet(in_packet: scapy.layers.l2.Ether): void
+    }
+    class Main {
+        <<Controller>>
+        -scan_check(in_packet: Packet): str
+    }
+    Packet -- Main</pre>
+
+
+<pre class="mermaid">graph TD
+A(Start) --> B{Packet Captured?}
+B -->|Yes| C(Extract Payload)
+C --> D{Signature Matched?}
+D -->|Yes| E(Generate Alert)
+D -->|No| C
+B -->|No| A</pre>
+
+
+<pre class="mermaid">classDiagram
+    class AES{
+        - KEY : String
+        - MIX_COLUMN_MATRIX : List[List[int]]
+        - INV_MIX_COLUMN_MATRIX : List[List[int]]
+        - RCON : List[int]
+        - w_key : List[int]
+        - SBOX : Tuple[int, ...]
+        + encrypt(plaintext : bytes) : bytes
+        + decrypt(ciphertext : bytes) : bytes
+        - _expand_key() : None
+        - _sub_bytes(state : List[int]) : List[int]
+        - _shift_rows(state : List[int]) : List[int]
+        - _mix_columns(state : List[int], matrix : List[List[int]]) : List[int]
+        - _add_round_key(state : List[int], round_key : List[int]) : List[int]
+        - _inv_sub_bytes(state : List[int]) : List[int]
+        - _inv_shift_rows(state : List[int]) : List[int]
+        - _inv_mix_columns(state : List[int]) : List[int]
+    }</pre>
+<pre class="mermaid">classDiagram
+    class Client
+    class RSA
+    class AES
+    class Socket
+    class datetime
+    class json
+    class struct
+    class bytes
+    class str
+
+    Client --|> RSA
+    Client --|> AES
+    Client --|> Socket
+    Client --> bytes
+    Client --> str
+    RSA --> datetime
+    RSA --> json
+    RSA --> bytes
+    RSA --> str
+    AES --> bytes
+    AES --> str
+    Socket --> struct</pre>
+
+<pre class="mermaid">classDiagram
+    class Client
+    class RSA
+    class AES
+    class Socket
+    class datetime
+    class json
+    class struct
+    class bytes
+    class str
+
+    Client --|> RSA
+    Client --|> AES
+    Client --|> Socket
+    Client --> bytes
+    Client --> str
+    RSA --> datetime
+    RSA --> json
+    RSA --> bytes
+    RSA --> str
+    AES --> bytes
+    AES --> str
+    Socket --> struct</pre>
+
+<pre class="mermaid">classDiagram
+    class CA {
+        -port: int
+        -BUF_SIZE: int
+        +send_data(sock, data)
+        +recv_data(sock)
+        +str2utf8(data)
+        +utf82str(data)
+        +get_ca(sock_fd)
+    }
+    class RSA {
+        +encode(data, key)
+        +decode(data, key)
+    }
+    class datetime {
+        +date(year, month, day)
+    }
+
+    class socket
+    class json
+    class struct
+
+    CA --> RSA : uses
+    CA --> datetime : uses
+    CA --> socket : uses
+    CA --> json : uses
+    CA --> struct : uses</pre>
+
+
+
+<script src="/mermaid/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'default',flowchart:{useMaxWidth:false,htmlLabels:true}});</script>
+
+]]></content>
+      <tags>
+        <tag>chatgpt, diagram</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>libpcap 源码学习报告 · 从一个 pcap_t 到内核环形缓冲</title>
+    <url>/post/libpcap-source-code.html</url>
+    <content><![CDATA[<p>libpcap 的 API 看起来简单到没什么可读的：一堆 <code>pcap_set_xxx</code> 加一个回调循环。但它的设计全压在<strong>一个对象</strong>上——<code>struct pcap</code> 的 65 个字段里有 27 个是函数指针，用一张手写的函数指针表模拟虚函数，让 Linux 的 <code>AF_PACKET</code>、BPF、DPDK、netmap、rpcap 远程抓包、Windows 的 NPF 共用同一套接口。</p>
+<p>这份报告的目标不是”读完 6 万行”，而是先建心智模型：<code>pcap_create</code> 只填默认值，一个系统调用都不发；<code>pcap_activate</code> 才真正打开设备、<code>mmap</code> 一块环形缓冲；之后每次 <code>pcap_dispatch</code> 基本只是从环里搬指针。看懂这条线，很多”为什么设了 timeout 却还是立刻返回”的问题自己就有答案了。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>/Users/cooldercoolder/git/libpcap</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>15021c44</code>（2024-10-14，<em>Remove DAG card support on Windows</em>）</td>
+</tr>
+<tr>
+<td>版本</td>
+<td>1.11.0-PRE-GIT（<code>git describe</code> 为 <code>libpcap-1.10-bp-1294-g15021c44</code>）</td>
+</tr>
+<tr>
+<td>规模</td>
+<td>46 个 <code>.c</code> + 44 个 <code>.h</code>，64,684 行</td>
+</tr>
+<tr>
+<td>后端</td>
+<td>25 个 <code>pcap-*.c</code>：Linux &#x2F; BPF &#x2F; DPDK &#x2F; netmap &#x2F; rpcap &#x2F; NPF &#x2F; DAG &#x2F; USB &#x2F; Bluetooth …</td>
+</tr>
+<tr>
+<td>核心文件</td>
+<td><code>gencode.c</code> 10,642 行 · <code>pcap-linux.c</code> 5,898 行 · <code>pcap.c</code> 5,076 行 · <code>optimize.c</code> 3,080 行 · <code>sf-pcapng.c</code> 1,516 行 · <code>savefile.c</code> 690 行</td>
+</tr>
+<tr>
+<td>关键结构体</td>
+<td><code>struct pcap</code> 65 字段（<code>pcap-int.h:220-367</code>）、<code>struct pcap_linux</code> 23 字段（<code>pcap-linux.c:186</code>）</td>
+</tr>
+<tr>
+<td>硬上限</td>
+<td><code>MAXIMUM_SNAPLEN</code> &#x3D; 262144（<code>pcap-int.h:151</code>）</td>
+</tr>
+</tbody></table>
+<h2 id="已产出模块"><a href="#已产出模块" class="headerlink" title="已产出模块"></a>已产出模块</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>模块</th>
+<th>一句话重点</th>
+<th>页面</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>01</td>
+<td>整体架构与进程&#x2F;线程模型</td>
+<td>一个巨型结构体 + 27 个函数指针当 vtable；全仓没有 <code>pthread_create</code>，libpcap 不替你起线程</td>
+<td><a href="/course/libpcap/arch.html">进入</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td>创建与抓包主流程</td>
+<td>可播放动画：15 步慢路径 &#x2F; 6 步快路径；<code>create</code> 不碰内核，<code>activate</code> 才 <code>mmap</code> 环</td>
+<td><a href="/course/libpcap/flow.html">进入</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td>存储与文件格式</td>
+<td>savefile 靠一张魔数分发表认格式；<strong>libpcap 1.11 只读 pcapng，不写</strong></td>
+<td><a href="/course/libpcap/format.html">进入</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td>对外协议栈</td>
+<td>过滤 DSL 三层限定词（pqual&#x2F;dqual&#x2F;aqual）；rpcap 8 字节头，默认端口 2002</td>
+<td><a href="/course/libpcap/proto.html">进入</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td>底层执行引擎</td>
+<td><code>pcap_compile</code> 六步主干；BPF 虚拟机两个寄存器 + 一个数组，<strong>越界读即拒</strong></td>
+<td><a href="/course/libpcap/engine.html">进入</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td>高性能路径</td>
+<td>逐层算开销账：Linux 是”一次拷贝 + 零系统调用”，DPDK 反而<strong>不是</strong>零拷贝</td>
+<td><a href="/course/libpcap/fastpath.html">进入</a></td>
+</tr>
+<tr>
+<td>07</td>
+<td>资源控制</td>
+<td>没有 QoS、没有限流、没有调度器；真正能控的只有 4 个旋钮</td>
+<td><a href="/course/libpcap/resource.html">进入</a></td>
+</tr>
+<tr>
+<td>08</td>
+<td>命令行与运维入口</td>
+<td>12 个 testprog 各自能干什么；rpcapd 的服务化与开关</td>
+<td><a href="/course/libpcap/cli.html">进入</a></td>
+</tr>
+<tr>
+<td>09</td>
+<td>构建测试与调试</td>
+<td>21 个 CMake 选项，其中<strong>只有 4 个会改变运行时行为</strong></td>
+<td><a href="/course/libpcap/build.html">进入</a></td>
+</tr>
+</tbody></table>
+<p>行前提醒：本站<a href="/course/libpcap/index.html">全景架构图</a>的节点可以点，四层（API &#x2F; ops 表 &#x2F; 后端 &#x2F; 内核）一次看全，是理解全局最快的方式。</p>
+<h2 id="手册"><a href="#手册" class="headerlink" title="手册"></a>手册</h2><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="/course/libpcap/params.html">参数手册</a></td>
+<td>19 项公开 API 调参项，按”影响大 &#x2F; 常调 &#x2F; 易误解”筛选，支持搜索、标签筛选、排序、展开</td>
+</tr>
+<tr>
+<td><a href="/course/libpcap/structs.html">结构体浏览器</a></td>
+<td>6 个结构体共 102 个字段，带行号、原样类型、是否指针、条件编译归属</td>
+</tr>
+<tr>
+<td><a href="/course/libpcap/glossary.html">术语表</a></td>
+<td>20 条术语中英对照，附源码位置；末尾三组易混淆概念对照</td>
+</tr>
+<tr>
+<td><a href="/course/libpcap/check.html">自检清单</a></td>
+<td>61 条结论逐条标注可信度与依据，方法学局限也写在上面</td>
+</tr>
+</tbody></table>
+<h2 id="四个最容易误判的点"><a href="#四个最容易误判的点" class="headerlink" title="四个最容易误判的点"></a>四个最容易误判的点</h2><p><strong>① timeout 不是循环周期。</strong></p>
+<p>很多人以为 <code>pcap_set_timeout(100)</code> 能让 <code>pcap_dispatch</code> 每 100 ms 返回一次。看 <code>pcap.c:2937-2939</code>：</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">do</span> &#123;</span><br><span class="line">    n = p-&gt;read_op(p, cnt, callback, user);</span><br><span class="line">&#125; <span class="keyword">while</span> (n == <span class="number">0</span>);</span><br></pre></td></tr></table></figure>
+
+<p>底层返回 0 就立刻重试，压根不给你返回的机会。<code>timeout</code> 只是交给内核的”等多久算超时”，真正能周期返回的是 <code>pcap_setnonblock</code> + 自己轮询，或者用 <code>pcap_breakloop</code> 打断。</p>
+<p><strong>② 设内核过滤器，会丢掉已经排队的包。</strong></p>
+<p><code>pcap-linux.c:5744-5747</code> 的注释原话：*”We therefore discard all packets queued up on the socket when setting a kernel filter.”* 所以”先开抓、再 <code>pcap_setfilter</code>、然后发现开头几个包凭空消失”是设计如此，不是 bug。想一个不丢，就得在 <code>pcap_activate</code> 之前把过滤器编好。</p>
+<p><strong>③ DPDK 后端不是零拷贝。</strong></p>
+<p>直觉上 DPDK 该最快，但 <code>pcap-dpdk.c:278</code> 用 <code>rte_memcpy</code> 把 mbuf 链线化成连续内存——因为 libpcap 的交付契约是”一段连续 buffer + 一个 <code>pcap_pkthdr</code>“，scattered mbuf 交不出去。真正的零拷贝在 netmap 后端那边。</p>
+<p><strong>④ libpcap 1.11 不写 pcapng。</strong></p>
+<p><code>sf-pcapng.c</code> 里只有读路径，没有任何 <code>pcap_dump</code> 系列实现。写出来的永远是 classic pcap（24 字节全局头 + 16 字节包记录头 + 裸字节）。要 pcapng 的注释、多接口、纳秒时间戳，得换库或自己写。</p>
+<h2 id="源码引用约定"><a href="#源码引用约定" class="headerlink" title="源码引用约定"></a>源码引用约定</h2><ul>
+<li>每条结论后标 <code>路径:行号</code>，能定位到函数就标 <code>路径:函数名</code>；</li>
+<li>标注区分三类：<strong>源码明确</strong>（有代码可指）&#x2F; <strong>注释说明</strong>（引作者原话）&#x2F; <strong>推断</strong>（我的判断，附推理依据）；</li>
+<li>涉及内核内部实现的一律写”未在源码中确认”——<code>tpacket_rcv</code>、<code>SO_ATTACH_FILTER</code> 的内核侧行为都不在这个仓库里，本仓库只有调用方和 uAPI；</li>
+<li>结构体字段表、函数行号、参数默认值<strong>全部由脚本从源码解析生成</strong>，不手抄。</li>
+</ul>
+<h2 id="建议的读法"><a href="#建议的读法" class="headerlink" title="建议的读法"></a>建议的读法</h2><p>如果你只想解决手上的问题：先看<a href="/course/libpcap/flow.html">主流程</a>那 15 步，再翻<a href="/course/libpcap/params.html">参数手册</a>里带”易误解”标签的几条，八成够了。</p>
+<p>如果要改代码或者给别人讲清楚：按 <code>架构 → 主流程 → 执行引擎 → 高性能路径</code> 的顺序走，中间不要跳。<code>ops</code> 表那一节（<a href="/course/libpcap/arch.html">模块 01</a>）是后面所有内容的地基——不理解”激活时后端覆盖函数指针”这件事，看 <code>pcap-linux.c</code> 会觉得到处都是莫名其妙的空函数。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>网络抓包</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>libpcap</tag>
+        <tag>BPF</tag>
+        <tag>抓包</tag>
+        <tag>AF_PACKET</tag>
+        <tag>tcpdump</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>vLLM 源码课 · 一个 Prompt 的 15 步接力</title>
+    <url>/post/vllm-source-code-course.html</url>
+    <content><![CDATA[<p>一条 <code>POST /v1/chat/completions</code> 请求，从 curl 到第一个 token 流回来，中间经过了谁的手？vLLM V1 的答案是<strong>两个进程、三条通道</strong>：<strong>API server 进程</strong>（AsyncLLM + AsyncMPClient，asyncio 世界）做 chat template、tokenize、增量 detokenize；<strong>EngineCore 进程</strong>跑 busy loop（收请求→查前缀缓存→分 KV 块→token 预算调度→GPU 前向→采样）；两进程之间 <strong>ZMQ + msgspec msgpack</strong> 传请求与结果，TP worker 之间 scheduler_output 走<strong>共享内存 MessageQueue</strong>、激活 allreduce 走 <strong>NCCL</strong>——三条通道各司其职，谁也不串谁的线。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 LLM 推理引擎」的读者，覆盖<strong>源码、原理、运维、优化</strong>四项。基线是 <strong>main（commit <code>f07ca06</code>，2026-12-08）</strong>——V1 架构下旧博客里的一半说法已经失效：自研 paged_attention CUDA kernel 已删、swap_space 参数已移除、执行与采样拆成两个 RPC，本课全部按新源码核对。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>vLLM</td>
+<td><code>~/git/vllm</code> · main · commit <code>f07ca06</code> · <strong>3,872 个 .py &#x2F; 1,532,591 行</strong> + 352 个 .cu &#x2F; 148,173 行</td>
+</tr>
+<tr>
+<td>配置体系</td>
+<td><strong>446 个 config 字段</strong> + <strong>350 个环境变量</strong>（脚本 ast 解析，含默认值与 docstring）</td>
+</tr>
+<tr>
+<td>server 路由</td>
+<td><strong>39 条</strong> · Prometheus 指标 <strong>43 个</strong></td>
+</tr>
+<tr>
+<td>关键符号</td>
+<td><strong>96 个函数&#x2F;类行号</strong>，8 个核心结构体字段表，全部脚本定位、构建期逐条校验</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/vllm/index.html">vLLM 源码课</a>（交互式：两进程三通道可点击架构图、15 步主流程动画（含快慢路径切换）、8 个结构体浏览器、30 个策展参数 + 446 个配置字段 + 350 个环境变量全量表 + 39 条路由 + 43 个指标、39 条术语表、50 条自检清单）</p>
+<h2 id="先建立心智模型：一家有中央厨房的连锁店"><a href="#先建立心智模型：一家有中央厨房的连锁店" class="headerlink" title="先建立心智模型：一家有中央厨房的连锁店"></a>先建立心智模型：一家有中央厨房的连锁店</h2><ul>
+<li><strong>API server 是门店前台</strong>：接单（HTTP）、把客人的话翻译成标准菜单（chat template + tokenize）、菜好了逐勺端给客人（增量 detokenize + SSE）。客人说「不要了」（stop string 命中），前台要主动打电话给后厨叫停（回发 ABORT）——因为<strong>判停逻辑在前台，不在后厨</strong>。</li>
+<li><strong>EngineCore 是中央厨房</strong>：一个 busy loop 管所有订单。V1 调度器眼里<strong>没有 prefill&#x2F;decode 之分</strong>，只有「每个请求算到第几个 token 了」（num_computed_tokens 追赶 num_tokens），一个批次可以同时炒 A 的新菜（prefill chunk）和 B 的续勺（decode token）。</li>
+<li><strong>KV block pool 是立体仓库</strong>：显存启动时一次性划分成固定大小的块，之后调度器<strong>只搬卡片不动货</strong>——分配是 free 链表 popleft，驱逐是清 hash 删条目，前缀命中是 touch 加引用多请求共享同一物理块，全程零拷贝。</li>
+<li><strong>三条通道是三种物流</strong>：ZMQ msgpack 是门店↔厨房的电话线；共享内存 MQ 是厨房给各灶台（TP worker）发工单的内部传送带；NCCL 是灶台之间传半成品（激活 allreduce）的专用管道。</li>
+</ul>
+<h2 id="V1-最容易踩的六个旧认知陷阱"><a href="#V1-最容易踩的六个旧认知陷阱" class="headerlink" title="V1 最容易踩的六个旧认知陷阱"></a>V1 最容易踩的六个旧认知陷阱</h2><ol>
+<li><strong>「decode 用自研 paged_attention CUDA kernel」——过时。</strong> 当前 commit CUDA 路径已删除该 kernel，decode 走 FA varlen(block_table)&#x2F;FlashInfer&#x2F;Triton，经典 kernel 仅存 ROCm 版（csrc&#x2F;rocm&#x2F;attention_kernels.cuh:1161）。读旧文章必须对齐版本。</li>
+<li><strong>「抢占会把 KV 换出到 CPU」——V0 的事。</strong> V1 抢占 &#x3D; 释放块 + 清零 + 重算（vllm&#x2F;v1&#x2F;core&#x2F;sched&#x2F;scheduler.py:1956），<strong>swap_space 参数已删除</strong>。CPU offload 是前缀缓存的扩展，不是抢占路径。</li>
+<li><strong>「prefill 和 decode 是两种批次」——错。</strong> V1 调度器无阶段之分，混合批是常态（scheduler.py:747）；「FCFS 严格先到先服务」也不对——running 阶段跳过无法调度的请求继续看后面的，注释明说是<strong>近似 FCFS</strong>（scheduler.py:922）。</li>
+<li><strong>「execute_model 返回采样结果」——过时。</strong> 执行&#x2F;采样已拆成两个 RPC：execute_model 返回 hidden states，sample_tokens 才出 token，中间插 grammar bitmask 计算（vllm&#x2F;v1&#x2F;engine&#x2F;core.py:728 执行、:733 采样）。</li>
+<li><strong>「内部协议是 gRPC」——错。</strong> 是 ZMQ + msgspec msgpack（vllm&#x2F;v1&#x2F;serial_utils.py:135）；gRPC 只是 Rust 前端的可选附加端口。TP 通信更不走 ZMQ——scheduler_output 走共享内存 MQ，ZMQ 只是空闲唤醒。</li>
+<li><strong>「CUDA graph 开 FULL 全面加速」——误区。</strong> FULL 图收益主要在形状规整的 decode；prefill&#x2F;混合批走 PIECEWISE（attention 在图外，vllm&#x2F;config&#x2F;compilation.py:173）。torch.compile 也不替换 attention——attention 是切分点被排除在编译区外，fusion pass 做的是 norm&#x2F;量化&#x2F;通信融合。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>整体架构</strong>——两进程三通道；LLM 类走 SyncMPClient（core_client.py:1010）、vllm serve 走 AsyncMPClient（:1206），VLLM_ENABLE_V1_MULTIPROCESSING&#x3D;0 只对前者生效</li>
+<li><strong>主流程：15 步</strong>——HTTP 进门→chat template+tokenize→组装 EngineCoreRequest→注册+发引擎→收包入队→前缀缓存+分块→token 预算+chunked prefill→调度下发→GPU 拼批→逻辑位置→物理 slot→graph 回放&#x2F;eager→采样→记账判停释放→增量 detokenize→SSE，可单步动画、可切快慢路径</li>
+<li><strong>KV Cache 分页</strong>——显存里的虚拟内存：block_pool 只操作元数据、hash 链前缀匹配、touch 引用共享、CoW 特例</li>
+<li><strong>协议栈</strong>——OpenAI 方言 39 条路由 + 内部 ZMQ msgpack 协议；&#x2F;sleep &#x2F;wake_up 需要双重开关</li>
+<li><strong>执行引擎</strong>——SchedulerOutput 到 token：prepare_inputs 在 GPU 上拼批、slot mapping、attention 后端选择</li>
+<li><strong>高性能路径</strong>——CUDA graph FULL&#x2F;PIECEWISE 分档、torch.compile 切分点与 fusion pass、投机解码</li>
+<li><strong>资源控制</strong>——token 预算准入、chunked prefill、抢占重算、近似 FCFS</li>
+<li><strong>CLI 与运维</strong>——446 config 字段 + 350 环境变量的推导管线；enable_envs_cache() 后运行期改环境变量无效（vllm&#x2F;envs.py:2544）；43 个 Prometheus 指标</li>
+<li><strong>构建测试调试</strong>——CUDA 扩展编译、VLLM_LOGGING_LEVEL、profile 与 torch profiler 入口</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 用 ast 解析源码生成 <code>facts.json</code>（446 个 config 字段、350 个环境变量、96 个符号行号、8 个结构体字段表、39 条路由、43 个指标）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——行号对不上<strong>直接构建失败</strong>。每条结论标四种可信度：<strong>源码支撑 36 条 &#x2F; 注释说明 6 条 &#x2F; 推断 4 条 &#x2F; 未确认 4 条</strong>（共 50 条自检清单），推断注明推理依据，查不到的明写「未在源码中确认」，不编。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/sglang/index.html">SGLang 源码课</a>（三进程 + RadixAttention + 投机解码）与 <a href="/course/llama-cpp/index.html">llama.cpp 源码课</a>（单进程 C&#x2F;C++ 引擎层）。本课补上 <strong>vLLM V1 视角</strong>：两进程分工、KV 分页的「只搬卡片不动货」、执行&#x2F;采样分离的 RPC 设计。三课在「KV 复用」「连续批处理」「CUDA graph」处互为镜像——同一个问题，SGLang 用 radix tree、vLLM 用 hash 链 block pool、llama.cpp 用格子柜环形搜索，对照读最能看清设计取舍。与 <a href="/course/nvidia-stack/index.html">NVIDIA 全栈源码课</a> 在 NCCL&#x2F;CUDA graph 处衔接。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>LLM 推理</tag>
+        <tag>KV Cache</tag>
+        <tag>AI 基础设施</tag>
+        <tag>vLLM</tag>
+        <tag>PagedAttention</tag>
+        <tag>CUDA Graph</tag>
+        <tag>torch.compile</tag>
+        <tag>连续批处理</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>eBPF + Cilium 源码课 · 一个包从网卡到 Pod 的内核旁路之旅</title>
+    <url>/post/ebpf-cilium-source-code-course.html</url>
+    <content><![CDATA[<p>一个发往 ClusterIP 的包，怎么绕过 iptables 和 kube-proxy，直接在内核里被改写、转发、送进 Pod？答案横跨三层：<strong>内核 eBPF</strong>（verifier 安检 + JIT 编译 + map 共享状态）提供「安全的内核内可编程」，<strong>libbpf</strong>（C 生态标准加载器）把 ELF 装进内核，<strong>Cilium</strong>（Go agent + BPF C 程序）把这套机制用成 K8s 的网络数据面。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 eBPF 与 Cilium」的读者。不要求改源码，只要求读完脑子里有一张图：一个包从 connect() 到进 Pod，中间经过了谁的手、状态存在哪、卡在哪一环该看哪里。三层各占约三分之一。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cilium</td>
+<td><code>~/git/cilium-tar</code> · <code>v1.20.5</code> · commit <code>a5d08be2</code>（2026-11-16）· BPF 93,711 行 &#x2F; Go 123,276 行</td>
+</tr>
+<tr>
+<td>libbpf</td>
+<td><code>~/git/libbpf</code> · <code>1.9.0</code> · commit <code>4f05fb0</code>（2026-11-18）· 53,802 行</td>
+</tr>
+<tr>
+<td>内核 eBPF</td>
+<td><code>~/git/linux-bpf-tar</code> · master <code>36727e33d</code>（7.4.0-rc6，2026-12-07）· kernel&#x2F;bpf 等 130,314 行</td>
+</tr>
+<tr>
+<td>Cilium eBPF 库</td>
+<td><code>github.com/cilium/ebpf v0.22.0</code>（Go，<strong>不是</strong> libbpf）</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/ebpf-cilium/index.html">eBPF + Cilium 源码课</a>（交互式：三层可点击架构图、20 步动画、21 个结构体浏览器、22 个策展参数 + 442 个 agent flag + 90 个 map 全量表、49 条自检清单）</p>
+<h2 id="先建立心智模型：三层分工"><a href="#先建立心智模型：三层分工" class="headerlink" title="先建立心智模型：三层分工"></a>先建立心智模型：三层分工</h2><p>把内核想成一栋大楼：</p>
+<ul>
+<li><strong>内核 eBPF 是许可制度</strong>：verifier 是安检（逐指令走所有分支，证明无越界&#x2F;死循环&#x2F;未初始化），JIT 是把审批通过的图纸施工成真正的门，map 是楼内共享储物柜（用户态和 BPF 程序都能读写），helper 是你能按的电梯按钮（白名单内的内核功能）。<strong>BPF 程序不能随便调内核函数，只能调 helper。</strong></li>
+<li><strong>libbpf 是 C 施工队</strong>：把 clang 编出的 ELF 拆开（找 SEC 段、BTF 类型、重定位记录），创建 map、做 CO-RE 字段重定位、调 bpf() 加载、attach 到钩子。<strong>注意：Cilium 不用 libbpf，用的是 Go 的 cilium&#x2F;ebpf——两条生态，机制同源。</strong></li>
+<li><strong>Cilium 是物业公司</strong>：Go agent watch K8s，把 Service&#x2F;Policy&#x2F;identity 写进 map；clang 把 bpf_lxc.c&#x2F;bpf_host.c&#x2F;bpf_sock.c 按需编成程序挂到 tc&#x2F;XDP&#x2F;cgroup 钩子。包在内核里被 BPF 程序直接转发&#x2F;改写&#x2F;丢弃，<strong>绕过 iptables 和 kube-proxy</strong>。</li>
+</ul>
+<h2 id="三个我认为最容易被讲错的地方"><a href="#三个我认为最容易被讲错的地方" class="headerlink" title="三个我认为最容易被讲错的地方"></a>三个我认为最容易被讲错的地方</h2><ol>
+<li><strong>「Cilium 用 libbpf」——错。</strong> Cilium 用 Go 的 <code>github.com/cilium/ebpf v0.22.0</code>（go.mod:21），不链接 C 的 libbpf。两者都调 bpf() syscall，机制同源但实现独立。</li>
+<li><strong>「kube-proxy-replacement 默认开启」——错。</strong> v1.20.5 默认 <strong>false</strong>（pkg&#x2F;kpr&#x2F;kpr.go:25）。开启才用 BPF 替代 kube-proxy，且开启时自动带 socket LB（kpr.go:47-49）。</li>
+<li><strong>「netkit 是默认 datapath」——错。</strong> 默认 <code>datapath-mode=veth</code>（defaults.go:245）。netkit 是可选新模式，需显式开启。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>三层全景</strong>——内核 eBPF &#x2F; libbpf &#x2F; Cilium 的边界与进程模型</li>
+<li><strong>主流程：20 步</strong>——加载期铺路（1-10）+ 运行期跑车（11-20），可单步动画</li>
+<li><strong>状态层：map 即数据库</strong>——CT&#x2F;LB&#x2F;ipcache&#x2F;policy 全在内核 map，Go 写 BPF 读</li>
+<li><strong>协议栈</strong>——bpf() syscall（42 cmd）、netlink attach、cgroup 钩子</li>
+<li><strong>执行引擎</strong>——verifier 逐指令安检（1M 上限）→ JIT 翻译 x86</li>
+<li><strong>高性能路径</strong>——XDP（免 skb）、socket LB（connect 时改写）、tail call（33 次）、redirect（跳协议栈）</li>
+<li><strong>资源控制</strong>——硬上限 + 配额：verifier 1M、tail call 33、map 按内存比例、CT LRU</li>
+<li><strong>运维排障</strong>——trace&#x2F;drop 事件、cilium monitor、bpftool、verifier 日志</li>
+<li><strong>构建测试</strong>——Cilium 运行时 clang 按需编译、cilium&#x2F;ebpf 加载、原子替换</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 扫描三个仓库生成 <code>facts.json</code>（符号行号、442 个 agent flag、90 个 BTF map、116 个 libbpf SEC 定义、内核 uapi 枚举与 map_ops 注册表、21 个结构体字段表）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——行号对不上直接构建失败。全文 207 条引用全部过了这道闸。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的写「未在源码中确认」。49 条结论级说法在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/ovs/index.html">OVS 源码课</a>（内核 OVS 转发）与 <a href="/course/libpcap/index.html">libpcap 源码课</a>（抓包），均未覆盖 eBPF verifier&#x2F;JIT&#x2F;map 与 Cilium 的 kube-proxy 替换路径。本课是<strong>内核可编程网络视角</strong>：讲 eBPF 怎么让内核「安全地可编程」，Cilium 怎么用它替代 iptables&#x2F;kube-proxy 做 K8s 网络数据面。与 <a href="/course/kubernetes-internals/index.html">Kubernetes 内部机制</a>、<a href="/course/hami/index.html">HAMi</a> 的容器编排视角互补。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>内核网络</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>内核网络</tag>
+        <tag>Kubernetes</tag>
+        <tag>eBPF</tag>
+        <tag>Cilium</tag>
+        <tag>libbpf</tag>
+        <tag>XDP</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>NVIDIA 全栈源码课 · 一次 AllReduce 从 GPU 硬件到 NCCL 的 20 步接力</title>
+    <url>/post/nvidia-stack-source-code-course.html</url>
+    <content><![CDATA[<p>8 张 H100 各拿着一份梯度，怎么让每张卡都拿到 8 份之和，而且快到不拖训练的后腿？答案横跨三层：<strong>硬件层</strong>（HBM&#x2F;NVLink&#x2F;NVSwitch&#x2F;PCIe&#x2F;IB 网卡）负责「路有多宽」，<strong>驱动层</strong>（RM&#x2F;GSP&#x2F;UVM&#x2F;peermem&#x2F;gdrcopy）负责「谁有权摸显存」，<strong>NCCL 层</strong>（bootstrap&#x2F;拓扑搜索&#x2F;Ring&#x2F;Tree&#x2F;NVLS&#x2F;LL 协议&#x2F;proxy）负责「8 个人怎么协作」。</p>
+<p>这份导读面向「会 C 和 Linux 命令行，但没接触过 GPU 互联与集合通信」的读者。不要求改源码，只要求读完脑子里有一张图：一行 <code>ncclAllReduce(...)</code>，从 CPU 下发到 GPU kernel 搬数据、再到网卡出机房，中间经过了谁的手、状态存在哪、卡在哪一环该看哪里。三层各占约三分之一，应用层（PyTorch 怎么调）不讲。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>NCCL</td>
+<td><code>~/git/nccl</code> · <code>2.32.7</code> · commit <code>351f33f</code>（2026-11-23）· 544 文件 &#x2F; 173,573 行</td>
+</tr>
+<tr>
+<td>驱动</td>
+<td><code>~/git/open-gpu-kernel-modules</code> · <code>620.85.02</code> · commit <code>f691356</code>（2026-12-01）· RM 1,589,625 行 &#x2F; UVM 155,618 行 &#x2F; kernel-open 53,079 行</td>
+</tr>
+<tr>
+<td>gdrcopy</td>
+<td><code>~/git/gdrcopy</code> · commit <code>0d85ee3</code>（2026-11-17）</td>
+</tr>
+<tr>
+<td>硬件规格</td>
+<td>H100&#x2F;H200&#x2F;B200&#x2F;NVLink4&#x2F;NVSwitch&#x2F;PCIe&#x2F;IB 官方 datasheet，逐条标注出处</td>
+</tr>
+</tbody></table>
+<p><strong>在线课程</strong>：<a href="/course/nvidia-stack/index.html">NVIDIA 全栈源码课</a>（交互式：三层可点击架构图、20 步动画、15 个结构体浏览器、52 个策展参数 + 331 个全量参数、42 条自检清单）</p>
+<h2 id="先建立心智模型：三层政府"><a href="#先建立心智模型：三层政府" class="headerlink" title="先建立心智模型：三层政府"></a>先建立心智模型：三层政府</h2><p>把一台 8 卡服务器想成一座城市：</p>
+<ul>
+<li><strong>硬件是道路系统</strong>：HBM 是每栋楼里的仓库（H100 约 3.35TB&#x2F;s），NVLink+NVSwitch 是楼间高速电梯（每 GPU 900GB&#x2F;s 双向），PCIe 是通往 CPU 城区的公路（Gen5 x16 约 64GB&#x2F;s 单向），IB 网卡是跨城货运站（NDR 400Gb&#x2F;s）。<strong>带宽差一个数量级，路径选错性能就差一个数量级。</strong></li>
+<li><strong>驱动是产权局</strong>：<code>nvidia.ko</code> 里的 RM 管「谁能用哪块显存」——而且新版本里 RM 的大部分逻辑跑在 GPU 上的 GSP 固件里，CPU 侧只是发 RPC 的代理人；<code>nvidia-uvm.ko</code> 管缺页搬运（2MB 一个 block）；<code>nvidia-peermem</code> 和 <code>gdrdrv</code> 给网卡&#x2F;CPU 发「直接摸显存」的通行证。</li>
+<li><strong>NCCL 是协作协议</strong>：纯用户态库，没有守护进程。先靠 TCP「婚介所」（bootstrap root）让 8 个进程互相认识，再探测拓扑 XML、回溯搜索环&#x2F;树，最后把通信编译成 GPU kernel（SM 上的收发归约流水线）+ proxy 线程（CPU 上的网卡代理）的组合。<strong>它不在内核里，也不改驱动。</strong></li>
+</ul>
+<h2 id="三个我认为最容易被讲错的地方"><a href="#三个我认为最容易被讲错的地方" class="headerlink" title="三个我认为最容易被讲错的地方"></a>三个我认为最容易被讲错的地方</h2><ol>
+<li><strong>「NCCL 走内核」——错。</strong> NCCL 的数据面是 GPU kernel 直接读写显存 + 用户态 verbs 直接 post 给网卡；内核驱动只在初始化（分配&#x2F;注册&#x2F;映射）时出场。一次 AllReduce 的稳态路径上不发生 ioctl。</li>
+<li><strong>「开源 NVIDIA 驱动 &#x3D; 全部开源」——错。</strong> 开源的是内核模块；libcuda 用户态与 GSP 固件仍是二进制，README 明确要求配套同版本闭源组件。</li>
+<li><strong>「LL 协议低延迟是因为包小」——不准确。</strong> LL 的本质是把 8B flag 和 8B 数据打包成 16B 行，用 flag 内联替代显式同步原语，省掉的是 fence&#x2F;flush 的往返，不是包头。</li>
+</ol>
+<h2 id="课程的九个模块"><a href="#课程的九个模块" class="headerlink" title="课程的九个模块"></a>课程的九个模块</h2><ol>
+<li><strong>三层政府：全景架构</strong>——三层边界、进程线程模型一次画清</li>
+<li><strong>主流程：20 步接力</strong>——前 13 步铺路（引导&#x2F;拓扑&#x2F;建链），后 7 步跑车（下发&#x2F;执行），可单步动画</li>
+<li><strong>状态与配置层</strong>——没有数据库：RM 对象树、&#x2F;sys、模块参数、进程内存与共享内存</li>
+<li><strong>协议栈</strong>——ioctl（含 GSP RPC）、TCP bootstrap、IB verbs 三张网各司其职</li>
+<li><strong>执行引擎</strong>——device&#x2F; 目录的 CUDA 模板：Primitives 原语、Ring&#x2F;Tree 编排、connFifo 8 槽流水</li>
+<li><strong>高性能路径四把刀</strong>——LL&#x2F;LL128（flag 内联）、NVLS（NVSwitch 在网归约）、PXN（借邻居 GPU 出网）、GDR（网卡直读显存）</li>
+<li><strong>资源控制</strong>——channel&#x2F;线程&#x2F;缓冲&#x2F;协议配额全由 tuning 按消息大小和拓扑算出</li>
+<li><strong>运维与排障</strong>——NCCL_DEBUG 决策日志、拓扑&#x2F;图 XML dump、RAS、&#x2F;proc&#x2F;driver&#x2F;nvidia</li>
+<li><strong>构建与测试</strong>——NCCL 的 kernel 代码生成、驱动对着内核头编、gdrcopy 两截式构建</li>
+</ol>
+<h2 id="行号是脚本读出来的，不是手抄的"><a href="#行号是脚本读出来的，不是手抄的" class="headerlink" title="行号是脚本读出来的，不是手抄的"></a>行号是脚本读出来的，不是手抄的</h2><p><code>tools/scan.py</code> 扫描三个仓库生成 <code>facts.json</code>（符号行号、NCCL_PARAM 219 个 + DEFINE_NCCL_PARAM 21 个、getenv 直读 38 个、NVreg 52 个、UVM 参数 39 个、15 个结构体字段表）；<code>tools/build_data.py</code> 装配讲解时经 <code>refs.py</code> 逐条校验——行号对不上直接构建失败。全文 259 条引用全部过了这道闸。每条结论标三种可信度（源码明确&#x2F;注释原话&#x2F;推断），查不到的写「未在源码中确认」，硬件数字一律标官方出处。42 条结论级说法在自检清单里可逐条去核。</p>
+<h2 id="与已有文章的边界"><a href="#与已有文章的边界" class="headerlink" title="与已有文章的边界"></a>与已有文章的边界</h2><p>本站已有 <a href="/course/hami/index.html">HAMi 全景源码课</a>（K8s GPU 虚拟化，「一张卡分给十个人」）与 NVIDIA device-plugin 源码课（容器编排视角）。本课是<strong>数据中心多卡互联视角</strong>：不讲容器、不讲虚拟化，讲「8 张卡怎么变成 1 张卡」，从硬件带宽到驱动产权再到 NCCL 协作协议，三层贯通。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>AI 基础设施</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>NCCL</tag>
+        <tag>RDMA</tag>
+        <tag>GPUDirect</tag>
+        <tag>NVIDIA</tag>
+        <tag>CUDA驱动</tag>
+        <tag>NVLink</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Linux 1.0 源码漫游 · 十课</title>
+    <url>/post/linux1-source-code-course.html</url>
+    <content><![CDATA[<p>1994 年 3 月 14 日发布的 Linux 1.0.0，506 个源文件、170,581 行代码。它没有 <code>arch/</code> 目录，没有 <code>goodness()</code>，没有 bdflush 守护进程，甚至注释里都有写错的段选择子编号——但它是现代 Linux 全部机制的<strong>原点</strong>。</p>
+<p>这套课的目标不是”读完”，而是<strong>读懂</strong>：十节课走完主干，每一处结论都标 <code>文件:行号</code>，你可以打开编辑器一行行对。</p>
+<span id="more"></span>
+
+<h2 id="课程数据"><a href="#课程数据" class="headerlink" title="课程数据"></a>课程数据</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码版本</td>
+<td>Linux 1.0.0（1994-03-14）</td>
+</tr>
+<tr>
+<td>源文件 &#x2F; 代码行</td>
+<td>506 个 &#x2F; 170,581 行</td>
+</tr>
+<tr>
+<td>课程数</td>
+<td>10 课</td>
+</tr>
+<tr>
+<td>总时长</td>
+<td>约 8.3 小时（500 分钟）</td>
+</tr>
+<tr>
+<td>每课结构</td>
+<td>直觉类比 → 逐行代码 → 动手题 → 自测</td>
+</tr>
+</tbody></table>
+<h2 id="十课目录"><a href="#十课目录" class="headerlink" title="十课目录"></a>十课目录</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>标题</th>
+<th>时长</th>
+<th>难度</th>
+<th>核心文件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>01</td>
+<td><a href="/course/linux1/lesson01.html">仓库全景与构建</a></td>
+<td>35′</td>
+<td>★★</td>
+<td><code>Makefile</code> <code>tools/build.c</code> <code>zBoot/</code></td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="/course/linux1/lesson02.html">启动（上）· 切保护模式</a></td>
+<td>45′</td>
+<td>★★☆</td>
+<td><code>boot/bootsect.S</code> <code>boot/setup.S</code></td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="/course/linux1/lesson03.html">启动（下）· 走到 main</a></td>
+<td>50′</td>
+<td>★★★</td>
+<td><code>boot/head.S</code> <code>zBoot/head.S</code> <code>init/main.c</code></td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="/course/linux1/lesson04.html">中断与异常</a></td>
+<td>50′</td>
+<td>★★★</td>
+<td><code>kernel/traps.c</code> <code>irq.c</code> <code>sys_call.S</code></td>
+</tr>
+<tr>
+<td>05</td>
+<td><a href="/course/linux1/lesson05.html">进程与调度</a></td>
+<td>50′</td>
+<td>★★★</td>
+<td><code>kernel/sched.c</code> <code>fork.c</code> <code>exit.c</code></td>
+</tr>
+<tr>
+<td>06</td>
+<td><a href="/course/linux1/lesson06.html">内存管理</a></td>
+<td>55′</td>
+<td>★★★★</td>
+<td><code>mm/memory.c</code> <code>mm/swap.c</code></td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="/course/linux1/lesson07.html">文件系统（上）· VFS</a></td>
+<td>50′</td>
+<td>★★★</td>
+<td><code>fs/open.c</code> <code>fs/namei.c</code> <code>fs/inode.c</code></td>
+</tr>
+<tr>
+<td>08</td>
+<td><a href="/course/linux1/lesson08.html">文件系统（下）· Minix</a></td>
+<td>50′</td>
+<td>★★★</td>
+<td><code>fs/minix/*</code> <code>fs/super.c</code></td>
+</tr>
+<tr>
+<td>09</td>
+<td><a href="/course/linux1/lesson09.html">驱动与系统调用</a></td>
+<td>55′</td>
+<td>★★★★</td>
+<td><code>fs/read_write.c</code> <code>drivers/block/hd.c</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="/course/linux1/lesson10.html">综合复盘</a></td>
+<td>60′</td>
+<td>★★</td>
+<td>启动时间轴 · 进程生命周期 · 术语表</td>
+</tr>
+</tbody></table>
+<p>也可以从<a href="/course/linux1/index.html">课程首页</a>进入，那里有学习地图和目录结构总览。</p>
+<h2 id="课程按什么顺序排"><a href="#课程按什么顺序排" class="headerlink" title="课程按什么顺序排"></a>课程按什么顺序排</h2><p>不是十个平行话题，是一条依赖链——后一课用前一课的东西当工具：</p>
+<ul>
+<li><strong>先能开机</strong>，才有中断（02 → 04）</li>
+<li><strong>先有中断</strong>，才有进程（04 → 05）</li>
+<li><strong>先有进程</strong>，才有内存管理和文件系统（05 → 06 → 07）</li>
+<li><strong>最后</strong>才轮到一个 <code>write()</code> 从用户态走到硬盘（08 → 09）</li>
+</ul>
+<p>如果只有一小时复习，就倒着读：从第 9 课往上追，每追一格问一句”它凭什么能这么做”。追到第 2 课你会发现，所有答案都收敛到两张表——<strong>GDT</strong> 和 <strong>IDT</strong>。</p>
+<h2 id="三条阅读原则"><a href="#三条阅读原则" class="headerlink" title="三条阅读原则"></a>三条阅读原则</h2><ol>
+<li><strong>先直觉，后代码。</strong> 每课都从生活类比开始，类比讲不通的地方才是代码该出场的地方。</li>
+<li><strong>每行结论带坐标。</strong> 所有结论标 <code>文件:行号</code>，不用信我，去对源码。</li>
+<li><strong>一课一停。</strong> 每课末尾有三道动手题和自测题，答完再往下，贪多必忘。</li>
+</ol>
+<h2 id="几个容易记错的点"><a href="#几个容易记错的点" class="headerlink" title="几个容易记错的点"></a>几个容易记错的点</h2><p>备课过程中真实踩过的坑，提前说，省你时间：</p>
+<ul>
+<li><code>-Ttext 100000</code> 是<strong>十六进制</strong>，等于 1048576 &#x3D; 1MB，不是 10 万字节。</li>
+<li>代码里有<strong>两个</strong> <code>startup_32</code>：<code>zBoot/head.S:23</code>（0x1000，负责解压）和 <code>boot/head.S:31</code>（0x100000，负责开分页）。</li>
+<li><code>sched.h:326-338</code> 那段注释把内核代码段的 GDT 项号写错了（说第 1 项，实际第 2 项）。<strong>注释可以错，代码不会。</strong></li>
+<li>1.0 里<strong>没有</strong> <code>goodness()</code> 函数，那是 2.x 才有的；也<strong>没有</strong> bdflush 守护进程，<code>sys_bdflush</code> 直接指向 <code>sys_ni_syscall</code>。</li>
+<li>Minix 文件系统单文件上限算术上是 256MB，真实天花板是 <strong>64MB</strong>——<code>unsigned short i_zone[]</code> 装不下更大的块号。这就是 ext2 出现的直接原因。</li>
+</ul>
+<hr>
+<p>源码路径：<code>~/git/linux/linux1_0</code>。全部页面为自包含 HTML，可离线阅读。</p>
+
+]]></content>
+      <categories>
+        <category>源码分析</category>
+        <category>Linux 1.0</category>
+      </categories>
+      <tags>
+        <tag>源码分析</tag>
+        <tag>Linux内核</tag>
+        <tag>x86汇编</tag>
+        <tag>保护模式</tag>
+        <tag>进程调度</tag>
+        <tag>文件系统</tag>
+      </tags>
+  </entry>
+</search>

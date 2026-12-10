@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 05 高性能路径与加速技术</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / fastpath</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>05 · 高性能不是玄学：五个具体机制</h1>
+  <p class="lead">本页拒绝"DPDK 性能高"这种空话。逐条说清：<b>快在哪个函数、靠什么指令/结构、什么条件下失效</b>。前五页讲的所有设计（轮询、大页、零拷贝、攒批、无锁）在这里汇总成一张"加速清单"，再补三个专题：SIMD 向量收包、MBUF_FAST_FREE、RSS 多队列与 LPM 查表。</p>
+
+  <h2>加速机制清单（每条可溯源）</h2>
+  <div class="table-wrap"><table data-sortable>
+    <thead><tr><th>机制</th><th>省掉了什么</th><th>源码证据</th><th>失效条件</th></tr></thead>
+    <tbody>
+      <tr><td>轮询替代中断</td><td>中断处理+上下文切换+软中断调度</td><td class="mono">ixgbe_rxtx.c:1811 while 循环读 DD</td><td>低流量时白烧 CPU</td></tr>
+      <tr><td>大页</td><td>TLB miss、页表遍历</td><td class="mono">eal_memalloc.c:609 mmap 大页 fd</td><td>--no-huge 时全部失效</td></tr>
+      <tr><td>零拷贝 mbuf 换血</td><td>内核↔用户态两次 memcpy</td><td class="mono">ixgbe_rxtx.c:1899-1905 只换指针</td><td>需要拷贝语义的业务（如加密后重组）自己拷</td></tr>
+      <tr><td>burst 攒批</td><td>函数调用/PCIe MMIO/缓存 miss 摊薄</td><td class="mono">main.c:51 (32) + ixgbe_rxtx.c:1971 RDT 批量</td><td>流量稀疏时靠 100µs 定时器兜底</td></tr>
+      <tr><td>per-lcore cache</td><td>共享 ring 的 CAS 竞争</td><td class="mono">rte_mempool.h:1507/1378 本地栈</td><td>cache=0 或跨核 free 时退化</td></tr>
+      <tr><td>cacheline 对齐+GUARD</td><td>伪共享/相邻行预取颠簸</td><td class="mono">rte_mbuf_core.h:467 / rte_ring_core.h:130</td><td>自己写的结构体没对齐就白搭</td></tr>
+      <tr><td>预取</td><td>访存延迟（提前拉 cache）</td><td class="mono">main.c:293 rte_prefetch0；ixgbe_rxtx.c:1888-1897</td><td>预取太早被挤出/太晚没生效</td></tr>
+      <tr><td>热路径免校验</td><td>每包的参数检查分支</td><td class="mono">rte_ethdev.h:6086 #ifdef DEBUG_RX 默认关</td><td>调试构建变慢是预期行为</td></tr>
+    </tbody>
+  </table></div>
+  <p>以上全部 <span class="badge src">源码实现</span>；"省掉了什么"列为机制归因 <span class="badge inf">推断</span>（基于体系结构常识，非源码注释）。</p>
+
+  <h2>专题 1：SIMD 向量收包</h2>
+  <p>生活化类比：标量收包是<b>逐个扫码</b>快递单；向量收包是<b>一次拍 4 张单子用 OCR 批量识别</b>。技术定义：用 SSE（x86）/NEON（ARM）单指令多数据指令，一条指令同时处理 4 个描述符。</p>
+  <div class="src"><div class="src-h"><span class="path">drivers/net/ixgbe/ixgbe_rxtx_vec_sse.c:503-508（描述符→mbuf 字段批量重排）</span></div><pre>pkt_mb4 = _mm_shuffle_epi8(descs[3], shuf_msk);
+pkt_mb3 = _mm_shuffle_epi8(descs[2], shuf_msk);
+pkt_mb2 = _mm_shuffle_epi8(descs[1], shuf_msk);
+pkt_mb1 = _mm_shuffle_epi8(descs[0], shuf_msk);
+<span class="cm">/* shuf_msk 是字节重排掩码：把描述符里的长度/VLAN 字段
+   直接"搬"到 mbuf 对应字段的字节位置，一次写 16 字节 */</span></pre></div>
+  <p><span class="badge src">源码实现</span> 关键洞察：<code>_mm_shuffle_epi8</code> 不是"计算"，是<b>按掩码重排字节</b>——把"读描述符字段→赋值 mbuf 字段"的多次 load/store 合并成一次 128 位重排+一次 128 位写。DD 检查同样 4 路并行（同文件 <code>_mm_load_si128</code> 载入 4 个状态字）。</p>
+  <p><b>启用条件</b>（ixgbe_rxtx.c:4860-4868 <span class="badge src">源码实现</span>）：① <code>rte_vect_get_max_simd_bitwidth() >= RTE_VECT_SIMD_128</code>（可用 EAL <code>--force-max-simd-bitwidth</code> 限制）；② <code>rx_bulk_alloc_allowed</code>；③ 通过 <code>ixgbe_rx_vec_dev_conf_condition_check</code>（:6090，默认实现拒绝 scatter 等配置）。不满足→自动回退标量，<b>应用无感知</b>。ARM NEON 版在 <code>ixgbe_rxtx_vec_neon.c</code>。</p>
+
+  <h2>专题 2：MBUF_FAST_FREE——回收走绿色通道</h2>
+  <p>正常 TX 回收要对每个 mbuf 调 <code>rte_pktmbuf_prefree_seg</code>：查 refcnt、判断间接 mbuf、摘链。若应用能保证<b>同一队列的所有 mbuf 来自同一个池且 refcnt=1</b>，这些检查全部可省，整批指针直接还池。</p>
+  <p>契约写在宏注释里（rte_ethdev.h:1591-1595 原话）："When set application must guarantee that per-queue all mbufs comes from the same mempool and has refcnt = 1"。<span class="badge">注释说明</span> l2fwd 的用法是教科书式的：先查能力再开启（main.c:802-804 <span class="badge src">源码实现</span>）：</p>
+  <div class="src"><div class="src-h"><span class="path">examples/l2fwd/main.c:802-804</span></div><pre><span class="kw">if</span> (dev_info.tx_offload_capa &amp; RTE_ETH_TX_OFFLOAD_MBUF_FAST_FREE)
+    local_port_conf.txmode.offloads |= RTE_ETH_TX_OFFLOAD_MBUF_FAST_FREE;</pre></div>
+  <div class="note danger"><b>违约后果：</b>如果你开了 FAST_FREE 却发送了 clone 包（refcnt>1）或外部池的 mbuf，驱动会把不该还的对象还进池——典型的双重释放/池污染，症状是随后随机崩溃或包内容错乱。安全工程视角：这是一个<b>用契约换性能</b>的设计，契约由应用保证，机制不校验。</div>
+
+  <h2>专题 3：RSS 多队列——把一条河分成 N 条渠</h2>
+  <p>l2fwd 每端口只 1 队列 1 核，天花板是单核处理能力。l3fwd 展示了扩展姿势：<code>rte_eth_dev_configure(port, nb_rxq, …)</code> 配多队列 + RSS（Receive Side Scaling，接收端扩展）——<b>网卡硬件</b>按包头字段哈希，把不同流分到不同队列，每核轮询自己的队列，无共享无锁。</p>
+  <div class="kv">
+    <dt>哈希字段</dt><dd>l3fwd 默认 <code>.rss_hf = RTE_ETH_RSS_IP</code>（examples/l3fwd/main.c:130），即按源/目的 IP 哈希；能力允许再加 UDP/TCP/SCTP 端口（main.c:980-981）。宏定义 rte_ethdev.h:769。<span class="badge src">源码实现</span></dd>
+    <dt>结果去哪了</dt><dd>网卡把哈希值写进描述符，驱动抄进 <code>mbuf->hash.rss</code>（ixgbe_rxtx.c:1943-1945）。应用可拿它做流表索引。<span class="badge src">源码实现</span></dd>
+    <dt>同流同队列</dt><dd>哈希输入只有头字段 → 同一 TCP 流永远同队列同核 → 流内保序且流状态无需跨核共享。<span class="badge inf">推断</span>（由哈希机制推出）</dd>
+    <dt>能力协商</dt><dd>请求的 rss_hf 会与硬件能力取交集（main.c:1275-1287 有 warning 日志），不是想要什么就有什么。<span class="badge src">源码实现</span></dd>
+  </div>
+
+  <h2>专题 4：LPM 查表——l3fwd 的"业务"长什么样</h2>
+  <p>l2fwd 改 MAC 是骨架；l3fwd 才有真实转发决策：<b>LPM（Longest Prefix Match，最长前缀匹配）</b>查路由表。生活化类比：寄信先看省、再看市、再看街道——匹配越精确优先级越高。</p>
+  <div class="src"><div class="src-h"><span class="path">examples/l3fwd/l3fwd_lpm.c:46-57</span></div><pre>uint32_t dst_ip = rte_be_to_cpu_32(ipv4_hdr-&gt;dst_addr);
+<span class="kw">if</span> (rte_lpm_lookup(lpm, dst_ip, &amp;next_hop) == 0)
+    <span class="kw">return</span> next_hop;      <span class="cm">/* 命中路由 → 出口端口 */</span>
+<span class="kw">else</span>
+    <span class="kw">return</span> portid;        <span class="cm">/* 未命中 → 原口送回 */</span></pre></div>
+  <p><span class="badge src">源码实现</span> 表的构建：<code>rte_lpm_create</code>（l3fwd_lpm.c:577）+ <code>rte_lpm_add</code>（:594），默认 <code>IPV4_L3FWD_LPM_MAX_RULES=1024</code>、tbl8 组数 <code>1<<8</code>（:36-37）。LPM 库本身是两级结构：24 位直接索引 tbl24 + 长前缀扩展 tbl8（lib/lpm/rte_lpm.h）——<b>多数包一次数组访问就出结果</b>，这是"用空间换时间"的定长查表，不是遍历路由表。<span class="badge src">源码实现</span>（结构在 rte_lpm.h/rte_lpm.c）+<span class="badge inf">推断</span>（性能归因）</p>
+  <p>SIMD 版 <code>rte_lpm_lookupx4</code>（lib/lpm/rte_lpm.h:394）一次查 4 个 IP，l3fwd 的向量化处理路径使用。另有精确匹配（EM）模式基于 cuckoo hash（examples/l3fwd/l3fwd_em.c），适合五元组流表。<span class="badge src">源码实现</span>（文件存在与 API）</p>
+
+  <h2>资源控制：DPDK 核心没有 QoS 调度器</h2>
+  <p>按大纲检查"QoS/限流/调度"模块：l2fwd 主循环<b>没有任何限速/优先级逻辑</b>——run-to-completion，来多快转多快。DPDK 把资源控制做成可选库：<code>lib/meter</code>（RFC 令牌桶限速）、<code>lib/sched</code>（分层调度 QoS）、<code>lib/distributor</code>（动态负载均衡）。ethdev 层有 <code>rte_eth_set_queue_rate_limit</code>（rte_ethdev.h:4629）这类硬件限速 API（是否生效因驱动而异）。这些库不在 l2fwd 主线上，本报告不逐行展开。<span class="badge unk">未在本报告逐行核验</span>（目录存在为源码事实：lib/meter、lib/sched、lib/distributor）</p>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>"开了 DPDK 就自动线速"。</b>单核 l2fwd 的天花板取决于每包周期数：改 MAC 十几条指令，但 mempool/cache miss/描述符访问才是大头。小包（64B）线速 14.88Mpps@10G 意味着每包预算 ~200 cycles@3GHz，任何一次 LLC miss（~100ns≈300 cycles）都超预算——所以预取和 cacheline 布局才是命门。<span class="badge inf">推断</span>（数量级估算）</div>
+  <div class="note danger"><b>"向量化一定更快"。</b>它吃配置：scatter/LRO/某些 offload 会静默回退标量。排查时看 dev_start 的 DEBUG 日志（"Using Vector …" / "doesn't meet Vector Rx preconditions"，ixgbe_rxtx.c:4864/4929）。<span class="badge src">源码实现</span>（日志存在）</div>
+  <div class="note danger"><b>"RSS 能均衡任意流量"。</b>哈希只看头字段：单一巨型流（如一条 GRE 隧道）哈希值恒定，永远压在一个队列上。需要软件二次分发（distributor）或隧道内层哈希（驱动能力相关）。<span class="badge inf">推断</span></div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · 下一篇 <a href="ops.html">06 运维与构建调试 →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

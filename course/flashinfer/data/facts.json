@@ -1,0 +1,4524 @@
+{
+ "meta": {
+  "fiCommit": "8b002849",
+  "fiDate": "2026-12-08",
+  "fiSubject": "perf(mla): add one-split direct-output Blackwell BF16 sink decode (mla_bf16_splitkv_direct) (#10581)",
+  "fiVersion": "0.7.8",
+  "faCommit": "c3d14b2",
+  "faDate": "2026-12-08",
+  "fa2Version": "2.8.4",
+  "fa3Version": "3.0.1",
+  "fiIncludeFiles": 406,
+  "fiIncludeLines": 186885,
+  "fiCsrcFiles": 4724,
+  "fiCsrcLines": 5633931,
+  "fiPyFiles": 3010,
+  "fiPyLines": 2311809,
+  "faHopperFiles": 37,
+  "faHopperLines": 16663,
+  "faInstFiles": 451,
+  "faPyFiles": 107,
+  "faPyLines": 77902
+ },
+ "symbols": {
+  "fi:state_t": "fi:include/flashinfer/attention/state.cuh:29",
+  "fi:state_t.merge": "fi:include/flashinfer/attention/state.cuh:53",
+  "fi:state_t.get_lse": "fi:include/flashinfer/attention/state.cuh:45",
+  "fi:state_t.normalize": "fi:include/flashinfer/attention/state.cuh:75",
+  "fi:math.ptx_exp2": "fi:include/flashinfer/math.cuh:53",
+  "fi:math.log2e": "fi:include/flashinfer/math.cuh:34",
+  "fi:math.inf": "fi:include/flashinfer/math.cuh:43",
+  "fi:math.shfl_xor_sync": "fi:include/flashinfer/math.cuh:221",
+  "fi:KernelTraits": "fi:include/flashinfer/attention/prefill.cuh:347",
+  "fi:KernelTraits.CTA_TILE_KV": "fi:include/flashinfer/attention/prefill.cuh:389",
+  "fi:KernelTraits.NUM_THREADS": "fi:include/flashinfer/attention/prefill.cuh:356",
+  "fi:KernelTraits.IsInvalid": "fi:include/flashinfer/attention/prefill.cuh:458",
+  "fi:KernelTraits.MaskFillValue": "fi:include/flashinfer/attention/prefill.cuh:507",
+  "fi:SharedStorageQKVO": "fi:include/flashinfer/attention/prefill.cuh:226",
+  "fi:get_num_warps_q": "fi:include/flashinfer/attention/prefill.cuh:116",
+  "fi:get_num_warps_kv": "fi:include/flashinfer/attention/prefill.cuh:127",
+  "fi:get_num_mma_q": "fi:include/flashinfer/attention/prefill.cuh:131",
+  "fi:prefill.produce_kv": "fi:include/flashinfer/attention/prefill.cuh:628",
+  "fi:prefill.page_produce_kv": "fi:include/flashinfer/attention/prefill.cuh:691",
+  "fi:prefill.init_states": "fi:include/flashinfer/attention/prefill.cuh:1216",
+  "fi:prefill.load_q_global_smem": "fi:include/flashinfer/attention/prefill.cuh:1243",
+  "fi:prefill.compute_qk": "fi:include/flashinfer/attention/prefill.cuh:1631",
+  "fi:prefill.logits_mask": "fi:include/flashinfer/attention/prefill.cuh:1974",
+  "fi:prefill.update_mdo_states": "fi:include/flashinfer/attention/prefill.cuh:2085",
+  "fi:prefill.compute_sfm_v": "fi:include/flashinfer/attention/prefill.cuh:2189",
+  "fi:prefill.threadblock_sync_mdo_states": "fi:include/flashinfer/attention/prefill.cuh:2368",
+  "fi:prefill.write_o_reg_gmem": "fi:include/flashinfer/attention/prefill.cuh:2501",
+  "fi:SinglePrefillKernel": "fi:include/flashinfer/attention/prefill.cuh:3091",
+  "fi:SinglePrefillDispatched": "fi:include/flashinfer/attention/prefill.cuh:3104",
+  "fi:BatchPrefillRaggedKernel": "fi:include/flashinfer/attention/prefill.cuh:3366",
+  "fi:BatchPrefillPagedKernel": "fi:include/flashinfer/attention/prefill.cuh:4958",
+  "fi:BatchPrefillRaggedDispatched": "fi:include/flashinfer/attention/prefill.cuh:4968",
+  "fi:BatchPrefillPagedDispatched": "fi:include/flashinfer/attention/prefill.cuh:5209",
+  "fi:decode.compute_qk": "fi:include/flashinfer/attention/decode.cuh:64",
+  "fi:decode.update_local_state": "fi:include/flashinfer/attention/decode.cuh:134",
+  "fi:decode.sync_state": "fi:include/flashinfer/attention/decode.cuh:158",
+  "fi:SingleDecodeKernel": "fi:include/flashinfer/attention/decode.cuh:221",
+  "fi:BatchDecodeDevice": "fi:include/flashinfer/attention/decode.cuh:409",
+  "fi:BatchDecodeKernel": "fi:include/flashinfer/attention/decode.cuh:629",
+  "fi:SingleDecodeDispatched": "fi:include/flashinfer/attention/decode.cuh:676",
+  "fi:BatchDecodeDispatched": "fi:include/flashinfer/attention/decode.cuh:766",
+  "fi:get_heuristic_num_threads": "fi:include/flashinfer/attention/decode.cuh:640",
+  "fi:PartitionBinarySearch": "fi:include/flashinfer/attention/scheduler.cuh:74",
+  "fi:PrefillBinarySearchKVChunkSize": "fi:include/flashinfer/attention/scheduler.cuh:101",
+  "fi:DecodeWorkEstimation": "fi:include/flashinfer/attention/scheduler.cuh:150",
+  "fi:DecodePlanInfo": "fi:include/flashinfer/attention/scheduler.cuh:378",
+  "fi:DecodePlan": "fi:include/flashinfer/attention/scheduler.cuh:524",
+  "fi:PrefillSplitQOKVIndptr": "fi:include/flashinfer/attention/scheduler.cuh:557",
+  "fi:PrefillPlanInfo": "fi:include/flashinfer/attention/scheduler.cuh:704",
+  "fi:PrefillPlanImpl": "fi:include/flashinfer/attention/scheduler.cuh:783",
+  "fi:PrefillPlan": "fi:include/flashinfer/attention/scheduler.cuh:951",
+  "fi:FA2DetermineCtaTileQ": "fi:include/flashinfer/utils.cuh:411",
+  "fi:paged_kv_t": "fi:include/flashinfer/page.cuh:38",
+  "fi:paged_kv_t.get_length": "fi:include/flashinfer/page.cuh:185",
+  "fi:paged_kv_t.get_elem_offset": "fi:include/flashinfer/page.cuh:199",
+  "fi:paged_kv_t.protective_get_kv_offset": "fi:include/flashinfer/page.cuh:228",
+  "fi:MergeStateKernel": "fi:include/flashinfer/attention/cascade.cuh:45",
+  "fi:MergeStatesKernel": "fi:include/flashinfer/attention/cascade.cuh:224",
+  "fi:PersistentVariableLengthMergeStatesKernel": "fi:include/flashinfer/attention/cascade.cuh:378",
+  "fi:MergeStates": "fi:include/flashinfer/attention/cascade.cuh:648",
+  "fi:VariableLengthMergeStates": "fi:include/flashinfer/attention/cascade.cuh:697",
+  "fi:cp_async.commit_group": "fi:include/flashinfer/cp_async.cuh:47",
+  "fi:cp_async.wait_group": "fi:include/flashinfer/cp_async.cuh:58",
+  "fi:cp_async.pred_load_128b": "fi:include/flashinfer/cp_async.cuh:100",
+  "fi:mma.ldmatrix_m8n8x4": "fi:include/flashinfer/mma.cuh:70",
+  "fi:mma.mma_sync_m16n16k16": "fi:include/flashinfer/mma.cuh:318",
+  "fi:smem_t": "fi:include/flashinfer/permuted_smem.cuh:61",
+  "fi:SwizzleMode": "fi:include/flashinfer/permuted_smem.cuh:30",
+  "fi:uint_fastdiv": "fi:include/flashinfer/fastdiv.cuh:26",
+  "fi:MaskMode": "fi:include/flashinfer/attention/mask.cuh:21",
+  "fi:PosEncodingMode": "fi:include/flashinfer/pos_enc.cuh:66",
+  "fi:QKVLayout": "fi:include/flashinfer/layout.cuh:28",
+  "fi:DefaultAttention": "fi:include/flashinfer/attention/variants.cuh:32",
+  "fi:SinglePrefillParams": "fi:include/flashinfer/attention/default_prefill_params.cuh:29",
+  "fi:BatchPrefillRaggedParams": "fi:include/flashinfer/attention/default_prefill_params.cuh:131",
+  "fi:BatchPrefillPagedParams": "fi:include/flashinfer/attention/default_prefill_params.cuh:302",
+  "fi:SingleDecodeParams": "fi:include/flashinfer/attention/default_decode_params.cuh:29",
+  "fi:BatchDecodeParams": "fi:include/flashinfer/attention/default_decode_params.cuh:109",
+  "fi:BatchPrefillPagedWrapper": "fi:flashinfer/prefill.py:4090",
+  "fi:BatchPrefillRaggedWrapper": "fi:flashinfer/prefill.py:7636",
+  "fi:BatchDecodeWrapper": "fi:flashinfer/decode.py:1339",
+  "fi:get_batch_prefill_module": "fi:flashinfer/prefill.py:589",
+  "fi:get_batch_decode_module": "fi:flashinfer/decode.py:542",
+  "fi:single_prefill_with_kv_cache": "fi:flashinfer/prefill.py:1297",
+  "fi:single_decode_with_kv_cache": "fi:flashinfer/decode.py:1095",
+  "fi:determine_attention_backend": "fi:flashinfer/utils.py:691",
+  "fi:is_fa3_backend_supported": "fi:flashinfer/utils.py:573",
+  "fi:is_fa3_prefill_head_dim_supported": "fi:flashinfer/utils.py:621",
+  "fi:device_support_pdl": "fi:flashinfer/utils.py:994",
+  "fi:MultiLevelCascadeWrapper": "fi:flashinfer/cascade.py:226",
+  "fi:BatchDecodeSharedPrefixWrapper": "fi:flashinfer/cascade.py:576",
+  "fi:merge_state": "fi:flashinfer/cascade.py:42",
+  "fi:merge_states": "fi:flashinfer/cascade.py:170",
+  "fi:gen_single_decode_module": "fi:flashinfer/jit/attention/modules.py:523",
+  "fi:gen_batch_decode_module": "fi:flashinfer/jit/attention/modules.py:998",
+  "fi:gen_customize_batch_decode_module": "fi:flashinfer/jit/attention/modules.py:1997",
+  "fi:gen_customize_batch_prefill_module": "fi:flashinfer/jit/attention/modules.py:2081",
+  "fi:get_batch_decode_uri": "fi:flashinfer/jit/attention/modules.py:247",
+  "fi:JitSpec": "fi:flashinfer/jit/core.py:293",
+  "fi:JitSpecNvcc": "fi:flashinfer/jit/core.py:486",
+  "fi:JitSpec.build_and_load": "fi:flashinfer/jit/core.py:373",
+  "fi:gen_jit_spec": "fi:flashinfer/jit/core.py:760",
+  "fi:common_nvcc_flags": "fi:flashinfer/jit/core.py:186",
+  "fi:sm90a_nvcc_flags": "fi:flashinfer/jit/core.py:194",
+  "fi:FLASHINFER_JIT_DIR": "fi:flashinfer/jit/env.py:453",
+  "fi:FLASHINFER_CACHE_DIR": "fi:flashinfer/jit/env.py:120",
+  "fi:BatchPrefillWithKVCachePlan": "fi:csrc/batch_prefill.cu:47",
+  "fi:ffi_export_prefill": "fi:csrc/batch_prefill_jit_binding.cu:56",
+  "fa:FlashAttnFwdSm90": "fa:hopper/flash_fwd_kernel_sm90.h:28",
+  "fa:NumLoadWarpGroups": "fa:hopper/flash_fwd_kernel_sm90.h:74",
+  "fa:LoadRegisterRequirement": "fa:hopper/flash_fwd_kernel_sm90.h:82",
+  "fa:CollectiveMainloopFwdSm90": "fa:hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:34",
+  "fa:TiledMmaQK": "fa:hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:90",
+  "fa:UseSchedulerBarrier": "fa:hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:352",
+  "fa:warp_scheduler_barrier_sync": "fa:hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:922",
+  "fa:fwd_step": "fa:hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:1200",
+  "fa:Softmax": "fa:hopper/softmax.h:93",
+  "fa:Softmax.max_get_scale": "fa:hopper/softmax.h:102",
+  "fa:Softmax.online_softmax": "fa:hopper/softmax.h:127",
+  "fa:tile_size_fwd_sm90": "fa:hopper/tile_size.h:10",
+  "fa:num_splits_heuristic": "fa:hopper/heuristics.h:25",
+  "fa:should_pack_gqa": "fa:hopper/heuristics.h:9",
+  "fa:PackGQAManager": "fa:hopper/pack_gqa.h:18",
+  "fa:PagedKVManager": "fa:hopper/paged_kv.h:18",
+  "fa:SingleTileScheduler": "fa:hopper/tile_scheduler.hpp:37",
+  "fa:StaticPersistentTileScheduler": "fa:hopper/tile_scheduler.hpp:141",
+  "fa:DynamicPersistentTileScheduler": "fa:hopper/tile_scheduler.hpp:220",
+  "fa:VarlenDynamicPersistentTileScheduler": "fa:hopper/tile_scheduler.hpp:493",
+  "fa:FlashAttnFwdCombine": "fa:hopper/flash_fwd_combine_kernel.h:26",
+  "fa:run_flash_fwd_combine": "fa:hopper/flash_fwd_combine_launch_template.h:21",
+  "fa:prepare_varlen_num_blocks_kernel": "fa:hopper/flash_prepare_scheduler.cu:43",
+  "fa:Qkv_params": "fa:hopper/flash.h:12",
+  "fa:Flash_fwd_params": "fa:hopper/flash.h:37",
+  "fa:run_mha_fwd": "fa:hopper/flash_api.cpp:367",
+  "fa:get_pack_gqa": "fa:hopper/flash_api.cpp:426",
+  "fa:get_num_splits": "fa:hopper/flash_api.cpp:442",
+  "fa:mha_fwd": "fa:hopper/flash_api.cpp:673",
+  "fa:TORCH_LIBRARY": "fa:hopper/flash_api.cpp:1676",
+  "fa:flash_attn_func": "fa:hopper/flash_attn_interface.py:809",
+  "fa:flash_attn_varlen_func": "fa:hopper/flash_attn_interface.py:890",
+  "fa:flash_attn_with_kvcache": "fa:hopper/flash_attn_interface.py:942",
+  "fa:_flash_attn_forward": "fa:hopper/flash_attn_interface.py:60",
+  "fa:cute_flash_fwd": "fa:flash_attn/cute/flash_fwd.py:43",
+  "fa:cute_interface_func": "fa:flash_attn/cute/interface.py:3890",
+  "fi:test_batch_decode": "fi:tests/attention/test_batch_decode_kernels.py:254",
+  "fi:test_cuda_graph_decode": "fi:tests/attention/test_batch_decode_kernels.py:600",
+  "fi:test_batch_prefill": "fi:tests/attention/test_batch_prefill_kernels.py:157",
+  "fi:bench_batch_decode": "fi:benchmarks/bench_batch_decode.py:29"
+ },
+ "structs": [
+  {
+   "prefix": "fi",
+   "cls": "paged_kv_t",
+   "loc": "fi:include/flashinfer/page.cuh:38",
+   "note": "分页 KV 缓存的「页表 + 物理显存」视图。kernel 里所有 KV 读取都经过它做地址翻译。",
+   "fields": [
+    {
+     "name": "page_size",
+     "type": "uint_fastdiv",
+     "default": null,
+     "line": 39
+    },
+    {
+     "name": "num_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 40
+    },
+    {
+     "name": "head_dim",
+     "type": "uint32_t",
+     "default": null,
+     "line": 41
+    },
+    {
+     "name": "batch_size",
+     "type": "uint32_t",
+     "default": null,
+     "line": 42
+    },
+    {
+     "name": "stride_page",
+     "type": "uint32_t",
+     "default": null,
+     "line": 43
+    },
+    {
+     "name": "stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 44
+    },
+    {
+     "name": "stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 45
+    },
+    {
+     "name": "v_stride_page",
+     "type": "uint32_t",
+     "default": null,
+     "line": 46
+    },
+    {
+     "name": "v_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 47
+    },
+    {
+     "name": "v_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 48
+    },
+    {
+     "name": "k_data",
+     "type": "DType*",
+     "default": null,
+     "line": 53
+    },
+    {
+     "name": "v_data",
+     "type": "DType*",
+     "default": null,
+     "line": 54
+    },
+    {
+     "name": "indices",
+     "type": "IdType*",
+     "default": null,
+     "line": 55
+    },
+    {
+     "name": "indptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 58
+    },
+    {
+     "name": "last_page_len",
+     "type": "IdType*",
+     "default": null,
+     "line": 60
+    },
+    {
+     "name": "rope_pos_offset",
+     "type": "IdType*",
+     "default": null,
+     "line": 62
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "state_t",
+   "loc": "fi:include/flashinfer/attention/state.cuh:29",
+   "note": "online softmax 的三元组状态 (o, m, d)。decode 每线程一份，merge 把局部状态合成全局。",
+   "fields": [
+    {
+     "name": "o",
+     "type": "vec_t<float, vec_size>",
+     "default": null,
+     "line": 31
+    },
+    {
+     "name": "m",
+     "type": "float",
+     "default": null,
+     "line": 33
+    },
+    {
+     "name": "d",
+     "type": "float",
+     "default": null,
+     "line": 35
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "DecodePlanInfo",
+   "loc": "fi:include/flashinfer/attention/scheduler.cuh:378",
+   "note": "decode plan 的输出：split 后的批次大小 + workspace 里各数组的偏移。序列化成 10 个 int64 传给 run。",
+   "fields": [
+    {
+     "name": "padded_batch_size",
+     "type": "int64_t",
+     "default": null,
+     "line": 379
+    },
+    {
+     "name": "v_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 380
+    },
+    {
+     "name": "s_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 381
+    },
+    {
+     "name": "request_indices_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 382
+    },
+    {
+     "name": "kv_tile_indices_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 383
+    },
+    {
+     "name": "o_indptr_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 384
+    },
+    {
+     "name": "block_valid_mask_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 385
+    },
+    {
+     "name": "kv_chunk_size_ptr_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 386
+    },
+    {
+     "name": "enable_cuda_graph",
+     "type": "bool",
+     "default": null,
+     "line": 387
+    },
+    {
+     "name": "split_kv",
+     "type": "bool",
+     "default": null,
+     "line": 388
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "PrefillPlanInfo",
+   "loc": "fi:include/flashinfer/attention/scheduler.cuh:704",
+   "note": "prefill plan 的输出：cta_tile_q、split 决策 + 各索引数组偏移。序列化成 15 个 int64。",
+   "fields": [
+    {
+     "name": "padded_batch_size",
+     "type": "int64_t",
+     "default": null,
+     "line": 705
+    },
+    {
+     "name": "total_num_rows",
+     "type": "int64_t",
+     "default": null,
+     "line": 706
+    },
+    {
+     "name": "total_num_rows_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 707
+    },
+    {
+     "name": "cta_tile_q",
+     "type": "int64_t",
+     "default": null,
+     "line": 708
+    },
+    {
+     "name": "request_indices_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 709
+    },
+    {
+     "name": "qo_tile_indices_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 710
+    },
+    {
+     "name": "kv_tile_indices_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 711
+    },
+    {
+     "name": "merge_indptr_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 712
+    },
+    {
+     "name": "o_indptr_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 713
+    },
+    {
+     "name": "kv_chunk_size_ptr_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 714
+    },
+    {
+     "name": "v_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 715
+    },
+    {
+     "name": "s_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 716
+    },
+    {
+     "name": "block_valid_mask_offset",
+     "type": "int64_t",
+     "default": null,
+     "line": 717
+    },
+    {
+     "name": "enable_cuda_graph",
+     "type": "bool",
+     "default": null,
+     "line": 718
+    },
+    {
+     "name": "split_kv",
+     "type": "bool",
+     "default": null,
+     "line": 719
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "SingleDecodeParams",
+   "loc": "fi:include/flashinfer/attention/default_decode_params.cuh:29",
+   "note": "单请求 decode kernel 的参数包（__grid_constant__ 传入）。",
+   "fields": [
+    {
+     "name": "q",
+     "type": "DTypeQ*",
+     "default": null,
+     "line": 34
+    },
+    {
+     "name": "k",
+     "type": "DTypeKV*",
+     "default": null,
+     "line": 35
+    },
+    {
+     "name": "v",
+     "type": "DTypeKV*",
+     "default": null,
+     "line": 36
+    },
+    {
+     "name": "o",
+     "type": "DTypeO*",
+     "default": null,
+     "line": 37
+    },
+    {
+     "name": "lse",
+     "type": "float*",
+     "default": null,
+     "line": 38
+    },
+    {
+     "name": "maybe_alibi_slopes",
+     "type": "float*",
+     "default": null,
+     "line": 39
+    },
+    {
+     "name": "kv_len",
+     "type": "uint32_t",
+     "default": null,
+     "line": 40
+    },
+    {
+     "name": "num_qo_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 41
+    },
+    {
+     "name": "num_kv_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 42
+    },
+    {
+     "name": "q_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 43
+    },
+    {
+     "name": "q_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 44
+    },
+    {
+     "name": "kv_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 45
+    },
+    {
+     "name": "kv_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 46
+    },
+    {
+     "name": "window_left",
+     "type": "int32_t",
+     "default": null,
+     "line": 47
+    },
+    {
+     "name": "logits_soft_cap",
+     "type": "float",
+     "default": null,
+     "line": 48
+    },
+    {
+     "name": "sm_scale",
+     "type": "float",
+     "default": null,
+     "line": 49
+    },
+    {
+     "name": "rope_rcp_scale",
+     "type": "float",
+     "default": null,
+     "line": 50
+    },
+    {
+     "name": "rope_rcp_theta",
+     "type": "float",
+     "default": null,
+     "line": 51
+    },
+    {
+     "name": "kv_chunk_size",
+     "type": "uint32_t",
+     "default": null,
+     "line": 52
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "BatchDecodeParams",
+   "loc": "fi:include/flashinfer/attention/default_decode_params.cuh:109",
+   "note": "批 decode kernel 参数包：内嵌 paged_kv_t + plan 生成的 request_indices/kv_tile_indices 等。",
+   "fields": [
+    {
+     "name": "q",
+     "type": "DTypeQ*",
+     "default": null,
+     "line": 115
+    },
+    {
+     "name": "q_rope_offset",
+     "type": "IdType*",
+     "default": null,
+     "line": 116
+    },
+    {
+     "name": "paged_kv",
+     "type": "paged_kv_t<DTypeKV, IdType>",
+     "default": null,
+     "line": 117
+    },
+    {
+     "name": "o",
+     "type": "DTypeO*",
+     "default": null,
+     "line": 118
+    },
+    {
+     "name": "lse",
+     "type": "float*",
+     "default": null,
+     "line": 119
+    },
+    {
+     "name": "maybe_alibi_slopes",
+     "type": "float*",
+     "default": null,
+     "line": 120
+    },
+    {
+     "name": "padded_batch_size",
+     "type": "uint32_t",
+     "default": null,
+     "line": 121
+    },
+    {
+     "name": "num_qo_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 122
+    },
+    {
+     "name": "q_stride_n",
+     "type": "IdType",
+     "default": null,
+     "line": 123
+    },
+    {
+     "name": "q_stride_h",
+     "type": "IdType",
+     "default": null,
+     "line": 124
+    },
+    {
+     "name": "window_left",
+     "type": "int32_t",
+     "default": null,
+     "line": 125
+    },
+    {
+     "name": "logits_soft_cap",
+     "type": "float",
+     "default": null,
+     "line": 126
+    },
+    {
+     "name": "sm_scale",
+     "type": "float",
+     "default": null,
+     "line": 127
+    },
+    {
+     "name": "rope_rcp_scale",
+     "type": "float",
+     "default": null,
+     "line": 128
+    },
+    {
+     "name": "rope_rcp_theta",
+     "type": "float",
+     "default": null,
+     "line": 129
+    },
+    {
+     "name": "request_indices",
+     "type": "IdType*",
+     "default": null,
+     "line": 131
+    },
+    {
+     "name": "kv_tile_indices",
+     "type": "IdType*",
+     "default": null,
+     "line": 132
+    },
+    {
+     "name": "o_indptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 133
+    },
+    {
+     "name": "kv_chunk_size_ptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 134
+    },
+    {
+     "name": "block_valid_mask",
+     "type": "bool*",
+     "default": null,
+     "line": 135
+    },
+    {
+     "name": "partition_kv",
+     "type": "bool",
+     "default": null,
+     "line": 136
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "SinglePrefillParams",
+   "loc": "fi:include/flashinfer/attention/default_prefill_params.cuh:29",
+   "note": "单请求 prefill 参数包：q/k/v 连续布局 + group_size 快速除法。",
+   "fields": [
+    {
+     "name": "q",
+     "type": "DTypeQ*",
+     "default": null,
+     "line": 34
+    },
+    {
+     "name": "k",
+     "type": "DTypeKV*",
+     "default": null,
+     "line": 35
+    },
+    {
+     "name": "v",
+     "type": "DTypeKV*",
+     "default": null,
+     "line": 36
+    },
+    {
+     "name": "maybe_custom_mask",
+     "type": "uint8_t*",
+     "default": null,
+     "line": 37
+    },
+    {
+     "name": "o",
+     "type": "DTypeO*",
+     "default": null,
+     "line": 38
+    },
+    {
+     "name": "lse",
+     "type": "float*",
+     "default": null,
+     "line": 39
+    },
+    {
+     "name": "maybe_alibi_slopes",
+     "type": "float*",
+     "default": null,
+     "line": 40
+    },
+    {
+     "name": "group_size",
+     "type": "uint_fastdiv",
+     "default": null,
+     "line": 41
+    },
+    {
+     "name": "qo_len",
+     "type": "uint32_t",
+     "default": null,
+     "line": 42
+    },
+    {
+     "name": "kv_len",
+     "type": "uint32_t",
+     "default": null,
+     "line": 43
+    },
+    {
+     "name": "num_qo_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 44
+    },
+    {
+     "name": "num_kv_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 45
+    },
+    {
+     "name": "q_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 46
+    },
+    {
+     "name": "q_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 47
+    },
+    {
+     "name": "k_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 48
+    },
+    {
+     "name": "k_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 49
+    },
+    {
+     "name": "v_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 50
+    },
+    {
+     "name": "v_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 51
+    },
+    {
+     "name": "head_dim",
+     "type": "uint32_t",
+     "default": null,
+     "line": 52
+    },
+    {
+     "name": "window_left",
+     "type": "int32_t",
+     "default": null,
+     "line": 53
+    },
+    {
+     "name": "logits_soft_cap",
+     "type": "float",
+     "default": null,
+     "line": 54
+    },
+    {
+     "name": "sm_scale",
+     "type": "float",
+     "default": null,
+     "line": 55
+    },
+    {
+     "name": "rope_rcp_scale",
+     "type": "float",
+     "default": null,
+     "line": 56
+    },
+    {
+     "name": "rope_rcp_theta",
+     "type": "float",
+     "default": null,
+     "line": 57
+    },
+    {
+     "name": "partition_kv",
+     "type": "uint32_t",
+     "default": null,
+     "line": 59
+    }
+   ]
+  },
+  {
+   "prefix": "fi",
+   "cls": "BatchPrefillPagedParams",
+   "loc": "fi:include/flashinfer/attention/default_prefill_params.cuh:302",
+   "note": "批 paged prefill 参数包：qo_indptr + paged_kv_t + plan 索引数组。",
+   "fields": [
+    {
+     "name": "q",
+     "type": "DTypeQ*",
+     "default": null,
+     "line": 308
+    },
+    {
+     "name": "paged_kv",
+     "type": "paged_kv_t<DTypeKV, IdType>",
+     "default": null,
+     "line": 309
+    },
+    {
+     "name": "maybe_custom_mask",
+     "type": "uint8_t*",
+     "default": null,
+     "line": 310
+    },
+    {
+     "name": "q_indptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 311
+    },
+    {
+     "name": "maybe_mask_indptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 312
+    },
+    {
+     "name": "maybe_q_rope_offset",
+     "type": "IdType*",
+     "default": null,
+     "line": 313
+    },
+    {
+     "name": "o",
+     "type": "DTypeO*",
+     "default": null,
+     "line": 314
+    },
+    {
+     "name": "lse",
+     "type": "float*",
+     "default": null,
+     "line": 315
+    },
+    {
+     "name": "maybe_alibi_slopes",
+     "type": "float*",
+     "default": null,
+     "line": 316
+    },
+    {
+     "name": "group_size",
+     "type": "uint_fastdiv",
+     "default": null,
+     "line": 317
+    },
+    {
+     "name": "num_qo_heads",
+     "type": "uint32_t",
+     "default": null,
+     "line": 318
+    },
+    {
+     "name": "q_stride_n",
+     "type": "IdType",
+     "default": null,
+     "line": 319
+    },
+    {
+     "name": "q_stride_h",
+     "type": "IdType",
+     "default": null,
+     "line": 320
+    },
+    {
+     "name": "k_sf_stride_page",
+     "type": "uint32_t",
+     "default": null,
+     "line": 321
+    },
+    {
+     "name": "k_sf_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 322
+    },
+    {
+     "name": "k_sf_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 323
+    },
+    {
+     "name": "v_sf_stride_page",
+     "type": "uint32_t",
+     "default": null,
+     "line": 324
+    },
+    {
+     "name": "v_sf_stride_n",
+     "type": "uint32_t",
+     "default": null,
+     "line": 325
+    },
+    {
+     "name": "v_sf_stride_h",
+     "type": "uint32_t",
+     "default": null,
+     "line": 326
+    },
+    {
+     "name": "window_left",
+     "type": "int32_t",
+     "default": null,
+     "line": 327
+    },
+    {
+     "name": "logits_soft_cap",
+     "type": "float",
+     "default": null,
+     "line": 328
+    },
+    {
+     "name": "sm_scale",
+     "type": "float",
+     "default": null,
+     "line": 329
+    },
+    {
+     "name": "rope_rcp_scale",
+     "type": "float",
+     "default": null,
+     "line": 330
+    },
+    {
+     "name": "rope_rcp_theta",
+     "type": "float",
+     "default": null,
+     "line": 331
+    },
+    {
+     "name": "request_indices",
+     "type": "IdType*",
+     "default": null,
+     "line": 333
+    },
+    {
+     "name": "qo_tile_indices",
+     "type": "IdType*",
+     "default": null,
+     "line": 334
+    },
+    {
+     "name": "kv_tile_indices",
+     "type": "IdType*",
+     "default": null,
+     "line": 335
+    },
+    {
+     "name": "merge_indptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 336
+    },
+    {
+     "name": "o_indptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 337
+    },
+    {
+     "name": "block_valid_mask",
+     "type": "bool*",
+     "default": null,
+     "line": 338
+    },
+    {
+     "name": "kv_chunk_size_ptr",
+     "type": "IdType*",
+     "default": null,
+     "line": 339
+    },
+    {
+     "name": "max_total_num_rows",
+     "type": "uint32_t",
+     "default": null,
+     "line": 340
+    },
+    {
+     "name": "total_num_rows",
+     "type": "uint32_t*",
+     "default": null,
+     "line": 341
+    },
+    {
+     "name": "padded_batch_size",
+     "type": "uint32_t",
+     "default": null,
+     "line": 342
+    },
+    {
+     "name": "partition_kv",
+     "type": "bool",
+     "default": null,
+     "line": 343
+    },
+    {
+     "name": "maybe_prefix_len_ptr",
+     "type": "uint32_t*",
+     "default": null,
+     "line": 344
+    },
+    {
+     "name": "maybe_token_pos_in_items_ptr",
+     "type": "uint16_t*",
+     "default": null,
+     "line": 345
+    },
+    {
+     "name": "token_pos_in_items_len",
+     "type": "uint32_t",
+     "default": null,
+     "line": 346
+    },
+    {
+     "name": "maybe_max_item_len_ptr",
+     "type": "uint16_t*",
+     "default": null,
+     "line": 347
+    }
+   ]
+  },
+  {
+   "prefix": "fa",
+   "cls": "Qkv_params",
+   "loc": "fa:hopper/flash.h:12",
+   "note": "FA3 的 QKV 指针与 stride 基类。",
+   "fields": [
+    {
+     "name": "q_ptr",
+     "type": "void *__restrict__",
+     "default": null,
+     "line": 15
+    },
+    {
+     "name": "k_ptr",
+     "type": "void *__restrict__",
+     "default": null,
+     "line": 16
+    },
+    {
+     "name": "v_ptr",
+     "type": "void *__restrict__",
+     "default": null,
+     "line": 17
+    },
+    {
+     "name": "q_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 20
+    },
+    {
+     "name": "k_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 21
+    },
+    {
+     "name": "v_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 22
+    },
+    {
+     "name": "q_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 23
+    },
+    {
+     "name": "k_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 24
+    },
+    {
+     "name": "v_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 25
+    },
+    {
+     "name": "q_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 26
+    },
+    {
+     "name": "k_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 27
+    },
+    {
+     "name": "v_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 28
+    },
+    {
+     "name": "v_dim_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 29
+    },
+    {
+     "name": "h_k",
+     "type": "int h,",
+     "default": null,
+     "line": 32
+    }
+   ]
+  },
+  {
+   "prefix": "fa",
+   "cls": "Flash_fwd_params",
+   "loc": "fa:hopper/flash.h:37",
+   "note": "FA3 前向参数包：指针 + stride + split/调度器元数据。字段很多，浏览器里可搜索。",
+   "fields": [
+    {
+     "name": "o_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 41
+    },
+    {
+     "name": "oaccum_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 42
+    },
+    {
+     "name": "o_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 45
+    },
+    {
+     "name": "o_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 46
+    },
+    {
+     "name": "o_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 47
+    },
+    {
+     "name": "softmax_lse_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 50
+    },
+    {
+     "name": "softmax_lseaccum_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 51
+    },
+    {
+     "name": "q_descale_ptr",
+     "type": "float * __restrict__",
+     "default": null,
+     "line": 54
+    },
+    {
+     "name": "k_descale_ptr",
+     "type": "float * __restrict__",
+     "default": null,
+     "line": 55
+    },
+    {
+     "name": "v_descale_ptr",
+     "type": "float * __restrict__",
+     "default": null,
+     "line": 56
+    },
+    {
+     "name": "q_descale_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 57
+    },
+    {
+     "name": "q_descale_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 58
+    },
+    {
+     "name": "k_descale_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 59
+    },
+    {
+     "name": "k_descale_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 60
+    },
+    {
+     "name": "v_descale_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 61
+    },
+    {
+     "name": "v_descale_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 62
+    },
+    {
+     "name": "rotary_dim",
+     "type": "int b, seqlen_q, seqlen_k, seqlen_knew, d, seqlen_q_rounded, seqlen_k_rounded, d_rounded,",
+     "default": null,
+     "line": 65
+    },
+    {
+     "name": "total_knew",
+     "type": "int total_q, total_k,",
+     "default": null,
+     "line": 66
+    },
+    {
+     "name": "b_k",
+     "type": "int",
+     "default": null,
+     "line": 67
+    },
+    {
+     "name": "dv_rounded",
+     "type": "int dv,",
+     "default": null,
+     "line": 68
+    },
+    {
+     "name": "scale_softmax",
+     "type": "float",
+     "default": null,
+     "line": 71
+    },
+    {
+     "name": "softcap",
+     "type": "float",
+     "default": null,
+     "line": 72
+    },
+    {
+     "name": "cu_seqlens_q",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 75
+    },
+    {
+     "name": "cu_seqlens_k",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 76
+    },
+    {
+     "name": "cu_seqlens_knew",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 77
+    },
+    {
+     "name": "leftpad_k",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 78
+    },
+    {
+     "name": "seqused_q",
+     "type": "int *__restrict__",
+     "default": null,
+     "line": 81
+    },
+    {
+     "name": "seqused_k",
+     "type": "int *__restrict__",
+     "default": null,
+     "line": 82
+    },
+    {
+     "name": "oaccum_split_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 85
+    },
+    {
+     "name": "oaccum_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 86
+    },
+    {
+     "name": "oaccum_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 87
+    },
+    {
+     "name": "oaccum_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 88
+    },
+    {
+     "name": "lseaccum_split_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 91
+    },
+    {
+     "name": "lseaccum_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 92
+    },
+    {
+     "name": "lseaccum_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 93
+    },
+    {
+     "name": "knew_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 96
+    },
+    {
+     "name": "vnew_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 97
+    },
+    {
+     "name": "knew_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 100
+    },
+    {
+     "name": "vnew_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 101
+    },
+    {
+     "name": "knew_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 102
+    },
+    {
+     "name": "vnew_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 103
+    },
+    {
+     "name": "knew_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 104
+    },
+    {
+     "name": "vnew_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 105
+    },
+    {
+     "name": "qv_ptr",
+     "type": "void *__restrict__",
+     "default": null,
+     "line": 107
+    },
+    {
+     "name": "qv_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 108
+    },
+    {
+     "name": "qv_row_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 109
+    },
+    {
+     "name": "qv_head_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 110
+    },
+    {
+     "name": "rotary_cos_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 113
+    },
+    {
+     "name": "rotary_sin_ptr",
+     "type": "void * __restrict__",
+     "default": null,
+     "line": 114
+    },
+    {
+     "name": "seqlens_rotary",
+     "type": "int *__restrict__",
+     "default": null,
+     "line": 115
+    },
+    {
+     "name": "kv_batch_idx",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 118
+    },
+    {
+     "name": "page_table",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 121
+    },
+    {
+     "name": "page_table_batch_stride",
+     "type": "index_t",
+     "default": null,
+     "line": 122
+    },
+    {
+     "name": "page_size",
+     "type": "int",
+     "default": null,
+     "line": 123
+    },
+    {
+     "name": "num_pages",
+     "type": "int",
+     "default": null,
+     "line": 124
+    },
+    {
+     "name": "pagedkv_tma",
+     "type": "bool",
+     "default": null,
+     "line": 125
+    },
+    {
+     "name": "p_dropout",
+     "type": "float",
+     "default": null,
+     "line": 128
+    },
+    {
+     "name": "p_dropout_in_uint8_t",
+     "type": "uint8_t",
+     "default": null,
+     "line": 131
+    },
+    {
+     "name": "rp_dropout",
+     "type": "float",
+     "default": null,
+     "line": 134
+    },
+    {
+     "name": "window_size_right",
+     "type": "int window_size_left,",
+     "default": null,
+     "line": 137
+    },
+    {
+     "name": "attention_chunk",
+     "type": "int",
+     "default": null,
+     "line": 138
+    },
+    {
+     "name": "rng_state",
+     "type": "uint64_t *",
+     "default": null,
+     "line": 141
+    },
+    {
+     "name": "is_bf16",
+     "type": "bool",
+     "default": null,
+     "line": 143
+    },
+    {
+     "name": "is_fp32",
+     "type": "bool",
+     "default": null,
+     "line": 144
+    },
+    {
+     "name": "is_e4m3",
+     "type": "bool",
+     "default": null,
+     "line": 145
+    },
+    {
+     "name": "is_causal",
+     "type": "bool",
+     "default": null,
+     "line": 146
+    },
+    {
+     "name": "is_local",
+     "type": "bool",
+     "default": null,
+     "line": 147
+    },
+    {
+     "name": "is_rotary_interleaved",
+     "type": "bool",
+     "default": null,
+     "line": 149
+    },
+    {
+     "name": "num_splits",
+     "type": "int",
+     "default": null,
+     "line": 151
+    },
+    {
+     "name": "pack_gqa",
+     "type": "bool",
+     "default": null,
+     "line": 152
+    },
+    {
+     "name": "tile_count_semaphore",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 154
+    },
+    {
+     "name": "num_m_blocks_ptr",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 155
+    },
+    {
+     "name": "num_splits_dynamic_ptr",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 157
+    },
+    {
+     "name": "varlen_batch_idx_ptr",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 158
+    },
+    {
+     "name": "num_nheads_in_l2_ptr",
+     "type": "int * __restrict__",
+     "default": null,
+     "line": 159
+    },
+    {
+     "name": "skip_scheduler_metadata_computation",
+     "type": "bool",
+     "default": null,
+     "line": 160
+    },
+    {
+     "name": "varlen_sort_batches",
+     "type": "bool",
+     "default": null,
+     "line": 161
+    },
+    {
+     "name": "tile_count_semaphore_offset",
+     "type": "int",
+     "default": null,
+     "line": 162
+    },
+    {
+     "name": "head_swizzle",
+     "type": "bool",
+     "default": null,
+     "line": 163
+    },
+    {
+     "name": "prepare_varlen_pdl",
+     "type": "bool",
+     "default": null,
+     "line": 164
+    },
+    {
+     "name": "arch",
+     "type": "int",
+     "default": null,
+     "line": 166
+    },
+    {
+     "name": "num_sm",
+     "type": "int",
+     "default": null,
+     "line": 167
+    }
+   ]
+  }
+ ],
+ "pyParams": [
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "float_workspace_buffer",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The user reserved workspace buffer used to store intermediate attention results in split-k algorithm. The recommended size is 128MB, the device of the workspace buffer should be the same as the device of the input tensors. The buffer must be 16-byte aligned; tensors created by ``torch.empty`` satisfy this on supported devices.",
+   "loc": "fi:flashinfer/prefill.py:4198"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "kv_layout",
+   "type": "str",
+   "default": "'NHD'",
+   "required": false,
+   "doc": "str The layout of the input k/v tensors, could be either ``NHD`` or ``HND``.",
+   "loc": "fi:flashinfer/prefill.py:4199"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "use_cuda_graph",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to enable CUDA graph capture for the prefill kernels, if enabled, the auxiliary data structures will be stored in provided buffers. The ``batch_size`` cannot change during the lifecycle of this wrapper when CUDAGraph is enabled. With ``backend=\"auto\"``, the first successful FA2/FA3 plan fixes the backend for subsequent plans so captured scheduling metadata stays compatible. Inputs req",
+   "loc": "fi:flashinfer/prefill.py:4200"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "qo_indptr_buf",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer to store the ``qo_indptr`` array, the size of the buffer should be ``[batch_size + 1]``. This argument is only effective when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/prefill.py:4201"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "paged_kv_indptr_buf",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer to store the ``paged_kv_indptr`` array, the size of this buffer should be ``[batch_size + 1]``. This argument is only effective when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/prefill.py:4202"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "paged_kv_indices_buf",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer to store the ``paged_kv_indices`` array, should be large enough to store the maximum possible size of the ``paged_kv_indices`` array during the lifetime of the wrapper. This argument is only effective when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/prefill.py:4203"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "paged_kv_last_page_len_buf",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer to store the ``paged_kv_last_page_len`` array, the size of the buffer should be ``[batch_size]``. This argument is only effective when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/prefill.py:4204"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "custom_mask_buf",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer to store the custom mask tensor, should be large enough to store the maximum possible size of the packed custom mask tensor during the lifetime of the wrapper. This argument is only effective when ``use_cuda_graph`` is set to ``True`` and the custom mask will be used in attention computation.",
+   "loc": "fi:flashinfer/prefill.py:4205"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "mask_indptr_buf",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer to store the ``mask_indptr`` array, the size of the buffer should be ``[batch_size + 1]``. This argument is only effective when ``use_cuda_graph`` is ``True`` and the custom mask will be used in attention computation.",
+   "loc": "fi:flashinfer/prefill.py:4206"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "backend",
+   "type": "str",
+   "default": "'auto'",
+   "required": false,
+   "doc": "str The implementation backend, could be ``auto``/``specialized``/``fa2``/``fa3``/ ``cudnn``/``trtllm-gen``/``cute-dsl``/``cute-dsl-prims``. Defaults to ``auto``. If set to ``auto``, the wrapper will automatically choose the backend based on the device architecture and kernel availability. In CUDA-graph mode, once FA2 has been planned, later plans keep FA2 so its captured scheduling metadata is re",
+   "loc": "fi:flashinfer/prefill.py:4207"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "jit_args",
+   "type": "Optional[List[Any]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[List[Any]] If provided, the wrapper will use the provided arguments to create the JIT module, otherwise, the wrapper will use default attention implementation.",
+   "loc": "fi:flashinfer/prefill.py:4208"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "jit_kwargs",
+   "type": "Optional[Dict[str, Any]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Dict[str, Any]] The keyword arguments to create the JIT module, defaults to None.",
+   "loc": "fi:flashinfer/prefill.py:4209"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "variant_owns_mask",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool If ``True``, the attention variant supplied through ``jit_args`` computes the complete attention mask in its ``LogitsMask`` hook, and :attr:`MaskMode.CUSTOM` is selected without a mask tensor: the kernel evaluates ``LogitsMask`` on every KV tile instead of only on the causal/window boundary tiles, and no ``custom_mask``/``packed_custom_mask`` needs to be passed to :meth:`plan`. Requires ``jit",
+   "loc": "fi:flashinfer/prefill.py:4210"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "max_total_num_rows",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int] Maximum total number of query tokens across requests in CUDA graph mode. Declaring this capacity lets a later :meth:`plan` accept more query tokens than the first call while retaining the same metadata buffers. If omitted, the first :meth:`plan` fixes the capacity. Only valid with ``use_cuda_graph=True``. Every plan must stay within this capacity; each captured graph still requires c",
+   "loc": "fi:flashinfer/prefill.py:4211"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.__init__",
+   "name": "batch_invariant",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Keyword-only. ``True`` runs the batch-invariant attention class (``flashinfer.batch_invariant``: same bits for a token whatever the batch, its neighbours, the configuration, the SM count, and whether it runs as prefill or decode) and requires ``backend=\"auto\"``. The mask mode is a class dimension: ``causal=True`` runs the causal class (bottom-right aligned, optional ``window_left``), ``causal",
+   "loc": "fi:flashinfer/prefill.py:4213"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "qo_indptr",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The indptr of the query/output tensor, shape: ``[batch_size + 1]``. Token units for every backend, including ``cudnn`` (it previously took element-unit offsets; that contract has been normalized).",
+   "loc": "fi:flashinfer/prefill.py:5147"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "paged_kv_indptr",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The indptr of the paged kv-cache, shape: ``[batch_size + 1]``.",
+   "loc": "fi:flashinfer/prefill.py:5148"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "paged_kv_indices",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The page indices of the paged kv-cache, shape: ``[paged_kv_indptr[-1]]``.",
+   "loc": "fi:flashinfer/prefill.py:5149"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "paged_kv_last_page_len",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The number of entries in the last page of each request in the paged kv-cache, shape: ``[batch_size]``.",
+   "loc": "fi:flashinfer/prefill.py:5150"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "num_qo_heads",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The number of query/output heads.",
+   "loc": "fi:flashinfer/prefill.py:5151"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "num_kv_heads",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The number of key/value heads.",
+   "loc": "fi:flashinfer/prefill.py:5152"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "head_dim_qk",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The dimension of the query/key heads.",
+   "loc": "fi:flashinfer/prefill.py:5153"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "page_size",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The size of each page in the paged kv-cache.",
+   "loc": "fi:flashinfer/prefill.py:5154"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "head_dim_vo",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int] The dimension of the value/output heads, if not provided, will be set to ``head_dim_qk``.",
+   "loc": "fi:flashinfer/prefill.py:5155"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "custom_mask",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The flattened boolean mask tensor, shape: ``(sum(q_len[i] * k_len[i] for i in range(batch_size))``. The elements in the mask tensor should be either ``True`` or ``False``, where ``False`` means the corresponding element in the attention matrix will be masked out. Please refer to the :ref:`mask layout <mask-layout>` for more details about flattened layout of mask tensor. When",
+   "loc": "fi:flashinfer/prefill.py:5156"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "packed_custom_mask",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The 1D packed uint8 mask tensor, if provided, the :attr:`custom_mask` will be ignored. The packed mask tensor is generated by :func:`flashinfer.quantization.packbits`. With ``batch_invariant=True`` the layout is that of :func:`flashinfer.quantization.segment_packbits` with ``bitorder=\"little\"``: every request's ``q_len * kv_len`` bits packed from a byte boundary (for more th",
+   "loc": "fi:flashinfer/prefill.py:5157"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "causal",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to apply causal mask to the attention matrix. This is only effective when :attr:`custom_mask` is not provided in :meth:`plan`.",
+   "loc": "fi:flashinfer/prefill.py:5158"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "pos_encoding_mode",
+   "type": "str",
+   "default": "'NONE'",
+   "required": false,
+   "doc": "str The position encoding applied inside attention kernels, could be ``NONE``/``ROPE_LLAMA`` (LLAMA style rotary embedding) /``ALIBI``. Default is ``NONE``.",
+   "loc": "fi:flashinfer/prefill.py:5159"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "use_fp16_qk_reduction",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to use f16 for qk reduction (faster at the cost of slight precision loss).",
+   "loc": "fi:flashinfer/prefill.py:5160"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "sm_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in softmax, if not provided, will be set to ``1.0 / sqrt(head_dim)``.",
+   "loc": "fi:flashinfer/prefill.py:5161"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "window_left",
+   "type": "int",
+   "default": "-1",
+   "required": false,
+   "doc": "int The left (inclusive) window size for the attention window, when set to ``-1``, the window size will be set to the full length of the sequence. Defaults to ``-1``. For the ``trtllm-gen`` backend, an unsupported non-causal sliding window is rejected during :meth:`plan` (rather than being deferred until :meth:`run`).",
+   "loc": "fi:flashinfer/prefill.py:5162"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "logits_soft_cap",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The attention logits soft capping value (used in Gemini, Grok and Gemma-2, etc.), if not provided, will be set to ``0``. If greater than 0, the logits will be capped according to formula: :math:`\\texttt{logits_soft_cap} \\times \\mathrm{tanh}(x / \\texttt{logits_soft_cap})`, where :math:`x` is the input logits.",
+   "loc": "fi:flashinfer/prefill.py:5163"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "rope_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in RoPE interpolation, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/prefill.py:5164"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "rope_theta",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The theta used in RoPE, if not provided, will be set to ``1e4``.",
+   "loc": "fi:flashinfer/prefill.py:5165"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "q_data_type",
+   "type": "Union[str, torch.dtype]",
+   "default": "'float16'",
+   "required": false,
+   "doc": "Union[str, torch.dtype] The data type of the query tensor, defaults torch.float16. ``torch.float8_e4m3fn`` with ``kv_data_type=torch.float8_e4m3fn`` and ``o_data_type=torch.bfloat16`` is supported on SM90 devices through the ``\"specialized\"`` backend: ``backend=\"specialized\"`` selects the specialized verify-decode kernel explicitly, and ``backend=\"auto\"`` routes to it only on the dispatch allowlis",
+   "loc": "fi:flashinfer/prefill.py:5166"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "kv_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Union[str, torch.dtype]] The data type of the key/value tensor. If None, will be set to :attr:`q_data_type`.",
+   "loc": "fi:flashinfer/prefill.py:5167"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "o_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Union[str, torch.dtype]] The data type of the output tensor. If None, will be set to :attr:`q_data_type`. For FP8 inputs, this should typically be set to torch.float16 or torch.bfloat16.",
+   "loc": "fi:flashinfer/prefill.py:5168"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "non_blocking",
+   "type": "bool",
+   "default": "True",
+   "required": false,
+   "doc": "bool Whether to copy the input tensors to the device asynchronously, defaults to ``True``. prefix length. A uint32 1D tensor indicating the prefix length of each prompt. The tensor size is equal to the batch size.",
+   "loc": "fi:flashinfer/prefill.py:5169"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "prefix_len_ptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:5170"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "token_pos_in_items_ptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] A uint16 1D tensor (it will be converted to uint16 in flashinfer) indicating the token position of each item and started from 0 (delimiter) for each item. E.g., if we have 3 items of length 3, 2, 4 respectively for this member. This vector will be looking like `[0, 1, 2, 3, 0, 1, 2, 0, 1, 2, 3, 4, 0]` with 4 delimiters indexed as 0. For batch size > 1, we will concat them as",
+   "loc": "fi:flashinfer/prefill.py:5171"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "token_pos_in_items_len",
+   "type": "int",
+   "default": "0",
+   "required": false,
+   "doc": "int zero padding length for `token_pos_in_items_ptr` to better handle the bsz > 1 case. Still using the above 3,2,4 example. If we set `token_pos_in_items_len` to be 20, it will be  `[0, 1, 2, 3, 0, 1, 2, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0]` with 7 padded zeros. (note there're 8 zeros in the end where the first one is the delimiter token 0 in the end of the prompt)",
+   "loc": "fi:flashinfer/prefill.py:5172"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "max_item_len_ptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] a uint16 vector contains the max token length of all items for each prompt A uint32 1D tensor indicating the kv sequence length of each prompt. shape: ``[batch_size]``. A uint32 1D tensor indicating the q sequence length of each prompt. shape: ``[batch_size]``. For cuDNN, defaults to the differences in ``qo_indptr``. Other paged backends only accept an explicit CPU tensor eq",
+   "loc": "fi:flashinfer/prefill.py:5173"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "seq_lens",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:5174"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "seq_lens_q",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:5175"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "block_tables",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:5176"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "max_token_per_sequence",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:5177"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "max_sequence_kv",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:5178"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "fixed_split_size",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int], The fixed split size for FA2 split-kv prefill/decode in pages. Recommend setting to the average sequence length of your workload. When enabled, will lead to deterministic softmax score reduction in the merge_states kernel, and therefore batch-size invariant outputs. See https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/ Note that compatibility with CUDA grap",
+   "loc": "fi:flashinfer/prefill.py:5179"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "disable_split_kv",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool, Whether to disable the split-kv for determinism in CUDA Graph, defaults to ``False``.",
+   "loc": "fi:flashinfer/prefill.py:5180"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "uniform_q_len",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int] Number of query rows of every request in the batch, when the caller can guarantee it for every plan replayed through this wrapper (speculative-decoding target verify: each request carries exactly ``draft_token_num`` query rows). Only the ``fa2`` backend in CUDA-graph mode uses it: the scheduler then sizes the query tile for ``uniform_q_len * gqa_group_size`` packed rows instead of th",
+   "loc": "fi:flashinfer/prefill.py:5181"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "use_token_head_sf",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether the KV cache uses the per-(token, head) FP8 scale layout: the KV cache is an FP8 (e4m3/e5m2) tensor with the standard layout (last dim ``head_dim``), and a separate float32 scale tensor (mirroring the KV layout minus head_dim) is passed via ``kv_cache_sf`` at :meth:`run` time. When enabled, the query must be fp16/bf16 and the backend is forced to ``fa2``. Defaults to ``False``.",
+   "loc": "fi:flashinfer/prefill.py:5182"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "v_sf_swizzled",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Keyword-only, read under ``batch_invariant=True`` with a packed NVFP4 KV cache (``kv_data_type=torch.uint8``): the layout of the V block scales that :meth:`run` receives in ``kv_cache_sf``. ``False`` (default): linear, what :func:`flashinfer.page.nvfp4_quantize_append_paged_kv_cache` writes. ``True``: TRT-LLM's 4-token interleaved layout (what the ``trtllm-gen`` backend reads, and what servin",
+   "loc": "fi:flashinfer/prefill.py:5184"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithPagedKVCacheWrapper.plan",
+   "name": "has_sinks",
+   "type": "Optional[bool]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[bool] Keyword-only, for ``batch_invariant=True``, where a run with attention sinks and a run without are different members of the class (different bits and receipts). Declares whether every :meth:`run` of this plan is given sinks (``run(..., sinks=)``): ``True`` makes a run without sinks raise :class:`flashinfer.batch_invariant.BatchInvariantUnsupportedError`, ``False`` a run with sinks. ",
+   "loc": "fi:flashinfer/prefill.py:5185"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "qo_indptr",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The indptr of the query/output tensor, shape: ``[batch_size + 1]``. Token units for every backend, including ``cudnn`` (it previously took element-unit offsets; that contract has been normalized). The ``cudnn`` backend also requires ``kv_layout=\"NHD\"``.",
+   "loc": "fi:flashinfer/prefill.py:8098"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "kv_indptr",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The indptr of the key/value tensor, shape: ``[batch_size + 1]``. CPU mirrors of the corresponding indptrs, with the same shape, integer dtype, and values. When supplied, planning reads these mirrors without copying device indptrs back to the CPU. Device bindings still use ``qo_indptr`` and ``kv_indptr``. The caller must keep each mirror consistent with its device tensor at every plan;",
+   "loc": "fi:flashinfer/prefill.py:8099"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "num_qo_heads",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The number of query/output heads.",
+   "loc": "fi:flashinfer/prefill.py:8100"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "num_kv_heads",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The number of key/value heads.",
+   "loc": "fi:flashinfer/prefill.py:8101"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "head_dim_qk",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "int The dimension of the heads on query/key tensor.",
+   "loc": "fi:flashinfer/prefill.py:8102"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "head_dim_vo",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int] The dimension of the heads on value/output tensor. If not provided, will be set to ``head_dim_qk``.",
+   "loc": "fi:flashinfer/prefill.py:8103"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "custom_mask",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The flattened boolean mask tensor, shape: ``(sum(q_len[i] * k_len[i] for i in range(batch_size))``. The elements in the mask tensor should be either ``True`` or ``False``, where ``False`` means the corresponding element in the attention matrix will be masked out. Please refer to the :ref:`mask layout <mask-layout>` for more details about flattened layout of mask tensor. When",
+   "loc": "fi:flashinfer/prefill.py:8104"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "packed_custom_mask",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The 1D packed uint8 mask tensor, if provided, the :attr:`custom_mask` will be ignored. The packed mask tensor is generated by :func:`flashinfer.quantization.packbits`. With ``batch_invariant=True`` the layout is that of :func:`flashinfer.quantization.segment_packbits` with ``bitorder=\"little\"``: every request's ``q_len * kv_len`` bits packed from a byte boundary (for more th",
+   "loc": "fi:flashinfer/prefill.py:8105"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "causal",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to apply causal mask to the attention matrix. This argument is ignored if ``custom_mask`` or ``packed_custom_mask`` is provided in :meth:`plan` for backends that apply custom masks. The ``cutlass`` backend ignores custom masks, so ``causal`` still applies there.",
+   "loc": "fi:flashinfer/prefill.py:8106"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "pos_encoding_mode",
+   "type": "str",
+   "default": "'NONE'",
+   "required": false,
+   "doc": "str The position encoding applied inside attention kernels, could be ``NONE``/``ROPE_LLAMA`` (LLAMA style rotary embedding) /``ALIBI``. Default is ``NONE``.",
+   "loc": "fi:flashinfer/prefill.py:8107"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "use_fp16_qk_reduction",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to use f16 for qk reduction (faster at the cost of slight precision loss).",
+   "loc": "fi:flashinfer/prefill.py:8108"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "window_left",
+   "type": "int",
+   "default": "-1",
+   "required": false,
+   "doc": "int The left (inclusive) window size for the attention window, when set to ``-1``, the window size will be set to the full length of the sequence. Defaults to ``-1``.",
+   "loc": "fi:flashinfer/prefill.py:8109"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "logits_soft_cap",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The attention logits soft capping value (used in Gemini, Grok and Gemma-2, etc.), if not provided, will be set to ``0``. If greater than 0, the logits will be capped according to formula: :math:`\\texttt{logits_soft_cap} \\times \\mathrm{tanh}(x / \\texttt{logits_soft_cap})`, where :math:`x` is the input logits.",
+   "loc": "fi:flashinfer/prefill.py:8110"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "sm_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in softmax, if not provided, will be set to ``1.0 / sqrt(head_dim_qk)``.",
+   "loc": "fi:flashinfer/prefill.py:8111"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "rope_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in RoPE interpolation, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/prefill.py:8112"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "rope_theta",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The theta used in RoPE, if not provided, will be set to ``1e4``.",
+   "loc": "fi:flashinfer/prefill.py:8113"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "q_data_type",
+   "type": "Union[str, torch.dtype]",
+   "default": "'float16'",
+   "required": false,
+   "doc": "Union[str, torch.dtype] The data type of the query tensor, defaults to torch.float16.",
+   "loc": "fi:flashinfer/prefill.py:8114"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "kv_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Union[str, torch.dtype]] The data type of the key/value tensor. If None, will be set to :attr:`q_data_type`.",
+   "loc": "fi:flashinfer/prefill.py:8115"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "o_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Union[str, torch.dtype]] The data type of the output tensor. If None, will be set to :attr:`q_data_type`. For FP8 inputs, this should typically be set to torch.float16 or torch.bfloat16. ``cute-dsl-rubin`` defaults to torch.bfloat16 and requires torch.bfloat16 when this argument is provided explicitly.",
+   "loc": "fi:flashinfer/prefill.py:8116"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "non_blocking",
+   "type": "bool",
+   "default": "True",
+   "required": false,
+   "doc": "bool Whether to copy the input tensors to the device asynchronously, defaults to ``True``. prefix length. A uint32 1D tensor indicating the prefix length of each prompt. The tensor size is equal to the batch size.",
+   "loc": "fi:flashinfer/prefill.py:8117"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "prefix_len_ptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8118"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "token_pos_in_items_ptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] A uint16 1D tensor (it will be converted to uint16 in flashinfer) indicating the token position of each item and started from 0 (delimiter) for each item. E.g., if we have 3 items of length 3, 2, 4 respectively for this member. This vector will be looking like `[0, 1, 2, 3, 0, 1, 2, 0, 1, 2, 3, 4, 0]` with 4 delimiters indexed as 0. For batch size > 1, we will concat them as",
+   "loc": "fi:flashinfer/prefill.py:8119"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "token_pos_in_items_len",
+   "type": "int",
+   "default": "0",
+   "required": false,
+   "doc": "int zero padding length for `token_pos_in_items_ptr` to better handle the bsz > 1 case. Still using the above 3,2,4 example. If we set `token_pos_in_items_len` to be 20, it will be  `[0, 1, 2, 3, 0, 1, 2, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0]` with 7 padded zeros. (note there're 8 zeros in the end where the first one is the delimiter token 0 in the end of the prompt)",
+   "loc": "fi:flashinfer/prefill.py:8120"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "max_item_len_ptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] a uint16 vector contains the max token length of all items for each prompt",
+   "loc": "fi:flashinfer/prefill.py:8121"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "fixed_split_size",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int], The fixed split size for split-kv FA2 prefill/decode, in pages. Recommend setting to the average sequence length of your workload. When enabled, will lead to deterministic softmax score reduction in the merge_states kernel, and therefore batch-size invariant outputs. See https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/ Note that compatibility with CUDA gra",
+   "loc": "fi:flashinfer/prefill.py:8122"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "disable_split_kv",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool, Whether to disable the split-kv for determinism in CUDA Graph, defaults to ``False``. Only used by the cudnn backend. A 1D int32 tensor with the kv sequence length of each prompt, shape: ``[batch_size]``. Optional: cuDNN derives it from ``kv_indptr``. Only used by the cudnn backend. A 1D int32 tensor with the q sequence length of each prompt, shape: ``[batch_size]``. Optional: cuDNN derives ",
+   "loc": "fi:flashinfer/prefill.py:8123"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "seq_lens",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8124"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "seq_lens_q",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8125"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "max_token_per_sequence",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8126"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "max_sequence_kv",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8127"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "v_indptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8128"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "o_indptr",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8129"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "qo_indptr_cpu",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8130"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "kv_indptr_cpu",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/prefill.py:8131"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "uniform_q_len",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[int] Number of query rows of every request in the batch, when the caller can guarantee it for every plan replayed through this wrapper. Only the ``fa2`` backend in CUDA-graph mode uses it (query tile sized for ``uniform_q_len * gqa_group_size`` packed rows instead of the ragged worst case); see :meth:`BatchPrefillWithPagedKVCacheWrapper.plan`. Checked against ``qo_indptr`` on the host and",
+   "loc": "fi:flashinfer/prefill.py:8132"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "use_token_head_sf",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether the KV cache uses the per-(token, head) FP8 scale layout: the KV cache is an FP8 (e4m3/e5m2) tensor with the standard layout (last dim ``head_dim``), and a separate float32 scale tensor (mirroring the KV layout minus head_dim) is passed via ``kv_cache_sf`` at :meth:`run` time. When enabled, the query must be fp16/bf16 and the backend is forced to ``fa2``. Defaults to ``False``.",
+   "loc": "fi:flashinfer/prefill.py:8133"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchPrefillWithRaggedKVCacheWrapper.plan",
+   "name": "has_sinks",
+   "type": "Optional[bool]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[bool] Keyword-only, for ``batch_invariant=True``, where a run with attention sinks and a run without are different members of the class (different bits and receipts). Declares whether every :meth:`run` of this plan is given sinks (the ``_sinks`` attribute): ``True`` makes a run without sinks raise :class:`flashinfer.batch_invariant.BatchInvariantUnsupportedError`, ``False`` a run with sin",
+   "loc": "fi:flashinfer/prefill.py:8135"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "q",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The query tensor, shape: ``[qo_len, num_qo_heads, head_dim_qk]``.",
+   "loc": "fi:flashinfer/prefill.py:1354"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "k",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The key tensor, shape: ``[kv_len, num_kv_heads, head_dim_qk]`` if :attr:`kv_layout` is ``NHD``, or ``[num_kv_heads, kv_len, head_dim_qk]`` if :attr:`kv_layout` is ``HND``.",
+   "loc": "fi:flashinfer/prefill.py:1355"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "v",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The key tensor, shape: ``[kv_len, num_kv_heads, head_dim_vo]`` if :attr:`kv_layout` is ``NHD``, ``[num_kv_heads, kv_len, head_dim_vo]`` if :attr:`kv_layout` is ``HND``.",
+   "loc": "fi:flashinfer/prefill.py:1356"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "scale_q",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The scale tensor for query, per-head quantization with shape: ``[num_qo_heads]``. Used with FP8 Quantization. If not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/prefill.py:1357"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "scale_k",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The scale tensor for key, per-head quantization with shape: ``[num_kv_heads]``. Used with FP8 Quantization. If not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/prefill.py:1358"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "scale_v",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The scale tensor for value, per-head quantization with shape: ``[num_kv_heads]``. Used with FP8 Quantization. If not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/prefill.py:1359"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "o_dtype",
+   "type": "Optional[torch.dtype]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.dtype] The output tensor data type, if not provided, will be set to the same as the q. This is necessary as output dtype cannot be automatically inferred in quant.",
+   "loc": "fi:flashinfer/prefill.py:1360"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "custom_mask",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The custom boolean mask tensor, shape: ``[qo_len, kv_len]``. The elements in the mask tensor should be either ``True`` or ``False``, where ``False`` means the corresponding element in the attention matrix will be masked out. When :attr:`custom_mask` is provided, and :attr:`packed_custom_mask` is not, the function will pack the custom mask tensor into a 1D packed mask tensor,",
+   "loc": "fi:flashinfer/prefill.py:1361"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "packed_custom_mask",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The 1D packed uint8 mask tensor, if provided, the :attr:`custom_mask` will be ignored. The packed mask tensor is generated by :func:`flashinfer.quantization.packbits`.",
+   "loc": "fi:flashinfer/prefill.py:1362"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "causal",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to apply causal mask to the attention matrix. This is only effective when :attr:`custom_mask` is not provided.",
+   "loc": "fi:flashinfer/prefill.py:1363"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "kv_layout",
+   "type": "str",
+   "default": "'NHD'",
+   "required": false,
+   "doc": "str The layout of the input k/v tensors, could be either ``NHD`` or ``HND``.",
+   "loc": "fi:flashinfer/prefill.py:1364"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "pos_encoding_mode",
+   "type": "str",
+   "default": "'NONE'",
+   "required": false,
+   "doc": "str The position encoding applied inside attention kernels, could be ``NONE``/``ROPE_LLAMA`` (LLAMA style rotary embedding) /``ALIBI``. Default is ``NONE``.",
+   "loc": "fi:flashinfer/prefill.py:1365"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "use_fp16_qk_reduction",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to use f16 for qk reduction (faster at the cost of slight precision loss).",
+   "loc": "fi:flashinfer/prefill.py:1366"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "sm_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in softmax, if not provided, will be set to ``1.0 / sqrt(head_dim_qk)``.",
+   "loc": "fi:flashinfer/prefill.py:1367"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "window_left",
+   "type": "int",
+   "default": "-1",
+   "required": false,
+   "doc": "int The left (inclusive) window size for the attention window, when set to ``-1``, the window size will be set to the full length of the sequence. Defaults to ``-1``.",
+   "loc": "fi:flashinfer/prefill.py:1368"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "logits_soft_cap",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The attention logits soft capping value (used in Gemini, Grok and Gemma-2, etc.), if not provided, will be set to ``0``. If greater than 0, the logits will be capped according to formula: :math:`\\texttt{logits_soft_cap} \\times \\mathrm{tanh}(x / \\texttt{logits_soft_cap})`, where :math:`x` is the input logits.",
+   "loc": "fi:flashinfer/prefill.py:1369"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "rope_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in RoPE interpolation, if not provided, will be set to 1.0.",
+   "loc": "fi:flashinfer/prefill.py:1370"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "rope_theta",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The theta used in RoPE, if not provided, will be set to 1e4.",
+   "loc": "fi:flashinfer/prefill.py:1371"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "backend",
+   "type": "str",
+   "default": "'auto'",
+   "required": false,
+   "doc": "str The implementation backend, could be ``auto``/``fa2`` or ``fa3``. Defaults to ``auto``. If set to ``auto``, the function will automatically choose the backend based on the device architecture and kernel availability.",
+   "loc": "fi:flashinfer/prefill.py:1372"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "return_lse",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to return the log sum exp value of the attention logits.",
+   "loc": "fi:flashinfer/prefill.py:1373"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "kv_cache_sf",
+   "type": "Optional[Tuple[torch.Tensor, torch.Tensor]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Tuple[torch.Tensor, torch.Tensor]] Scale factors for a quantized KV cache, as a tuple of ``(k_scales, v_scales)``. * **NVFP4 KV**: ``k``/``v`` are packed uint8 FP4 tensors with last dimension ``head_dim // 2``; the scale factors dequantize them before attention. Both ``k_scales`` and ``v_scales`` use a linear (row-major) layout with dtype ``torch.float8_e4m3fn``. * **FP8 per-(token, head)",
+   "loc": "fi:flashinfer/prefill.py:1374"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "k_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Union[float, torch.Tensor]] The calibration scale of key for fp8 or nvfp4 input, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/prefill.py:1375"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_prefill_with_kv_cache",
+   "name": "v_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Union[float, torch.Tensor]] The calibration scale of value for fp8 or nvfp4 input, if not provided, will be set to ``1.0``. If :attr:`return_lse` is ``False``, the attention output, shape: ``[qo_len, num_qo_heads, head_dim_vo]``. If :attr:`return_lse` is ``True``, a tuple of two tensors: * The attention output, shape: ``[qo_len, num_qo_heads, head_dim_vo]``. * The log sum exp value, shape",
+   "loc": "fi:flashinfer/prefill.py:1376"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "float_workspace_buffer",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor. Must be initialized to 0 for its first use. The user-reserved float workspace buffer used to store intermediate attention results in the split-k algorithm. The recommended size is 128MB, the device of the workspace buffer should be the same as the device of the input tensors. The buffer must be 16-byte aligned; tensors created by ``torch.empty`` satisfy this on supported devices.",
+   "loc": "fi:flashinfer/decode.py:1408"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "kv_layout",
+   "type": "str",
+   "default": "'NHD'",
+   "required": false,
+   "doc": "str The layout of the input k/v tensors, could be either ``NHD`` or ``HND``.",
+   "loc": "fi:flashinfer/decode.py:1409"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "use_cuda_graph",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to enable CUDAGraph for batch decode attention, if enabled, the auxiliary data structures will be stored as the provided buffers. The ``batch_size`` cannot change during the lifecycle of this wrapper when CUDAGraph is enabled.",
+   "loc": "fi:flashinfer/decode.py:1410"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "use_tensor_cores",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to use tensor cores for the computation. Will be faster for large group size in grouped query attention. Defaults to ``False``.",
+   "loc": "fi:flashinfer/decode.py:1411"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "paged_kv_indptr_buffer",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer on GPU to store the indptr of the paged kv cache, the size of the buffer should be ``[batch_size + 1]``. Only needed when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/decode.py:1412"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "paged_kv_indices_buffer",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer on GPU to store the page indices of the paged kv cache, should be large enough to store the maximum number of page indices (``max_num_pages``) during the lifecycle of this wrapper. Only needed when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/decode.py:1413"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "paged_kv_last_page_len_buffer",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[torch.Tensor] The user reserved buffer on GPU to store the number of entries in the last page, the size of the buffer should be ``[batch_size]``. Only needed when ``use_cuda_graph`` is ``True``.",
+   "loc": "fi:flashinfer/decode.py:1414"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "backend",
+   "type": "str",
+   "default": "'auto'",
+   "required": false,
+   "doc": "str The implementation backend, could be ``auto``/``fa2``/``fa3``/``trtllm-gen``/ ``cute-dsl``/``cudnn``. Defaults to ``auto``. If set to ``auto``, the wrapper will automatically choose the backend based on the device architecture and kernel availability. On SM100 / SM103 with cudnn-frontend 1.30+ installed, ``auto`` resolves to ``cudnn`` for multi-token decode rows (``2 <= q_len_per_req <= 4``, s",
+   "loc": "fi:flashinfer/decode.py:1415"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "jit_args",
+   "type": "Optional[List[Any]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[List[Any]] If provided, the wrapper will use the provided arguments to create the JIT module, otherwise, the wrapper will use default attention implementation.",
+   "loc": "fi:flashinfer/decode.py:1416"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "jit_kwargs",
+   "type": "Optional[Dict[str, Any]]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[Dict[str, Any]] The keyword arguments to create the JIT module, defaults to None.",
+   "loc": "fi:flashinfer/decode.py:1417"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper.__init__",
+   "name": "batch_invariant",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Keyword-only. ``True`` runs the batch-invariant attention class (``flashinfer.batch_invariant``: same bits for a token whatever the batch, its neighbours, the configuration, the SM count, and whether it runs as prefill or decode) and requires ``backend=\"auto\"``. The mask mode is a class dimension: multi-token decode (``q_len_per_req > 1``) runs the causal class (bottom-right aligned, optional",
+   "loc": "fi:flashinfer/decode.py:1419"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "indptr",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2503"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "indices",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2504"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "last_page_len",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2505"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "num_qo_heads",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2506"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "num_kv_heads",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2507"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "head_dim",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2508"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "page_size",
+   "type": "int",
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2509"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "pos_encoding_mode",
+   "type": "str",
+   "default": "'NONE'",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2511"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "window_left",
+   "type": "int",
+   "default": "-1",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2512"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "window_right",
+   "type": "int",
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2513"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "logits_soft_cap",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2514"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "q_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "'float16'",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2515"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "kv_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2516"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "o_data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2517"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "data_type",
+   "type": "Optional[Union[str, torch.dtype]]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2518"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "sm_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2519"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "rope_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2520"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "rope_theta",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2521"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "non_blocking",
+   "type": "bool",
+   "default": "True",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2522"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "block_tables",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2523"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "seq_lens",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2524"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "fixed_split_size",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2525"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "disable_split_kv",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2526"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "q_len_per_req",
+   "type": "int",
+   "default": "1",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2527"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "is_causal",
+   "type": "Optional[bool]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2528"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "use_token_head_sf",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2529"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "v_sf_swizzled",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2530"
+  },
+  {
+   "prefix": "fi",
+   "api": "BatchDecodeWithPagedKVCacheWrapper._plan_impl",
+   "name": "has_sinks",
+   "type": "Optional[bool]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:2531"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "q",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The query tensor, shape: ``[num_qo_heads, head_dim]``.",
+   "loc": "fi:flashinfer/decode.py:1136"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "k",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The key tensor, shape: ``[kv_len, num_kv_heads, head_dim]`` if :attr:`kv_layout` is ``NHD``, or ``[num_kv_heads, kv_len, head_dim]`` if :attr:`kv_layout` is ``HND``.",
+   "loc": "fi:flashinfer/decode.py:1137"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "v",
+   "type": "torch.Tensor",
+   "default": null,
+   "required": true,
+   "doc": "torch.Tensor The value tensor, shape: ``[kv_len, num_kv_heads, head_dim]`` if :attr:`kv_layout` is ``NHD``, or ``[num_kv_heads, kv_len, head_dim]`` if :attr:`kv_layout` is ``HND``.",
+   "loc": "fi:flashinfer/decode.py:1138"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "kv_layout",
+   "type": "str",
+   "default": "'NHD'",
+   "required": false,
+   "doc": "str The layout of the input k/v tensors, could be either ``NHD`` or ``HND``.",
+   "loc": "fi:flashinfer/decode.py:1139"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "pos_encoding_mode",
+   "type": "str",
+   "default": "'NONE'",
+   "required": false,
+   "doc": "str The position encoding applied inside attention kernels, could be ``NONE``/``ROPE_LLAMA`` (LLAMA style rotary embedding) /``ALIBI``. Defaults to ``NONE``. Whether to use tensor cores for the computation. Will be faster for large group size in grouped query attention. Defaults to ``False``.",
+   "loc": "fi:flashinfer/decode.py:1140"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "use_tensor_cores",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fi:flashinfer/decode.py:1141"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "q_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The calibration scale of query for fp8 input, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/decode.py:1142"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "k_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The calibration scale of key for fp8 input, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/decode.py:1143"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "v_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The calibration scale of value for fp8 input, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/decode.py:1144"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "window_left",
+   "type": "int",
+   "default": "-1",
+   "required": false,
+   "doc": "int The left (inclusive) window size for the attention window, when set to ``-1``, the window size will be set to the full length of the sequence. Defaults to ``-1``.",
+   "loc": "fi:flashinfer/decode.py:1145"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "logits_soft_cap",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The attention logits soft capping value (used in Gemini, Grok and Gemma-2, etc.), if not provided, will be set to ``0``. If greater than 0, the logits will be capped according to formula: :math:`\\texttt{logits_soft_cap} \\times \\mathrm{tanh}(x / \\texttt{logits_soft_cap})`, where :math:`x` is the input logits.",
+   "loc": "fi:flashinfer/decode.py:1146"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "sm_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale of softmax, if not provided, will be set to ``1 / sqrt(head_dim)``.",
+   "loc": "fi:flashinfer/decode.py:1147"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "rope_scale",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The scale used in RoPE interpolation, if not provided, will be set to ``1.0``.",
+   "loc": "fi:flashinfer/decode.py:1148"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "rope_theta",
+   "type": "Optional[float]",
+   "default": "None",
+   "required": false,
+   "doc": "Optional[float] The theta used in RoPE, if not provided, will be set to ``1e4``.",
+   "loc": "fi:flashinfer/decode.py:1149"
+  },
+  {
+   "prefix": "fi",
+   "api": "single_decode_with_kv_cache",
+   "name": "return_lse",
+   "type": "bool",
+   "default": "False",
+   "required": false,
+   "doc": "bool Whether to return the log sum exp value of the attention logits. If :attr:`return_lse` is ``False``, the attention output, shape: ``[qo_len, num_qo_heads, head_dim_vo]``. If :attr:`return_lse` is ``True``, a tuple of two tensors: * The attention output, shape: ``[num_qo_heads, head_dim_vo]``. * The log sum exp value, shape: ``[num_qo_heads]``.",
+   "loc": "fi:flashinfer/decode.py:1150"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "q",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:810"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "k",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:811"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "v",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:812"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "softmax_scale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:813"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "causal",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:814"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "qv",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:815"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "q_descale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:816"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "k_descale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:816"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "v_descale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:816"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "window_size",
+   "type": null,
+   "default": "(-1, -1)",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:817"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "attention_chunk",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:818"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "softcap",
+   "type": null,
+   "default": "0.0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:819"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "num_splits",
+   "type": null,
+   "default": "1",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:820"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "pack_gqa",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:821"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "deterministic",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:822"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "sm_margin",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:823"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_func",
+   "name": "return_attn_probs",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:824"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "q",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:891"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "k",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:892"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "v",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:893"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "cu_seqlens_q",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:894"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "cu_seqlens_k",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:895"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "max_seqlen_q",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:896"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "max_seqlen_k",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:897"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "seqused_q",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:898"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "seqused_k",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:899"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "softmax_scale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:900"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "causal",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:901"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "qv",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:902"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "q_descale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:903"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "k_descale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:903"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "v_descale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:903"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "window_size",
+   "type": null,
+   "default": "(-1, -1)",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:904"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "attention_chunk",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:905"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "softcap",
+   "type": null,
+   "default": "0.0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:906"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "num_splits",
+   "type": null,
+   "default": "1",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:907"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "pack_gqa",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:908"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "deterministic",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:909"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "sm_margin",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:910"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_varlen_func",
+   "name": "return_attn_probs",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:911"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "q",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:943"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "k_cache",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:944"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "v_cache",
+   "type": null,
+   "default": null,
+   "required": true,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:945"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "k",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:946"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "v",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:947"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "qv",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:948"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "rotary_cos",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:949"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "rotary_sin",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:950"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "cache_seqlens",
+   "type": "Optional[Union[int, torch.Tensor]]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:951"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "cache_batch_idx",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:952"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "cache_leftpad",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:953"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "page_table",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:954"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "cu_seqlens_q",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:955"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "cu_seqlens_k_new",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:956"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "max_seqlen_q",
+   "type": "Optional[int]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:957"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "rotary_seqlens",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:958"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "q_descale",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:959"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "k_descale",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:960"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "v_descale",
+   "type": "Optional[torch.Tensor]",
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:961"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "softmax_scale",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:962"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "causal",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:963"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "window_size",
+   "type": null,
+   "default": "(-1, -1)",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:964"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "attention_chunk",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:965"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "softcap",
+   "type": null,
+   "default": "0.0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:966"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "rotary_interleaved",
+   "type": null,
+   "default": "True",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:967"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "scheduler_metadata",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:968"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "num_splits",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:969"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "pack_gqa",
+   "type": null,
+   "default": "None",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:970"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "sm_margin",
+   "type": null,
+   "default": "0",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:971"
+  },
+  {
+   "prefix": "fa",
+   "api": "flash_attn_with_kvcache",
+   "name": "return_softmax_lse",
+   "type": null,
+   "default": "False",
+   "required": false,
+   "doc": "",
+   "loc": "fa:hopper/flash_attn_interface.py:972"
+  }
+ ],
+ "envVars": [
+  {
+   "name": "FLASHINFER_NVCC",
+   "default": "\"$cuda_home/bin/nvcc\"",
+   "loc": "fi:flashinfer/jit/cpp_ext.py:545"
+  },
+  {
+   "name": "FLASHINFER_CXX_LAUNCHER",
+   "default": "\"\"",
+   "loc": "fi:flashinfer/jit/cpp_ext.py:549"
+  },
+  {
+   "name": "FLASHINFER_NVCC_LAUNCHER",
+   "default": "\"\"",
+   "loc": "fi:flashinfer/jit/cpp_ext.py:550"
+  },
+  {
+   "name": "FLASHINFER_WORKSPACE_BASE",
+   "default": "pathlib.Path.home(",
+   "loc": "fi:flashinfer/jit/env.py:72"
+  },
+  {
+   "name": "FLASHINFER_CACHE_DIR",
+   "default": null,
+   "loc": "fi:flashinfer/jit/env.py:115"
+  },
+  {
+   "name": "FLASHINFER_DISABLE_VERSION_CHECK",
+   "default": null,
+   "loc": "fi:flashinfer/jit/env.py:133"
+  },
+  {
+   "name": "FLASHINFER_CUBIN_DIR",
+   "default": null,
+   "loc": "fi:flashinfer/jit/env.py:151"
+  },
+  {
+   "name": "FLASHINFER_MEGAMOE_SPIN_DEBUG",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/jit/megamoe.py:144"
+  },
+  {
+   "name": "FLASHINFER_CUBIN_CHECKSUM_DISABLED",
+   "default": null,
+   "loc": "fi:flashinfer/jit/cubin_loader.py:244"
+  },
+  {
+   "name": "FLASHINFER_NO_DOWNLOAD",
+   "default": null,
+   "loc": "fi:flashinfer/jit/cubin_loader.py:275"
+  },
+  {
+   "name": "FLASHINFER_DISABLE_JIT",
+   "default": null,
+   "loc": "fi:flashinfer/jit/fused_moe.py:57"
+  },
+  {
+   "name": "FLASHINFER_LOGGING_LEVEL",
+   "default": "\"info\"",
+   "loc": "fi:flashinfer/jit/core.py:60"
+  },
+  {
+   "name": "FLASHINFER_JIT_BUILD_LOG",
+   "default": null,
+   "loc": "fi:flashinfer/jit/core.py:120"
+  },
+  {
+   "name": "FLASHINFER_JIT_VERBOSE",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/jit/core.py:630"
+  },
+  {
+   "name": "FLASHINFER_JIT_DEBUG",
+   "default": null,
+   "loc": "fi:flashinfer/jit/core.py:784"
+  },
+  {
+   "name": "FLASHINFER_JIT_LINEINFO",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/jit/core.py:841"
+  },
+  {
+   "name": "FLASHINFER_JIT_PREBUILD_MAX_JOBS",
+   "default": null,
+   "loc": "fi:flashinfer/jit/core.py:940"
+  },
+  {
+   "name": "FLASHINFER_CUTE_DSL_DISABLE_CACHE",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/jit/cute_dsl_core.py:61"
+  },
+  {
+   "name": "FLASHINFER_CUTE_DSL_STRICT_CACHE_KEY",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/jit/_cute_dsl_source.py:49"
+  },
+  {
+   "name": "FLASHINFER_LOGLEVEL",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/api_logging.py:70"
+  },
+  {
+   "name": "FLASHINFER_LOGDEST",
+   "default": "\"stdout\"",
+   "loc": "fi:flashinfer/api_logging.py:71"
+  },
+  {
+   "name": "FLASHINFER_DUMP_DIR",
+   "default": "\"flashinfer_dumps\"",
+   "loc": "fi:flashinfer/api_logging.py:74"
+  },
+  {
+   "name": "FLASHINFER_DUMP_MAX_SIZE_GB",
+   "default": "\"20\"",
+   "loc": "fi:flashinfer/api_logging.py:75"
+  },
+  {
+   "name": "FLASHINFER_DUMP_MAX_COUNT",
+   "default": "\"1000\"",
+   "loc": "fi:flashinfer/api_logging.py:76"
+  },
+  {
+   "name": "FLASHINFER_DUMP_INCLUDE",
+   "default": "\"\"",
+   "loc": "fi:flashinfer/api_logging.py:80"
+  },
+  {
+   "name": "FLASHINFER_DUMP_EXCLUDE",
+   "default": "\"\"",
+   "loc": "fi:flashinfer/api_logging.py:81"
+  },
+  {
+   "name": "FLASHINFER_DUMP_SAFETENSORS",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/api_logging.py:86"
+  },
+  {
+   "name": "FLASHINFER_CAKE_GDN_VALIDATE_SLOTS",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/gdn_decode.py:265"
+  },
+  {
+   "name": "FLASHINFER_CUDA_ARCH_LIST",
+   "default": null,
+   "loc": "fi:flashinfer/compilation_context.py:210"
+  },
+  {
+   "name": "FLASHINFER_TRACE_APPLY",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/__init__.py:441"
+  },
+  {
+   "name": "FLASHINFER_KERNEL_PACKAGES",
+   "default": "\"\"",
+   "loc": "fi:flashinfer/__init__.py:465"
+  },
+  {
+   "name": "FLASHINFER_KDA_AFFINE_POLICY",
+   "default": "\"model\"",
+   "loc": "fi:flashinfer/cake_kda_tf32_runtime.py:494"
+  },
+  {
+   "name": "FLASHINFER_KDA_AFFINE_FUSED_EPILOGUE",
+   "default": "\"1\"",
+   "loc": "fi:flashinfer/cake_kda_tf32_runtime.py:2515"
+  },
+  {
+   "name": "FLASHINFER_CONFIDENTIAL_COMPUTE",
+   "default": null,
+   "loc": "fi:flashinfer/utils.py:1852"
+  },
+  {
+   "name": "FLASHINFER_CAKE_FMHA_SM_PARTITIONS",
+   "default": null,
+   "loc": "fi:flashinfer/cake_fmha.py:3287"
+  },
+  {
+   "name": "FLASHINFER_VALIDATE_INPUTS",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/prefill.py:11309"
+  },
+  {
+   "name": "FLASHINFER_AUTOTUNE_CACHE_DIR",
+   "default": null,
+   "loc": "fi:flashinfer/autotune_cache.py:293"
+  },
+  {
+   "name": "FLASHINFER_TRACE_DUMP_DIR",
+   "default": null,
+   "loc": "fi:flashinfer/fi_trace.py:231"
+  },
+  {
+   "name": "FLASHINFER_CUBIN_DOWNLOAD_THREADS",
+   "default": "\"4\"",
+   "loc": "fi:flashinfer/artifacts.py:316"
+  },
+  {
+   "name": "FLASHINFER_CUBIN_RETRY_WINDOW_SECONDS",
+   "default": "\"0\"",
+   "loc": "fi:flashinfer/artifacts.py:318"
+  },
+  {
+   "name": "FLASHINFER_TOPK_ALGO",
+   "default": null,
+   "loc": "fi:flashinfer/topk.py:1008"
+  }
+ ],
+ "cli": [
+  {
+   "name": "collect-env",
+   "loc": "fi:flashinfer/__main__.py:576"
+  },
+  {
+   "name": "show-config",
+   "loc": "fi:flashinfer/__main__.py:595"
+  },
+  {
+   "name": "list-cubins",
+   "loc": "fi:flashinfer/__main__.py:680"
+  },
+  {
+   "name": "download-cubin",
+   "loc": "fi:flashinfer/__main__.py:695"
+  },
+  {
+   "name": "install-cubin-wheel",
+   "loc": "fi:flashinfer/__main__.py:761"
+  },
+  {
+   "name": "clear-cache",
+   "loc": "fi:flashinfer/__main__.py:779"
+  },
+  {
+   "name": "clear-cubin",
+   "loc": "fi:flashinfer/__main__.py:789"
+  },
+  {
+   "name": "install-jit-cache-wheel",
+   "loc": "fi:flashinfer/__main__.py:799"
+  },
+  {
+   "name": "download-kernels",
+   "loc": "fi:flashinfer/__main__.py:841"
+  },
+  {
+   "name": "module-status",
+   "loc": "fi:flashinfer/__main__.py:877"
+  },
+  {
+   "name": "list-modules",
+   "loc": "fi:flashinfer/__main__.py:945"
+  },
+  {
+   "name": "export-compile-commands",
+   "loc": "fi:flashinfer/__main__.py:992"
+  },
+  {
+   "name": "generate-tactics-blocklist",
+   "loc": "fi:flashinfer/__main__.py:1044"
+  },
+  {
+   "name": "replay",
+   "loc": "fi:flashinfer/__main__.py:1101"
+  }
+ ],
+ "tileTable": [
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": "≤64 且 headdim_v==512",
+   "expr": "64, 64, false, false",
+   "loc": "fa:hopper/tile_size.h:19"
+  },
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": "≤64 且 headdim_v==256",
+   "expr": "128, 96, true, false",
+   "loc": "fa:hopper/tile_size.h:21"
+  },
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": "≤64 且 headdim_v 为其它值",
+   "expr": "192, use_blockN_128 ? 128 : 192, use_blockN_128, true",
+   "loc": "fa:hopper/tile_size.h:25"
+  },
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": "≤96",
+   "expr": "192, is_local || paged_kv_non_TMA ? 128 : 144, false, true",
+   "loc": "fa:hopper/tile_size.h:30"
+  },
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": "≤128",
+   "expr": "128, use_blockN_128 ? 128 : 176, true, true",
+   "loc": "fa:hopper/tile_size.h:33"
+  },
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": "≤192",
+   "expr": "128, paged_kv_non_TMA || is_local ? 96 : (headdim_v <= 128 ? 128 : 112), true, true",
+   "loc": "fa:hopper/tile_size.h:37"
+  },
+  {
+   "dtype": "16-bit (fp16/bf16)",
+   "headdim": ">192",
+   "expr": "128, is_local ? 64 : 80, true, true",
+   "loc": "fa:hopper/tile_size.h:39"
+  },
+  {
+   "dtype": "8-bit (fp8)",
+   "headdim": "≤64",
+   "expr": "192, 160, true, true",
+   "loc": "fa:hopper/tile_size.h:43"
+  },
+  {
+   "dtype": "8-bit (fp8)",
+   "headdim": "≤96",
+   "expr": "192, 128, true, true",
+   "loc": "fa:hopper/tile_size.h:45"
+  },
+  {
+   "dtype": "8-bit (fp8)",
+   "headdim": "≤128",
+   "expr": "128, paged_kv_non_TMA ? 160 : (v_colmajor || (softcap && is_local) ? 192 : 224), true, true",
+   "loc": "fa:hopper/tile_size.h:47"
+  },
+  {
+   "dtype": "8-bit (fp8)",
+   "headdim": "≤192",
+   "expr": "128, (paged_kv_non_TMA || softcap) && is_local ? 128 : 160, true, true",
+   "loc": "fa:hopper/tile_size.h:49"
+  },
+  {
+   "dtype": "8-bit (fp8)",
+   "headdim": ">192",
+   "expr": "128, is_local ? 64 : 128, true, !paged_kv_non_TMA",
+   "loc": "fa:hopper/tile_size.h:51"
+  }
+ ],
+ "constants": [
+  {
+   "name": "static constexpr int kMaxSmemPerBlockOptin",
+   "note": "编译期每 block 共享内存上限（SM80+ 99KB / 老架构 64KB）",
+   "loc": "fi:include/flashinfer/attention/prefill.cuh:429",
+   "code": "static constexpr int kMaxSmemPerBlockOptin = (__CUDA_ARCH__ >= 800) ? 101376 : 65536;"
+  },
+  {
+   "name": "int num_blocks_per_sm = 2;",
+   "note": "prefill plan 假设每 SM 驻留 2 个 CTA",
+   "loc": "fi:include/flashinfer/attention/scheduler.cuh:808",
+   "code": "int num_blocks_per_sm = 2;"
+  },
+  {
+   "name": "if \\(seq_len <= 256 \\|\\| tmp == nullptr\\)",
+   "note": "single decode 不 split 的阈值：seq_len≤256",
+   "loc": "fi:include/flashinfer/attention/decode.cuh:714",
+   "code": "if (seq_len <= 256 || tmp == nullptr) {"
+  },
+  {
+   "name": "uint32_t kv_chunk_size = max\\(ceil_div\\(seq_len, max_num_kv_chunks\\), 256\\);",
+   "note": "single decode split 后每 chunk 至少 256 token",
+   "loc": "fi:include/flashinfer/attention/decode.cuh:734",
+   "code": "uint32_t kv_chunk_size = max(ceil_div(seq_len, max_num_kv_chunks), 256);"
+  },
+  {
+   "name": "std::max\\(\\(unsigned int\\)128 / \\(unsigned int\\)page_size, \\(unsigned int\\)1U\\)",
+   "note": "decode split 每 chunk 至少 128 token（换算成页）",
+   "loc": "fi:include/flashinfer/attention/scheduler.cuh:205",
+   "code": "std::max((unsigned int)128 / (unsigned int)page_size, (unsigned int)1U));"
+  },
+  {
+   "name": "const uint32_t min_kv_chunk_size = std::max\\(\\(128 / page_size\\), 1U\\);",
+   "note": "prefill split 每 chunk 至少 128 token（换算成页）",
+   "loc": "fi:include/flashinfer/attention/scheduler.cuh:591",
+   "code": "const uint32_t min_kv_chunk_size = std::max((128 / page_size), 1U);"
+  },
+  {
+   "name": "int const size_l2 = 50 \\* 1024 \\* 1024;",
+   "note": "FA3 split 启发式假设 L2 = 50MB",
+   "loc": "fa:hopper/heuristics.h:30",
+   "code": "int const size_l2 = 50 * 1024 * 1024;"
+  },
+  {
+   "name": "if \\(total_mblocks >= 0.8f \\* num_SMs\\)",
+   "note": "FA3：CTA 数 ≥ 80% SM 数就不 split",
+   "loc": "fa:hopper/heuristics.h:29",
+   "code": "if (total_mblocks >= 0.8f * num_SMs) {"
+  },
+  {
+   "name": "if \\(efficiency\\[num_splits - 1\\] >= 0.85 \\* max_efficiency\\)",
+   "note": "FA3：取达到最优波效率 85% 的最小 split 数",
+   "loc": "fa:hopper/heuristics.h:53",
+   "code": "if (efficiency[num_splits - 1] >= 0.85 * max_efficiency) {"
+  },
+  {
+   "name": "params.num_sm = at::cuda::getCurrentDeviceProperties\\(\\)->multiProcessorCount - sm_margin;",
+   "note": "sm_margin 从 SM 总数里扣除",
+   "loc": "fa:hopper/flash_api.cpp:163",
+   "code": "params.num_sm = at::cuda::getCurrentDeviceProperties()->multiProcessorCount - sm_margin;"
+  },
+  {
+   "name": "\\(8 \\* 1024 \\* 1024,\\), dtype=torch.uint8, device=self.device",
+   "note": "decode wrapper 内部 int workspace 固定 8MB",
+   "loc": "fi:flashinfer/decode.py:1640",
+   "code": "(8 * 1024 * 1024,), dtype=torch.uint8, device=self.device"
+  }
+ ],
+ "macros": [
+  {
+   "name": "DISPATCH_GQA_GROUP_SIZE",
+   "note": "运行时 group_size → 编译期常量 GROUP_SIZE ∈ {1,2,3,4,6,8,16}，每个分支实例化一份 kernel",
+   "loc": "fi:include/flashinfer/utils.cuh:142",
+   "body": "#define DISPATCH_GQA_GROUP_SIZE(group_size, GROUP_SIZE, ...) \\\n  if (group_size == 1) {                                     \\\n    constexpr size_t GROUP_SIZE = 1;                         \\\n    __VA_ARGS__                                              \\\n  } else if (group_size == 2) {                              \\\n    constexpr size_t GROUP_SIZE = 2;                         \\\n    __VA_ARGS__                                              \\\n  } else if (group_size == 3) {                              \\\n    constexpr size_t GROUP_SIZE = 3;                         \\\n    __VA_ARGS__                                              \\\n  } else if (group_size == 4) {                              \\\n    constexpr size_t GROUP_SIZE = 4;                         \\\n    __VA_ARGS__                                              \\\n  } else if (group_size == 6) {                              \\\n    constexpr size_t GROUP_SIZE = 6;                         \\\n    __VA_ARGS__                                              \\\n  } else if (group_size == 8) {                              \\\n    constexpr size_t GROUP_SIZE = 8;                         \\\n    __VA_ARGS__                                              \\\n  } else if (group_size == 16) {                             \\\n    constexpr size_t GROUP_SIZE = 16;                        \\\n    __VA_ARGS__                                              \\\n  } else {                                                   \\\n    std::ostringstream err_msg;                              \\\n    err_msg << \"Unsupported group_size: \" << group_size;     \\\n    FLASHINFER_ERROR(err_msg.str());                         \\\n  }"
+  },
+  {
+   "name": "DISPATCH_NUM_MMA_KV",
+   "note": "max_mma_kv → NUM_MMA_KV ∈ {8,4,2,1}（向下取档），决定 CTA_TILE_KV = NUM_MMA_KV×NUM_WARPS_KV×16",
+   "loc": "fi:include/flashinfer/utils.cuh:94",
+   "body": "#define DISPATCH_NUM_MMA_KV(max_mma_kv, NUM_MMA_KV, ...) \\\n  if (max_mma_kv >= 8) {                                 \\\n    constexpr size_t NUM_MMA_KV = 8;                     \\\n    __VA_ARGS__                                          \\\n  } else if (max_mma_kv >= 4) {                          \\\n    constexpr size_t NUM_MMA_KV = 4;                     \\\n    __VA_ARGS__                                          \\\n  } else if (max_mma_kv >= 2) {                          \\\n    constexpr size_t NUM_MMA_KV = 2;                     \\\n    __VA_ARGS__                                          \\\n  } else if (max_mma_kv >= 1) {                          \\\n    constexpr size_t NUM_MMA_KV = 1;                     \\\n    __VA_ARGS__                                          \\\n  } else {                                               \\\n    std::ostringstream err_msg;                          \\\n    err_msg << \"Unsupported max_mma_kv: \" << max_mma_kv; \\\n    FLASHINFER_ERROR(err_msg.str());                     \\\n  }"
+  },
+  {
+   "name": "DISPATCH_COMPUTE_CAP_DECODE_NUM_STAGES_SMEM",
+   "note": "SM80+ → NUM_STAGES_SMEM=2（双缓冲），更老 → 1",
+   "loc": "fi:include/flashinfer/utils.cuh:333",
+   "body": "#define DISPATCH_COMPUTE_CAP_DECODE_NUM_STAGES_SMEM(compute_capacity, NUM_STAGES_SMEM, ...) \\\n  if (compute_capacity.first >= 8) {                                                        \\\n    constexpr uint32_t NUM_STAGES_SMEM = 2;                                                 \\\n    __VA_ARGS__                                                                             \\\n  } else {                                                                                  \\\n    constexpr uint32_t NUM_STAGES_SMEM = 1;                                                 \\\n    __VA_ARGS__                                                                             \\\n  }"
+  },
+  {
+   "name": "FLASHINFER_CUDA_CALL",
+   "note": "NDEBUG 未定义时打印错误文件行号并 return e；定义了则静默 return e",
+   "loc": "fi:include/flashinfer/utils.cuh:41",
+   "body": "#define FLASHINFER_CUDA_CALL(func, ...)                                                     \\\n  {                                                                                         \\\n    cudaError_t e = (func);                                                                 \\\n    if (e != cudaSuccess) {                                                                 \\\n      std::cerr << \"CUDA Error: \" << cudaGetErrorString(e) << \" (\" << e << \") \" << __FILE__ \\\n                << \": line \" << __LINE__ << \" at function \" << STR(func) << std::endl;      \\\n      return e;                                                                             \\\n    }                                                                                       \\\n  }"
+  }
+ ]
+}

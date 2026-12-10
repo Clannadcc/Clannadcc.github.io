@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模块 3 · OVSDB — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .rel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; font-family: var(--mono); font-size: 12.8px; line-height: 2.1; overflow-x: auto; }
+  .rel b { color: var(--accent); font-weight: 600; }
+  .rel i { color: var(--ink-3); font-style: normal; }
+  .col-detail { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); margin-top: 14px; min-height: 96px; }
+  .col-detail .h { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent); }
+  .col-detail .t { font-size: 12.5px; color: var(--ink-3); font-family: var(--mono); margin-bottom: 8px; }
+  .col-detail p { font-size: 13px; margin: 6px 0 0; color: var(--ink-2); }
+  .col-detail .nolink { color: var(--ink-3); font-style: italic; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ ovsdb.html · 模块 3</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>模块 3 · OVSDB</h1>
+  <p class="lead">它是"配置的版本库 + 广播站"，不是转发数据库。本页的 schema 浏览器直接读自 <code>vswitchd/vswitch.ovsschema</code>，字段说明来自 <code>vswitchd/vswitch.xml</code>——<b>没有一条是凭记忆写的</b>。</p>
+
+  <h2>一、先纠正一个根本误解</h2>
+
+  <div class="note danger">
+    <b>OpenFlow 流表不在 OVSDB 里。</b>OVSDB 存的是"拓扑和开关"（有哪些网桥、端口、限速）。流表存在 ovs-vswitchd 的内存里。所以重启 OVS 后：<b>配置还在，流表全没</b>。
+  </div>
+
+  <div class="card">
+    <div class="card-h">心智模型：配置的"版本库 + 广播站"</div>
+    <ul style="margin-bottom:0">
+      <li><b>版本库</b>：所有配置以 JSON 记录形式追加到 <code>conf.db</code>，每个写操作是一个事务。</li>
+      <li><b>广播站</b>：谁改了东西立刻通知所有订阅者（ovs-vswitchd、ovs-vsctl show、外部编排系统）。</li>
+    </ul>
+  </div>
+
+  <h2>二、schema 浏览器（点击表 → 点击字段）</h2>
+
+  <div class="schema">
+    <div class="tables" id="tableList"></div>
+    <div class="schema-main">
+      <div id="tableHead"></div>
+      <div class="cols" id="colList"></div>
+      <div class="col-detail" id="colDetail">
+        <span class="nolink">← 点上面的字段名，看类型、引用关系、官方说明和源码位置</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="mini" style="margin-top:10px">
+    共 <b id="tblCount">19</b> 张表，schema 版本 <code id="schVer">8.8.0</code>。
+    字段名后的 <code>?</code> 表示可选（<code>min: 0</code>），虚线框表示引用其它表。
+  </p>
+
+  <h2>三、四张核心表的关系</h2>
+
+  <div class="rel">
+    <b>Open_vSwitch</b> <i>(maxRows = 1，全局唯一)</i><br>
+    &nbsp;&nbsp;├─ bridges ──────► <b>Bridge</b>.ports ──────► <b>Port</b>.interfaces ──────► <b>Interface</b><br>
+    &nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ qos ──► <b>QoS</b>.queues ──► <b>Queue</b><br>
+    &nbsp;&nbsp;├─ controller ───► <b>Controller</b> <i>(OpenFlow 连接)</i><br>
+    &nbsp;&nbsp;├─ manager_options ► <b>Manager</b> <i>(OVSDB 自身的远程连接)</i><br>
+    &nbsp;&nbsp;└─ ssl ──────────► <b>SSL</b> <i>(maxRows = 1)</i>
+  </div>
+
+  <div class="note warn">
+    <b>一个不对称，坑过很多人</b>：<code>Bridge.ports</code> 是 <b>set</b>（一个网桥多个端口），但 <code>Port.interfaces</code> 是<b>单个引用</b>——一个 Interface 只能属于一个 Port。写脚本时如果想把同一个 Interface 挂到两个 Port，数据库会直接拒绝。
+  </div>
+
+  <h2>四、为什么删 Bridge 会自动删掉 Port</h2>
+
+  <p>schema 里 <code>isRoot</code> 为 true 的只有 4 张表：<code>Open_vSwitch</code>、<code>QoS</code>、<code>Queue</code>、<code>Flow_Sample_Collector_Set</code>。<strong>没被任何 root 表引用到的行，会被垃圾回收。</strong></p>
+
+  <p>回收发生在事务提交前的 <code>collect_garbage</code> 步骤，整个 precommit 是一条八步流水线：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ovsdb/transaction.c:1059-1116 · ovsdb_txn_precommit()</span></div>
+<pre><span class="ln">1065</span>    error = for_each_txn_row(txn, determine_changes);   <span class="cm">/* 算出真正改了哪些行 */</span>
+<span class="ln">1069</span>    if (ovs_list_is_empty(&amp;txn-&gt;txn_tables)) {
+<span class="ln">1070</span>        return NULL;                                    <span class="cm">/* 空事务直接返回，不写盘不广播 */</span>
+<span class="ln">1071</span>    }
+<span class="ln">1074</span>    error = update_ref_counts(txn);                     <span class="cm">/* 更新引用计数 */</span>
+<span class="ln">1080</span>    error = for_each_txn_row(txn, collect_garbage);     <span class="cm">/* 删掉没人引用的行 ← GC */</span>
+<span class="ln">1086</span>    error = check_max_rows(txn);                        <span class="cm">/* 检查 maxRows，如 Open_vSwitch=1 */</span>
+<span class="ln">1093</span>    error = for_each_txn_row(txn, assess_weak_refs);    <span class="cm">/* 弱引用处理 */</span>
+<span class="ln">1099</span>    error = for_each_txn_row(txn, check_index_uniqueness);
+<span class="ln">1105</span>    error = for_each_txn_row(txn, count_atoms);
+<span class="ln">1111</span>    error = for_each_txn_row(txn, update_version);      <span class="cm">/* 更新 _version */</span></pre>
+  </div>
+
+  <p>所以 <code>ovs-vsctl del-br br0</code> <strong>只需要删掉 Bridge 那一行</strong>，Port / Interface / QoS / Queue 会在同一个事务里被自动回收。</p>
+
+  <div class="note warn">
+    <b>反过来也成立，这是新手最常踩的坑</b>：手动往 <code>Port</code> 表塞一行、但没挂到任何 <code>Bridge.ports</code>，它会被<b>立刻回收</b>——"我明明创建了怎么没了"就是这个原因。
+  </div>
+
+  <h2>五、隐式列：schema 里看不到的 _uuid / _version</h2>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ovsdb/table.c:52-56 · 加载 schema 时自动补列</span></div>
+<pre><span class="ln">52</span>    uuid = ovsdb_column_create("_uuid", false, true, &amp;ovsdb_type_uuid);
+<span class="ln">56</span>    version = ovsdb_column_create("_version", false, false, &amp;ovsdb_type_uuid);</pre>
+  </div>
+
+  <p><code>_version</code> 是 IDL 做<strong>增量同步</strong>的基础：客户端记住上次看到的值，服务端只发变化的行。这也是为什么 <code>ovsdb-server</code> 的 monitor 能只推送 diff 而不是全量。</p>
+
+  <h2>六、事务：客户端用 wait 实现乐观并发</h2>
+
+  <p><code>ovsdb_idl_txn_commit()</code> 不是简单发"我要改 X"，而是<strong>先发一串前置条件</strong>：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/ovsdb-idl.c:3399-3409 · ovsdb_idl_txn_commit()</span></div>
+<pre><span class="ln">3399</span>            op = json_object_create();
+<span class="ln">3400</span>            json_array_add(operations, op);
+<span class="ln">3401</span>            json_object_put_string(op, "op", "wait");
+<span class="ln">3402</span>            json_object_put_string(op, "table", class-&gt;name);
+<span class="ln">3403</span>            json_object_put(op, "timeout", json_integer_create(0));
+<span class="ln">3404</span>            json_object_put(op, "where", where_uuid_equals(&amp;row-&gt;uuid));
+<span class="ln">3405</span>            json_object_put_string(op, "until", "==");</pre>
+  </div>
+
+  <p>语义是："<strong>如果这行的这些列还是我读到的那个值，才继续</strong>；否则整个事务失败，我重来。"——没有行锁、没有长事务，冲突时客户端重试。<code>timeout: 0</code> 表示"不等，立刻判定"。</p>
+
+  <p>服务端支持的 op 一共 9 个（<span class="badge src">源码</span> <code>ovsdb/execution.c:77-86</code> 的派发表）：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>op</th><th>作用</th><th>OVS 里谁在用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">insert</td><td>插入行</td><td>ovs-vsctl add-br / add-port</td></tr>
+        <tr><td class="mono">update</td><td>覆盖列</td><td>ovs-vsctl set / vswitchd 回写状态</td></tr>
+        <tr><td class="mono">mutate</td><td>增量修改 map/set</td><td>ovs-vsctl set other_config:key=val</td></tr>
+        <tr><td class="mono">delete</td><td>删除行</td><td>ovs-vsctl del-br</td></tr>
+        <tr><td class="mono">wait</td><td><strong>前置条件</strong>，不满足则失败</td><td>IDL 每次提交都自动加</td></tr>
+        <tr><td class="mono">commit</td><td>显式提交</td><td>少见（默认自动提交）</td></tr>
+        <tr><td class="mono">abort</td><td>主动回滚</td><td>客户端放弃事务</td></tr>
+        <tr><td class="mono">comment</td><td>注释，无副作用</td><td>调试</td></tr>
+        <tr><td class="mono">assert</td><td>断言</td><td>schema 约束检查</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>七、存储：一个 append-only 的 JSON 日志</h2>
+
+  <p>这是最容易被误解的部分。<code>conf.db</code> <strong>不是一个 B-tree 数据库</strong>，而是：</p>
+
+  <div class="card" style="font-family:var(--mono);font-size:13px">
+    [header] + [record1] + [record2] + ... + [recordN]
+  </div>
+
+  <p>每条 record 是一行 JSON（一个事务的全部变更），带长度和 SHA1 校验。相关代码全在 <code>ovsdb/log.c</code>（957 行）：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>函数</th><th>位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ovsdb_log_write()</td><td class="mono">log.c</td><td>追加一条记录</td></tr>
+        <tr><td class="mono">ovsdb_log_commit_block()</td><td class="mono">:660</td><td>把多个事务攒一起刷盘（减少 fsync）</td></tr>
+        <tr><td class="mono">ovsdb_log_replace()</td><td class="mono">:700</td><td>快照替换：写临时文件后原子 rename</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>服务端主循环里能看到完整的生命周期（<code>ovsdb/ovsdb-server.c:332-362</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ovsdb/ovsdb-server.c:332-361 · main_loop()</span></div>
+<pre><span class="ln">332</span>        ovsdb_jsonrpc_server_run(jsonrpc);            <span class="cm">/* 处理请求 */</span>
+<span class="ln">340</span>            ovsdb_storage_run(db-&gt;db-&gt;storage);        <span class="cm">/* 落盘 */</span>
+<span class="ln">341</span>            read_db(config, db);                      <span class="cm">/* 应用 */</span>
+<span class="ln">344</span>            if (ovsdb_trigger_run(db-&gt;db, time_msec())) { ... }
+<span class="ln">358</span>            } else if (!ovsdb_snapshot_in_progress(db-&gt;db)
+<span class="ln">359</span>                       &amp;&amp; (ovsdb_storage_should_snapshot(db-&gt;db-&gt;storage) ||</pre>
+  </div>
+
+  <div class="note warn">
+    <b>运维必知</b>：<code>conf.db</code> 会一直变大，直到触发 snapshot 才缩小。所以"<code>/etc/openvswitch/conf.db</code> 有几十 MB"是正常的，可以用 <code>ovsdb-tool compact</code> 手动压缩。
+  </div>
+
+  <h2>八、一次 add-br 的完整时序</h2>
+
+  <div class="card" style="font-family:var(--mono);font-size:12.4px;line-height:2;overflow-x:auto">
+终端&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ovsdb-server&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ovs-vswitchd<br>
+&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+├─add-br br0──────────►│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;读全库→本地 IDL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;构造 txn + wait&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│─JSON-RPC transact──►│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─9 种 op 执行&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─precommit 8 步&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─log.c 追加+fsync&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─monitor.c 广播&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│◄────{"ok"}──────────┤&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│──monitor update─────►│<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ovsdb_idl_run() 更新副本<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;seqno 变 → bridge_reconfigure()<br>
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ofproto_create() → 建 datapath
+  </div>
+
+  <p>vswitchd 侧就三行（<code>vswitchd/bridge.c</code>）：<code>ovsdb_idl_run(idl)</code>（<code>:3369</code>）拉配置 → 比 seqno（<code>:3435</code>）→ 变了就 <code>bridge_reconfigure()</code>。</p>
+
+  <h2>九、四个必须纠正的误解</h2>
+
+  <div class="grid c2">
+    <div class="card"><div class="card-h">① OVSDB 存流表</div><p style="font-size:13px;margin-bottom:0">错。流表在 vswitchd 内存，重启即失。这也是 <code>flow-restore-wait</code> 存在的理由。</p></div>
+    <div class="card"><div class="card-h">② 改 conf.db 文件 = 改配置</div><p style="font-size:13px;margin-bottom:0">危险。它是 append-only 日志且带 SHA1 校验，手改会破坏文件，且必须重启才生效。</p></div>
+    <div class="card"><div class="card-h">③ ovs-vsctl 直接改数据库</div><p style="font-size:13px;margin-bottom:0">错。它是<b>短命客户端</b>：启动→读全库→算事务→提交→退出。所以每次调用都有启动开销。</p></div>
+    <div class="card"><div class="card-h">④ 事务失败 = 有 bug</div><p style="font-size:13px;margin-bottom:0">多数是 <code>wait</code> 前置条件不满足（并发写冲突），重试即可。</p></div>
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90 · schema 8.8.0<br>
+    本页源码引用：vswitchd/vswitch.ovsschema · vswitchd/vswitch.xml · ovsdb/transaction.c · execution.c · log.c · ovsdb-server.c · table.c · lib/ovsdb-idl.c · vswitchd/bridge.c
+  </div>
+
+</main>
+</div>
+
+<script src="assets/schema.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.OVS_SCHEMA;
+  var LINES = window.OVS_SCHEMA_LINES || {};
+  if (!S) return;
+
+  var names = Object.keys(S.tables).sort();
+  var cur = 'Bridge';
+  var elList = document.getElementById('tableList');
+  var elHead = document.getElementById('tableHead');
+  var elCols = document.getElementById('colList');
+  var elDetail = document.getElementById('colDetail');
+
+  document.getElementById('tblCount').textContent = names.length;
+  document.getElementById('schVer').textContent = S.version;
+
+  function renderList() {
+    var html = '';
+    names.forEach(function (n) {
+      var t = S.tables[n];
+      html += '<div class="t' + (n === cur ? ' on' : '') + '" data-t="' + n + '">' +
+        '<span>' + n + '</span><i>' + t.cols.length + '</i></div>';
+    });
+    elList.innerHTML = html;
+    Array.prototype.forEach.call(elList.querySelectorAll('.t'), function (e) {
+      e.onclick = function () { cur = e.dataset.t; renderList(); renderTable(); };
+    });
+  }
+
+  function typeLabel(c) {
+    if (c.ref) return 'uuid → ' + c.ref;
+    if (c.map) return c.t + ' map';
+    return c.t;
+  }
+
+  function renderTable() {
+    var t = S.tables[cur];
+    var line = LINES[cur] || '?';
+    var flags = [];
+    if (t.isRoot) flags.push('<span class="badge src">isRoot</span>');
+    if (t.maxRows) flags.push('<span class="badge">maxRows = ' + t.maxRows + '</span>');
+    flags.push('<span class="badge">' + t.cols.length + ' 列</span>');
+
+    elHead.innerHTML = '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">' +
+      '<span style="font-family:var(--mono);font-size:17px;font-weight:600">' + cur + '</span>' +
+      flags.join(' ') + '</div>' +
+      '<div style="font-family:var(--mono);font-size:11.5px;color:var(--teal);margin-top:6px">' +
+      'vswitchd/vswitch.ovsschema:' + line + '</div>';
+
+    var html = '';
+    t.cols.forEach(function (c) {
+      var cls = 'col' + (c.ref ? ' ref' : '') + (c.opt ? ' opt' : '');
+      html += '<span class="' + cls + '" data-n="' + c.n + '">' + c.n + '</span>';
+    });
+    elCols.innerHTML = html;
+
+    Array.prototype.forEach.call(elCols.querySelectorAll('.col'), function (e) {
+      e.onclick = function () {
+        Array.prototype.forEach.call(elCols.querySelectorAll('.col'), function (o) {
+          o.classList.remove('on');
+        });
+        e.classList.add('on');
+        showCol(cur, e.dataset.n);
+      };
+    });
+
+    elDetail.innerHTML = '<span class="nolink">← 点字段名查看详情</span>';
+  }
+
+  function showCol(table, name) {
+    var t = S.tables[table];
+    var c = null;
+    for (var i = 0; i < t.cols.length; i++) if (t.cols[i].n === name) c = t.cols[i];
+    if (!c) return;
+
+    var meta = [typeLabel(c)];
+    if (c.opt) meta.push('可选');
+    if (c.map) meta.push('map（键值对）');
+
+    var html = '<div class="h">' + table + '.' + name + '</div>' +
+      '<div class="t">' + meta.join(' · ') + '</div>';
+
+    if (c.d) {
+      html += '<p>' + c.d + '</p>';
+    } else {
+      html += '<p class="nolink">该字段在 vswitch.xml 中没有独立文档段落（多为状态回写字段或结构直接可读的字段）。</p>';
+    }
+    if (c.ref) {
+      html += '<p style="font-family:var(--mono);font-size:12px;color:var(--teal)">引用表：' + c.ref + '（点击左侧列表可跳转）</p>';
+    }
+    html += '<p style="font-family:var(--mono);font-size:11.5px;color:var(--ink-3)">定义位置：vswitchd/vswitch.ovsschema:' +
+      (LINES[table] || '?') + ' 起的 ' + table + ' 表内</p>';
+    elDetail.innerHTML = html;
+  }
+
+  renderList();
+  renderTable();
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据结构浏览器 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 手册</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>数据结构浏览器</h1>
+  <p class="lead">下面 6 个结构体的字段表<b>全部由脚本解析源码生成</b>：字段名、类型、行号、以及该字段生效的条件编译宏。行号可直接拿去对源码，不会出现「文档写的和代码对不上」。</p>
+
+  <div class="schema">
+    <div class="tables" id="structList"></div>
+    <div class="schema-main" id="structMain"></div>
+  </div>
+
+  <h2>怎么读这张表</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:130px">列</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>行号</td><td>字段声明所在行。注意多行声明（如函数指针）会统一标在语句起始行</td></tr>
+        <tr><td>类型</td><td>源码原样类型。函数指针成员会显示完整签名形状</td></tr>
+        <tr><td>字段</td><td>成员名</td></tr>
+        <tr><td>条件编译</td><td><code>—</code> 表示无条件；否则显示该字段真正生效的宏，例如 <code>ifdef _WIN32</code>、<code>ifdef ENABLE_REMOTE</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>三个最该记住的结构体</h2>
+
+  <h3>struct pcap：会话的全部状态</h3>
+  <p>它是 libpcap 唯一的「对象」。注意开头那批函数指针——读包热路径上的字段被刻意排在最前面，源码注释解释了原因：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-int.h:216-229 热字段前置</span></div>
+    <pre><span class="ln">216</span><span class="cm">/*</span>
+<span class="ln">217</span><span class="cm"> * We put all the stuff used in the read code path at the beginning,</span>
+<span class="ln">218</span><span class="cm"> * to try to keep it together in the same cache line or lines.</span>
+<span class="ln">219</span><span class="cm"> */</span>
+<span class="ln">220</span><span class="kw">struct</span> pcap {
+<span class="ln">224</span>	read_op_t read_op;</pre>
+  </div>
+
+  <h3>struct pcap_pkthdr：你唯一必须理解的包头</h3>
+  <p>只有三个字段，但每个都有坑：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:90px">字段</th><th style="width:80px">行号</th><th>含义与坑</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ts</td><td class="mono">300</td><td>时间戳。<b>单位取决于 <code>tstamp_precision</code></b>：micro 时是微秒，nano 时是纳秒 <span class="cite">pcap/pcap.h:299-303</span></td></tr>
+        <tr><td class="mono">caplen</td><td class="mono">301</td><td>实际抓到的字节数。你要读的缓冲区长度只能是它</td></tr>
+        <tr><td class="mono">len</td><td class="mono">302</td><td>包在线上的原始长度，可能远大于 caplen（被 snaplen 截断）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>struct pcap_linux：Linux 私有状态</h3>
+  <p>23 个字段，全部通过 <code>p-&gt;priv</code> 访问。几个值得注意的：<code>mmapbuf</code>/<code>mmapbuflen</code>（共享环）、<code>current_packet</code>/<code>packets_left</code>（V3 块内游标）、<code>filter_in_userland</code>（过滤降级标志）、<code>poll_breakloop_fd</code>（eventfd）。这些正是前面几章反复引用的机制载体。</p>
+
+  <h2>为什么没有「公开结构体」</h2>
+  <div class="note warn">
+    <code>struct pcap</code> 定义在 <code>pcap-int.h</code>，不随库安装在公开头文件里。这意味着<b>它不是 ABI</b>：字段会随版本和编译选项变化（比如 <code>rmt_samp</code> 只在 <code>ENABLE_REMOTE</code> 时存在）。任何直接访问 <code>p-&gt;</code> 内部字段的代码，跨版本都会碎。
+  </div>
+  <p>公开的只有三样：<code>pcap_t</code> 这个<b>不透明指针</b>（<code>typedef struct pcap pcap_t</code> <span class="cite">pcap/pcap.h:160</span>）、<code>pcap_pkthdr</code>、以及各类常量与函数原型。</p>
+
+  <div class="footer">
+    <div>相关：<a href="params.html">参数手册</a> · <a href="glossary.html">术语表</a></div>
+    <div class="gen">字段表来源：<code>tools/extract_facts.py</code> 解析 pcap-int.h / pcap/pcap.h / pcap/bpf.h / pcap-linux.c</div>
+  </div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

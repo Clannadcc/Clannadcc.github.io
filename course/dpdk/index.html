@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK 源码学习报告 · 收发包全链路</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .hero { padding: 4px 0 8px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .arch { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 4px 4px; margin: 20px 0; }
+  .arch svg { display: block; width: 100%; height: auto; }
+  .svg-band { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
+  .svg-band-label { fill: var(--ink-3); font-size: 11.5px; font-family: var(--mono); letter-spacing: .04em; }
+  .svg-node rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; transition: stroke .15s, fill .15s; }
+  .svg-node:hover rect { stroke: var(--accent); fill: var(--accent-soft); }
+  .svg-node text { fill: var(--ink); font-family: var(--sans); }
+  .svg-node .t { font-size: 13px; font-weight: 600; }
+  .svg-node .s { font-size: 11px; fill: var(--ink-2); font-family: var(--mono); }
+  .svg-node.hot rect { fill: var(--coral-soft); stroke: var(--coral); }
+  .svg-node.hw rect { fill: var(--amber-soft); stroke: var(--amber); }
+  .svg-node.mem rect { fill: var(--teal-soft); stroke: var(--teal); }
+  .svg-node.ctl rect { fill: var(--purple-soft); stroke: var(--purple); }
+  .svg-arrow { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
+  .svg-arrow.hot { stroke: var(--coral); stroke-width: 2; }
+  .svg-arrow-label { fill: var(--ink-3); font-size: 10.5px; font-family: var(--mono); }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; padding: 4px 16px 12px; font-size: 12px; color: var(--ink-3); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .mod { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 8px; }
+  .mod .no { font-family: var(--mono); font-size: 12px; color: var(--ink-3); padding-top: 1px; }
+  .mod .t { font-weight: 600; font-size: 14px; }
+  .mod .d { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+  .mod a.go { font-size: 12px; white-space: nowrap; align-self: center; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / index</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <div class="hero">
+    <h1>DPDK：把网卡从内核手里"抢"过来</h1>
+    <p class="lead">一句话心智模型：<strong>内核不再碰网卡，用户态程序用独占的 CPU 核死循环轮询网卡队列，数据包通过 DMA 直接写进用户态大页内存里的 mbuf，全程零系统调用、零中断、零拷贝。</strong>本报告以 <code>examples/l2fwd</code> 为主线，把这条链路每一环拆到源码级。</p>
+    <div class="meta-row" id="baselineRow">
+      <span class="badge">DPDK v24.03.0-rc3</span>
+      <span class="badge">commit 80ecef6d1f71</span>
+      <span class="badge">主线 examples/l2fwd</span>
+      <span class="badge">读者：会 C + Linux 命令行</span>
+    </div>
+    <div class="note">阅读方式：<b>先点下面的架构图建立全局印象 → 看<a href="packet.html">主流程动画</a> → 再按需进模块页</b>。每条结论都带 <code>路径:行号</code>，并区分 <span class="badge src">源码实现</span> <span class="badge">注释说明</span> <span class="badge inf">推断</span> <span class="badge unk">未确认</span> 四种可信度。</div>
+  </div>
+
+  <h2>全景架构图（节点可点击）</h2>
+  <div class="arch">
+    <svg viewBox="0 0 980 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DPDK 全景架构图">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)"/>
+        </marker>
+        <marker id="arrHot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--coral)"/>
+        </marker>
+      </defs>
+
+      <!-- 应用层 -->
+      <rect class="svg-band" x="14" y="14" width="952" height="96" rx="10"/>
+      <text class="svg-band-label" x="30" y="38">应用层（examples / 你的程序）</text>
+      <a href="packet.html" class="svg-node">
+        <rect x="34" y="48" width="200" height="50" rx="8"/>
+        <text class="t" x="48" y="70">l2fwd 主循环</text>
+        <text class="s" x="48" y="88">examples/l2fwd/main.c:201</text>
+      </a>
+      <a href="ops.html" class="svg-node">
+        <rect x="254" y="48" width="180" height="50" rx="8"/>
+        <text class="t" x="268" y="70">testpmd</text>
+        <text class="s" x="268" y="88">app/test-pmd/testpmd.c</text>
+      </a>
+      <a href="packet.html" class="svg-node">
+        <rect x="454" y="48" width="220" height="50" rx="8"/>
+        <text class="t" x="468" y="70">rx_burst → 改MAC → tx_buffer</text>
+        <text class="s" x="468" y="88">main.c:283 / 164 / 193</text>
+      </a>
+      <a href="fastpath.html" class="svg-node">
+        <rect x="694" y="48" width="252" height="50" rx="8"/>
+        <text class="t" x="708" y="70">l3fwd：LPM / 精确匹配查表</text>
+        <text class="s" x="708" y="88">examples/l3fwd/l3fwd_lpm.c</text>
+      </a>
+
+      <!-- ethdev 层 -->
+      <rect class="svg-band" x="14" y="128" width="952" height="92" rx="10"/>
+      <text class="svg-band-label" x="30" y="152">通用设备层 lib/ethdev（收发函数指针一跳直达 PMD）</text>
+      <a href="pmd.html" class="svg-node hot">
+        <rect x="34" y="162" width="250" height="46" rx="8"/>
+        <text class="t" x="48" y="182">rte_eth_rx_burst / tx_burst</text>
+        <text class="s" x="48" y="198">rte_ethdev.h:6079 / 6419</text>
+      </a>
+      <a href="pmd.html" class="svg-node">
+        <rect x="304" y="162" width="240" height="46" rx="8"/>
+        <text class="t" x="318" y="182">rte_eth_fp_ops[] 快路径表</text>
+        <text class="s" x="318" y="198">rte_ethdev_core.h:87</text>
+      </a>
+      <a href="pmd.html" class="svg-node ctl">
+        <rect x="564" y="162" width="382" height="46" rx="8"/>
+        <text class="t" x="578" y="182">控制面：dev_configure / queue_setup / dev_start</text>
+        <text class="s" x="578" y="198">rte_ethdev.c:1280 / 2139 / 2462 / 1717</text>
+      </a>
+
+      <!-- PMD + 内存层 -->
+      <rect class="svg-band" x="14" y="238" width="470" height="200" rx="10"/>
+      <text class="svg-band-label" x="30" y="262">PMD 轮询模式驱动 drivers/net/ixgbe</text>
+      <a href="pmd.html" class="svg-node hot">
+        <rect x="34" y="274" width="200" height="50" rx="8"/>
+        <text class="t" x="48" y="296">ixgbe_recv_pkts</text>
+        <text class="s" x="48" y="313">ixgbe_rxtx.c:1784</text>
+      </a>
+      <a href="fastpath.html" class="svg-node hot">
+        <rect x="254" y="274" width="212" height="50" rx="8"/>
+        <text class="t" x="268" y="296">ixgbe_recv_pkts_vec (SSE)</text>
+        <text class="s" x="268" y="313">ixgbe_rxtx_vec_sse.c:599</text>
+      </a>
+      <a href="pmd.html" class="svg-node hot">
+        <rect x="34" y="338" width="200" height="50" rx="8"/>
+        <text class="t" x="48" y="360">ixgbe_xmit_pkts</text>
+        <text class="s" x="48" y="377">ixgbe_rxtx.c:623</text>
+      </a>
+      <a href="pmd.html" class="svg-node">
+        <rect x="254" y="338" width="212" height="50" rx="8"/>
+        <text class="t" x="268" y="360">描述符环 + sw_ring</text>
+        <text class="s" x="268" y="377">rx_ring / tx_ring (DMA)</text>
+      </a>
+      <text class="svg-arrow-label" x="34" y="418">DD 位轮询 · 无中断 · 批量补充 mbuf</text>
+
+      <rect class="svg-band" x="500" y="238" width="466" height="200" rx="10"/>
+      <text class="svg-band-label" x="516" y="262">内存底座 lib/mbuf + lib/mempool + lib/ring</text>
+      <a href="memory.html" class="svg-node mem">
+        <rect x="520" y="274" width="200" height="50" rx="8"/>
+        <text class="t" x="534" y="296">rte_mbuf 包描述符</text>
+        <text class="s" x="534" y="313">rte_mbuf_core.h:467</text>
+      </a>
+      <a href="memory.html" class="svg-node mem">
+        <rect x="740" y="274" width="206" height="50" rx="8"/>
+        <text class="t" x="754" y="296">mempool + per-lcore 缓存</text>
+        <text class="s" x="754" y="313">rte_mempool.h:230 / 90</text>
+      </a>
+      <a href="ring.html" class="svg-node mem">
+        <rect x="520" y="338" width="200" height="50" rx="8"/>
+        <text class="t" x="534" y="360">rte_ring 无锁队列</text>
+        <text class="s" x="534" y="377">rte_ring_core.h:120</text>
+      </a>
+      <a href="eal.html" class="svg-node mem">
+        <rect x="740" y="338" width="206" height="50" rx="8"/>
+        <text class="t" x="754" y="360">大页内存 memseg / memzone</text>
+        <text class="s" x="754" y="377">eal_memory.c / eal_memalloc.c</text>
+      </a>
+      <text class="svg-arrow-label" x="520" y="418">mempool 底层就是一个 rte_ring（ring_mp_mc）</text>
+
+      <!-- EAL / OS -->
+      <rect class="svg-band" x="14" y="456" width="952" height="90" rx="10"/>
+      <text class="svg-band-label" x="30" y="480">EAL 环境抽象层 + 内核（只帮忙，不碰数据）</text>
+      <a href="eal.html" class="svg-node">
+        <rect x="34" y="490" width="210" height="44" rx="8"/>
+        <text class="t" x="48" y="509">rte_eal_init</text>
+        <text class="s" x="48" y="525">lib/eal/linux/eal.c:967</text>
+      </a>
+      <a href="eal.html" class="svg-node">
+        <rect x="264" y="490" width="210" height="44" rx="8"/>
+        <text class="t" x="278" y="509">lcore 绑核线程</text>
+        <text class="s" x="278" y="525">eal_common_thread.c:169</text>
+      </a>
+      <a href="eal.html" class="svg-node hw">
+        <rect x="494" y="490" width="210" height="44" rx="8"/>
+        <text class="t" x="508" y="509">VFIO / IOMMU DMA 映射</text>
+        <text class="s" x="508" y="525">eal_vfio.c:1417</text>
+      </a>
+      <a href="eal.html" class="svg-node hw">
+        <rect x="724" y="490" width="222" height="44" rx="8"/>
+        <text class="t" x="738" y="509">hugetlbfs / UIO（内核仅剩配角）</text>
+        <text class="s" x="738" y="525">eal_hugepage_info.c:610</text>
+      </a>
+
+      <!-- arrows -->
+      <path class="svg-arrow hot" d="M134 98 L134 162" marker-end="url(#arrHot)"/>
+      <path class="svg-arrow hot" d="M134 208 L134 274" marker-end="url(#arrHot)"/>
+      <path class="svg-arrow hot" d="M134 324 L134 338" marker-end="url(#arrHot)"/>
+      <path class="svg-arrow" d="M234 299 L254 299" marker-end="url(#arr)"/>
+      <path class="svg-arrow hot" d="M234 363 L520 363 L520 363" marker-end="url(#arrHot)" opacity=".55"/>
+      <path class="svg-arrow" d="M720 299 L740 299" marker-end="url(#arr)"/>
+      <path class="svg-arrow" d="M843 324 L843 338" marker-end="url(#arr)"/>
+      <path class="svg-arrow" d="M620 388 L620 456" marker-end="url(#arr)" opacity=".55"/>
+      <path class="svg-arrow" d="M139 438 L139 490" marker-end="url(#arr)" opacity=".55"/>
+      <path class="svg-arrow" d="M564 185 L544 185" marker-end="url(#arr)" opacity=".55"/>
+      <path class="svg-arrow" d="M304 185 L284 185" marker-end="url(#arr)" opacity=".55"/>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--coral-soft);border:1px solid var(--coral)"></i>数据热路径（每包必经）</span>
+      <span><i style="background:var(--teal-soft);border:1px solid var(--teal)"></i>内存对象</span>
+      <span><i style="background:var(--purple-soft);border:1px solid var(--purple)"></i>控制面（初始化一次性）</span>
+      <span><i style="background:var(--amber-soft);border:1px solid var(--amber)"></i>内核 / 硬件协作</span>
+    </div>
+  </div>
+
+  <h2>模块导览（按学习优先级排序）</h2>
+  <div class="mod"><span class="no">00</span><div><div class="t">收发包主流程（最重要）</div><div class="d">一个包从网线到网线：DMA → 描述符 DD 位 → recv_pkts 换 mbuf → 改 MAC → tx_buffer 攒批 → xmit_pkts → DMA 发出。带 8 步可播放动画。</div></div><a class="go" href="packet.html">进入 →</a></div>
+  <div class="mod"><span class="no">01</span><div><div class="t">EAL 与进程/线程模型</div><div class="d">rte_eal_init 的 20 余步初始化；lcore 是"绑死在物理核上的 pthread"；大页 + VFIO 让用户态直接 DMA。</div></div><a class="go" href="eal.html">进入 →</a></div>
+  <div class="mod"><span class="no">02</span><div><div class="t">mbuf 与 mempool（内存底座）</div><div class="d">包描述符与数据分离；两 cacheline 布局；per-lcore 缓存让 alloc/free 不碰共享 ring。</div></div><a class="go" href="memory.html">进入 →</a></div>
+  <div class="mod"><span class="no">03</span><div><div class="t">无锁 ring</div><div class="d">head/tail 四指针 + CAS 移动 head + 等待前序完成再推 tail。DPDK 最经典的无锁数据结构。</div></div><a class="go" href="ring.html">进入 →</a></div>
+  <div class="mod"><span class="no">04</span><div><div class="t">ethdev 与 PMD（以 ixgbe 为例）</div><div class="d">通用层只是函数指针一跳；真正的收发在驱动：DD 位轮询、mbuf 换血、RDT 寄存器批量写回。</div></div><a class="go" href="pmd.html">进入 →</a></div>
+  <div class="mod"><span class="no">05</span><div><div class="t">高性能路径 / 加速技术</div><div class="d">向量化收包（SSE 一次处理 4 描述符）、MBUF_FAST_FREE、RSS 多队列、l3fwd 的 LPM 查表。</div></div><a class="go" href="fastpath.html">进入 →</a></div>
+  <div class="mod"><span class="no">06</span><div><div class="t">命令行、构建与调试</div><div class="d">testpmd、dpdk-devbind.py / dpdk-hugepages.py、meson+ninja 构建、telemetry 观测。</div></div><a class="go" href="ops.html">进入 →</a></div>
+
+  <h2>工具页</h2>
+  <div class="grid c3">
+    <div class="card"><div class="card-h"><a href="structs.html">结构体浏览器</a></div><p>rte_mbuf / rte_ring / rte_mempool_cache 逐字段表格，含行号、条件编译分支与原文注释。<b>由脚本从源码生成</b>。</p></div>
+    <div class="card"><div class="card-h"><a href="params.html">参数手册</a></div><p>EAL 37 个长选项 + l2fwd 应用参数 + 关键宏默认值，按"影响大 / 常调 / 易误解"筛选，可搜索、筛选、排序。</p></div>
+    <div class="card"><div class="card-h"><a href="glossary.html">术语表</a></div><p>PMD、lcore、mbuf、IOVA、DD 位、RSS、TSO…中英对照，每条附源码位置。</p></div>
+  </div>
+
+  <div class="note ok"><b>与站内其它课程的关系：</b><a href="/course/libpcap/index.html">libpcap 课程</a>讲的是"包如何从内核拷到用户态"（慢），<a href="/course/ovs/index.html">OVS 课程</a>讲的是"内核流表缓存转发"（快），DPDK 则是"根本不让内核参与"（更快）。三者对照读，Linux 网络栈的取舍就通了。</div>
+
+  <div class="footer">
+    基线：DPDK v24.03.0-rc3 · commit <span id="commitFull">80ecef6d1f71fcebc0a51d7cabc51f73ee142ff2</span><br>
+    结构性事实由 <a href="assets/gen_facts.py">gen_facts.py</a> 从源码解析生成 · <a href="check.html">自检清单</a> · <a href="/">返回博客首页</a>
+  </div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

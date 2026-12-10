@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参数手册 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 手册</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>参数手册</h1>
+  <p class="lead">19 个公开 API 的调参项。每行的默认值都来自源码（脚本抽取），不是文档转述；每行都标了可信度——因为有几个「默认值」在源码里并没有显式赋值，是靠 <code>calloc</code> 归零得到的，那种情况我标成<span class="conf inf">推断</span>。</p>
+
+  <h2>筛选标准（为什么是这 19 个）</h2>
+  <div class="grid c3">
+    <div class="card">
+      <div class="card-h">① 影响大</div>
+      <p>改一个值就能让程序行为或性能发生量级变化的。例如 <code>snaplen</code> 从 96 改到 262144，内存与磁盘开销差 2700 倍；<code>immediate_mode</code> 一开就丢掉 TPACKET_V3。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">② 常调</div>
+      <p>实际项目里真的会被反复修改的。排除了「一次设定永不再动」的编译期开关（那些放在<a href="build.html">第 9 章</a>）。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">③ 易误解</div>
+      <p>文档描述与真实行为有落差的。例如 <code>timeout</code> 不是循环周期、<code>direction</code> 在 Linux 上不省拷贝、<code>buffer_size=0</code> 等于 2 MiB。</p>
+    </div>
+  </div>
+  <p style="font-size:13px;color:var(--ink-3)">一个参数可以同时命中多个标签。点击标签可叠加筛选；点表格任意一行展开详情（含义 / 易误解 / 默认值出处）。</p>
+
+  <h2>参数表</h2>
+  <div class="toolbar">
+    <input type="search" id="pSearch" placeholder="搜索：参数名 / API / 字段 / 含义（如 timeout、buffer、精度）">
+    <select id="pConf">
+      <option value="">全部可信度</option>
+      <option value="源码明确">仅源码明确</option>
+      <option value="注释说明">仅注释说明</option>
+      <option value="推断">仅推断</option>
+    </select>
+    <span class="count" id="pCount"></span>
+  </div>
+  <div class="pill-row">
+    <span class="pill" data-tag="影响大">影响大 <i></i></span>
+    <span class="pill" data-tag="常调">常调 <i></i></span>
+    <span class="pill" data-tag="易误解">易误解 <i></i></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th style="width:210px">参数</th>
+        <th style="width:250px">API</th>
+        <th style="width:150px">默认值</th>
+        <th style="width:210px">标签</th>
+        <th style="width:110px">可信度</th>
+      </tr></thead>
+      <tbody id="paramBody"></tbody>
+    </table>
+  </div>
+
+  <h2>最容易踩的三个坑（单独说明）</h2>
+
+  <h3>坑一：timeout 不是「读超时」</h3>
+  <p>直觉上 <code>pcap_set_timeout(p, 1000)</code> 意味着「每秒返回一次」。但 <code>pcap_loop()</code> 内部是 <code>do { n = read_op(...) } while (n == 0)</code> <span class="cite">pcap.c:2938-2940</span>——返回 0 只是「这轮没包」，立刻重试。所以 <code>timeout</code> 控制的是<b>内核多久交付一批</b>，不是你的循环多久转一圈。</p>
+
+  <h3>坑二：buffer_size = 0 不等于「不要缓冲」</h3>
+  <p>Linux 后端在 <code>setup_mmapped()</code> 里把 0 替换成 2 MiB <span class="cite">pcap-linux.c:2850-2851</span>。想要更小必须显式设置，且不能小于一个帧（V3 下帧大小固定 262144）。</p>
+
+  <h3>坑三：snaplen 太小的隐性后果</h3>
+  <p>不只是「包被截断」。过滤器里凡是要读超出 caplen 的字节，虚拟机直接 <code>return 0</code> 拒绝该包 <span class="cite">bpf_filter.c:123-125</span>。表现是「过滤器一个包都抓不到」——看起来像过滤器写错，其实是 snaplen 太小。</p>
+
+  <div class="note">
+    <b>使用方法建议：</b>把这张表当「默认值核对表」用，而不是「调优清单」。真正决定性能的量级差异来自<a href="fastpath.html">第 6 章</a>的机制（是否内核过滤、是否 mmap），参数只在机制已定的前提下做微调。
+  </div>
+
+  <div class="footer">
+    <div>相关：<a href="structs.html">数据结构浏览器</a> · <a href="glossary.html">术语表</a></div>
+    <div class="gen">默认值来源：<code>pcapint_create_common()</code> 等（脚本抽取）；行号对应 commit 15021c44</div>
+  </div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

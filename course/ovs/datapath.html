@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模块 5 · Datapath 接口层 — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .fam { display: grid; grid-template-columns: 150px 1fr; border-bottom: 1px solid var(--line); }
+  .fam:last-child { border-bottom: none; }
+  .fam .n { background: var(--surface-2); padding: 10px 14px; font-family: var(--mono); font-size: 12.2px; color: var(--accent); border-right: 1px solid var(--line); overflow-wrap: anywhere; }
+  .fam .d { padding: 10px 14px; font-size: 13px; }
+  .fam-box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 16px 0; overflow: hidden; }
+  .wire { font-family: var(--mono); font-size: 12.4px; }
+  .wire td { vertical-align: top; }
+  .attr-cloud { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 18px; }
+  .at { font-family: var(--mono); font-size: 11.8px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); white-space: nowrap; }
+  .at.k { border-color: var(--teal); color: var(--teal); }
+  .at.a { border-color: var(--purple); color: var(--purple); }
+  .at.x { border-color: var(--coral); color: var(--coral); }
+  .flow-lane { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: center; gap: 0; margin: 18px 0; }
+  .flow-lane .box { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface); font-size: 13px; }
+  .flow-lane .ar { text-align: center; font-size: 20px; color: var(--accent); }
+  .proof { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 720px) {
+    .fam { grid-template-columns: minmax(0,1fr); }
+    .fam .n { border-right: none; border-bottom: 1px solid var(--line); }
+    .flow-lane { grid-template-columns: minmax(0,1fr); }
+    .flow-lane .ar { transform: rotate(90deg); padding: 6px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ datapath.html · 模块 5</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>模块 5 · Datapath 接口层</h1>
+  <p class="lead">用户态和内核不是函数调用关系，是<b>两个地址空间隔一条 Generic Netlink 电话线说话</b>。这一节讲：线那头说的话长什么样、两边怎么保证听得懂，以及为什么这条线的延迟直接决定 OVS 的性能下限。</p>
+
+  <div class="note warn">
+    <b>先说清楚本节边界</b><br>
+    本仓库<b>没有 <code>datapath/</code> 目录</b>——它在 2022 年被提交 <code>422e90437</code>「make: Remove the Linux datapath」移出，内核模块现在随内核树维护。所以本节只讲<b>接口</b>：<br>
+    ① uAPI 定义（<code>include/linux/openvswitch.h</code>，本仓库自带，是<b>双方共同的契约</b>）；<br>
+    ② 用户态这一侧的实现（<code>lib/dpif-netlink.c</code>，全部可查）。<br>
+    内核内部怎么哈希、怎么查 mask 表、per-CPU 队列怎么排——一律标注「未在源码中确认」，不做猜测。
+  </div>
+
+  <h2 id="idea">一、直觉：一张点单纸</h2>
+
+  <p>餐厅里服务员不进厨房炒菜，他只做一件事：<b>把客人点的菜按标准格式写在单子上，递进去</b>。厨房认的不是"服务员这个人"，而是<b>单子的格式</b>。</p>
+
+  <p>OVS 的用户态和内核 datapath 就是这个关系：</p>
+
+  <ul>
+    <li><b>服务员</b> = <code>ovs-vswitchd</code>（用户态）。它做决策：这个包该从 3 号口出、打上 VLAN 100。</li>
+    <li><b>厨房</b> = 内核 datapath。它只执行，不做决策：收到一条"流表"就照着搬包。</li>
+    <li><b>点单纸</b> = Generic Netlink 消息。格式是硬约定，写错一个字厨房就退单（返回 <code>EINVAL</code>）。</li>
+  </ul>
+
+  <p>关键洞察：<b>这张纸不是人写的自然语言，是二进制结构体加属性列表</b>。而 OVS 最聪明的一点是——同一张纸，用户在用户态也能自己"读"来执行（第八节会讲）。</p>
+
+  <h2 id="families">二、电话线有四个分机</h2>
+
+  <p>Generic Netlink 是 Linux 的"可注册协议族"。OVS 注册了四个 family，每个管一类事（<code>include/linux/openvswitch.h:61-71, 161-162, 237-239, 361-363</code>）：</p>
+
+  <div class="fam-box">
+    <div class="fam"><div class="n">ovs_datapath</div><div class="d"><b>管网桥本身</b>。建/删/查 datapath，协商特性位（feature flags），查总统计。<br><span class="proof">OVS_DATAPATH_FAMILY · openvswitch.h:61</span></div></div>
+    <div class="fam"><div class="n">ovs_vport</div><div class="d"><b>管端口</b>。把一个网卡/veth/隧道口挂到 datapath 上，收回它的 upcall PID。<br><span class="proof">OVS_VPORT_FAMILY · openvswitch.h:237</span></div></div>
+    <div class="fam"><div class="n">ovs_flow</div><div class="d"><b>管流表</b>。下发 / 删除 / 枚举内核流表项，取统计。<br><span class="proof">OVS_FLOW_FAMILY · openvswitch.h:361</span></div></div>
+    <div class="fam"><div class="n">ovs_packet</div><div class="d"><b>管"单个包"</b>。两个方向：内核→用户态是 upcall；用户态→内核是"帮我执行这串 action"。<br><span class="proof">OVS_PACKET_FAMILY · openvswitch.h:161</span></div></div>
+  </div>
+
+  <p>用户态启动时<b>用字符串去问内核要 family 编号</b>（<code>lib/dpif-netlink.c:3759-3777</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:3759-3777 · dpif_netlink_init()</span></div>
+<pre><span class="ln">3759</span>        error = nl_lookup_genl_family(OVS_DATAPATH_FAMILY,
+<span class="ln">3760</span>                                      &amp;ovs_datapath_family);
+<span class="ln">3761</span>        if (error) {
+<span class="ln">3762</span>            VLOG_INFO("Generic Netlink family '%s' does not exist. "
+<span class="ln">3763</span>                      "The Open vSwitch kernel module is probably not loaded.",
+<span class="ln">3764</span>                      OVS_DATAPATH_FAMILY);
+<span class="ln">3765</span>        }
+<span class="ln">3766</span>        if (!error) {
+<span class="ln">3767</span>            error = nl_lookup_genl_family(OVS_VPORT_FAMILY, &amp;ovs_vport_family);
+<span class="ln">3768</span>        }
+<span class="ln">3769</span>        if (!error) {
+<span class="ln">3770</span>            error = nl_lookup_genl_family(OVS_FLOW_FAMILY, &amp;ovs_flow_family);
+<span class="ln">3771</span>        }
+<span class="ln">3772</span>        if (!error) {
+<span class="ln">3773</span>            error = nl_lookup_genl_family(OVS_PACKET_FAMILY,
+<span class="ln">3774</span>                                          &amp;ovs_packet_family);
+<span class="ln">3775</span>        }</pre>
+  </div>
+
+  <div class="note ok">
+    <b>排障直接结论</b>：日志里出现 <code>Generic Netlink family 'ovs_datapath' does not exist</code>，不是 OVS 配错了，是<b>内核模块没加载</b>（<code>modprobe openvswitch</code>）。这是 OVS 起不来最常见的第一名原因，比任何配置问题都常见。
+  </div>
+
+  <p>注意这段代码的写法：<b>只要前一个查失败，后面全部跳过</b>（<code>if (!error)</code>）。因为四个 family 是同一个模块注册的，缺一个就等于全缺。而 <code>ovs_meter</code> / <code>ovs_ct_limit</code> 是可选的，查不到只打一行 INFO（<code>:3783-3793</code>）——这就是老内核上 meter 不生效的原因。</p>
+
+  <h2 id="frame">三、一张点单纸的骨架</h2>
+
+  <p>每条消息都是四层拼起来的。前两层是 Linux netlink 通用格式，后两层是 OVS 自己的：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>层</th><th>大小</th><th>内容</th><th>源码</th></tr></thead>
+      <tbody>
+        <tr><td class="wire"><code>nlmsghdr</code></td><td class="wire">16 B</td><td>总长度、消息类型（= family 编号）、序号、flags</td><td class="wire">Linux uapi <code>netlink.h</code></td></tr>
+        <tr><td class="wire"><code>genlmsghdr</code></td><td class="wire">4 B</td><td><code>cmd</code>（如 <code>OVS_FLOW_CMD_NEW</code>）+ <code>version</code></td><td class="wire">Linux uapi <code>genetlink.h</code></td></tr>
+        <tr><td class="wire"><code>ovs_header</code></td><td class="wire">4 B</td><td><b>只有一个字段</b>：<code>dp_ifindex</code></td><td class="wire">openvswitch.h:55-57</td></tr>
+        <tr><td class="wire"><code>nlattr</code>…</td><td class="wire">4 B 头 + 载荷</td><td><code>OVS_FLOW_ATTR_KEY</code> / <code>_MASK</code> / <code>_ACTIONS</code> 等</td><td class="wire">openvswitch.h:680-694</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="src">
+    <div class="src-h"><span class="path">include/linux/openvswitch.h:46-57 · struct ovs_header</span></div>
+<pre><span class="ln">46</span><span class="cm">/**</span>
+<span class="ln">47</span><span class="cm"> * struct ovs_header - header for OVS Generic Netlink messages.</span>
+<span class="ln">48</span><span class="cm"> * @dp_ifindex: ifindex of local port for datapath (0 to make a request not</span>
+<span class="ln">49</span><span class="cm"> * specific to a datapath).</span>
+<span class="ln">50</span><span class="cm"> *</span>
+<span class="ln">51</span><span class="cm"> * Attributes following the header are specific to a particular OVS Generic</span>
+<span class="ln">52</span><span class="cm"> * Netlink family, but all of the OVS families use this header.</span>
+<span class="ln">53</span><span class="cm"> */</span>
+<span class="ln">55</span>struct ovs_header {
+<span class="ln">56</span>    int dp_ifindex;
+<span class="ln">57</span>};</pre>
+  </div>
+
+  <p>就一个 int。它的含义是<b>"我说的是哪个网桥"</b>——OVS 允许一台机器上有多个独立 datapath（<code>ovs-dpctl show</code> 能看到）。<code>0</code> 表示"不针对具体 datapath"，比如列举所有 datapath。</p>
+
+  <h2 id="wire-rules">四、两个必须知道的编码规则</h2>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-h">① 属性 4 字节对齐</div>
+      <p>每个 <code>nlattr</code> 的载荷长度向上取整到 4 的倍数，填充字节不计入 <code>nla_len</code>。所以遍历属性必须用 <code>NL_ATTR_FOR_EACH_UNSAFE</code> 这类宏，<b>不能自己算偏移</b>。</p>
+      <p style="margin-bottom:0">源码里到处是 <code>NLA_ALIGN(a-&gt;nla_len)</code>，例如 <code>lib/odp-execute.c:945</code>。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">② 64 位整数只有 4 字节对齐</div>
+      <p>这一点反直觉，但 uAPI 注释写得很明确（<code>openvswitch.h:117</code>）：<i>“All 64-bit integers within Netlink messages are 4-byte aligned only.”</i></p>
+      <p style="margin-bottom:0">所以在 x86 上直接 <code>*(uint64_t *)p</code> 可能崩溃（ARM 上必崩）。OVS 提供了 <code>get_unaligned_u64()</code>。这就是 <code>struct dpif_netlink_flow</code> 里 <code>used</code> 字段类型是 <code>ovs_32aligned_u64 *</code> 而不是 <code>uint64_t *</code> 的原因（<code>dpif-netlink.c:150</code>）。</p>
+    </div>
+  </div>
+
+  <h2 id="dialect">五、三套"词汇"：key / mask / actions</h2>
+
+  <p><code>ovs_header</code> 后面挂的属性，才是真正的内容。它们分成三套独立编号空间的词汇表，各管一件事：</p>
+
+  <h3>① <code>OVS_KEY_ATTR_*</code> —— "这个包长什么样"</h3>
+  <p>约 34 个属性（<code>openvswitch.h:378-426</code>），每个对应一个匹配字段：</p>
+  <div class="attr-cloud">
+    <span class="at k">IN_PORT</span><span class="at k">ETHERNET</span><span class="at k">VLAN</span><span class="at k">ETHERTYPE</span><span class="at k">IPV4</span><span class="at k">IPV6</span><span class="at k">TCP</span><span class="at k">UDP</span><span class="at k">SCTP</span><span class="at k">ICMP</span><span class="at k">ARP</span><span class="at k">ND</span><span class="at k">MPLS</span><span class="at k">RECIRC_ID</span><span class="at k">DP_HASH</span><span class="at k">CT_STATE</span><span class="at k">CT_ZONE</span><span class="at k">CT_MARK</span><span class="at k">CT_LABELS</span><span class="at k">TUNNEL</span><span class="at k">SKB_MARK</span><span class="at k">NSH</span><span class="at k">ENCAP</span>
+  </div>
+
+  <p>注意 <code>ENCAP</code>：隧道里的内层包头用<b>嵌套</b>属性表示——一个 <code>ENCAP</code> 里再套一套 <code>ETHERTYPE/IPV4/TCP</code>。这就是"一层隧道一层 key"的编码方式。</p>
+
+  <h3>② <code>OVS_FLOW_ATTR_*</code> —— 流表项的"信封"</h3>
+  <p>key 和 mask 不会裸着发，它们各自被装进一个信封属性（<code>openvswitch.h:680-694</code>）：</p>
+  <div class="attr-cloud">
+    <span class="at">KEY</span><span class="at">MASK</span><span class="at">ACTIONS</span><span class="at">STATS</span><span class="at">TCP_FLAGS</span><span class="at">USED</span><span class="at">CLEAR</span><span class="at">UFID</span><span class="at">UFID_FLAGS</span><span class="at">PROBE</span>
+  </div>
+  <p><code>UFID</code> 是重点：一个 1–16 字节的唯一 ID。有了它，删流/查流不用重发整个 key，只报 ID 就行。这也是 <code>struct dpif_upcall</code> 一收到包就算出 <code>ufid</code> 的原因（<code>dpif-netlink.c:2201</code>，用 <code>odp_flow_key_hash()</code>）。</p>
+
+  <h3>③ <code>OVS_ACTION_ATTR_*</code> —— "拿这个包干什么"</h3>
+  <p>约 30 个动作（<code>openvswitch.h:1098-1133</code>）：</p>
+  <div class="attr-cloud">
+    <span class="at a">OUTPUT</span><span class="at a">USERSPACE</span><span class="at a">SET</span><span class="at a">SET_MASKED</span><span class="at a">PUSH_VLAN</span><span class="at a">POP_VLAN</span><span class="at a">PUSH_MPLS</span><span class="at a">POP_MPLS</span><span class="at a">PUSH_ETH</span><span class="at a">POP_ETH</span><span class="at a">RECIRC</span><span class="at a">HASH</span><span class="at a">CT</span><span class="at a">CT_CLEAR</span><span class="at a">METER</span><span class="at a">SAMPLE</span><span class="at a">CLONE</span><span class="at a">TRUNC</span><span class="at a">DEC_TTL</span><span class="at a">CHECK_PKT_LEN</span><span class="at a">DROP</span><span class="at x">TUNNEL_PUSH</span><span class="at x">TUNNEL_POP</span><span class="at x">LB_OUTPUT</span>
+  </div>
+  <p>红色的三个是<b>纯用户态</b>动作——它们在 <code>#ifndef __KERNEL__</code> 里（见第七节）。</p>
+
+  <h2 id="one-encoding">六、本节最重要的一句：一套编码，两个消费者</h2>
+
+  <p>这是整个模块 5 的核心，理解了它，后面 DPDK、性能调优全都顺了。</p>
+
+  <div class="note ok">
+    OVS 的 action 在用户态<b>就已经是 netlink 属性的字节序列</b>了。同一串字节，既能原样发给内核，也能被用户态自己解析执行——<b>中间没有任何转换、没有任何序列化</b>。
+  </div>
+
+  <p>三处源码证据，形成一条闭环：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">① 生成：ofproto/ofproto-dpif-xlate.c:4672-4674</span></div>
+<pre><span class="ln">4672</span>            nl_msg_put_odp_port(ctx-&gt;odp_actions,
+<span class="ln">4673</span>                                OVS_ACTION_ATTR_OUTPUT,
+<span class="ln">4674</span>                                out_port);</pre>
+  </div>
+
+  <p>xlate 不产生"中间表示"，<b>直接往 ofpbuf 里追加 nlattr</b>。<code>ctx-&gt;odp_actions</code> 从第一个 action 开始就是最终二进制格式。</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">② 放进请求结构：lib/dpif.h:663-677</span></div>
+<pre><span class="ln">663</span>struct dpif_flow_put {
+<span class="ln">664</span>    /* Input. */
+<span class="ln">665</span>    enum dpif_flow_put_flags flags; /* DPIF_FP_*. */
+<span class="ln">666</span>    const struct nlattr *key;       /* Flow to put. */
+<span class="ln">667</span>    size_t key_len;                 /* Length of 'key' in bytes. */
+<span class="ln">668</span>    const struct nlattr *mask;      /* Mask to put. */
+<span class="ln">669</span>    size_t mask_len;                /* Length of 'mask' in bytes. */
+<span class="ln">670</span>    const struct nlattr *actions;   /* Actions to perform on flow. */
+<span class="ln">671</span>    size_t actions_len;             /* Length of 'actions' in bytes. */</pre>
+  </div>
+
+  <p>注意类型：<b><code>const struct nlattr *</code>，不是 <code>struct ofpact[]</code>，也不是自定义的 <code>struct odp_action</code></b>。整个 <code>dpif</code> 接口层用的就是 netlink 的原始字节——传指针即可，零拷贝。</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">③ 两个消费者：下内核 vs 自己执行</span></div>
+<pre><span class="ln">dpif-netlink.c:4326</span>        if (flow-&gt;actions) {
+<span class="ln">dpif-netlink.c:4327</span>            nl_msg_put_unspec(buf, OVS_FLOW_ATTR_ACTIONS,
+<span class="ln">4328</span>                              flow-&gt;actions, flow-&gt;actions_len);
+
+<span class="ln">odp-execute.c:934</span>odp_execute_actions(void *dp, struct dp_packet_batch *batch, bool steal,
+<span class="ln">935</span>                    const struct nlattr *actions, size_t actions_len,
+<span class="ln">936</span>                    odp_execute_cb dp_execute_action)
+<span class="ln">942</span>    NL_ATTR_FOR_EACH_UNSAFE (a, left, actions, actions_len) {
+<span class="ln">943</span>        int type = nl_attr_type(a);</pre>
+  </div>
+
+  <div class="flow-lane">
+    <div class="box"><b>xlate 产出</b><br><code>ofpbuf</code> 里一串 nlattr<br><span class="proof">同一份字节</span></div>
+    <div class="ar">→</div>
+    <div class="box"><b>两条出路</b><br>① 塞进 <code>OVS_FLOW_ATTR_ACTIONS</code> 给内核<br>② <code>odp_execute_actions()</code> 用户态自己执行</div>
+  </div>
+
+  <div class="note">
+    <b>为什么这个设计很重要？</b><br>
+    ① <b>没有第二套 action 表示</b>，所以不存在"用户态和内核语义不一致"的整类 bug；<br>
+    ② <b>切换数据面零成本</b>：<code>datapath_type</code> 从 <code>system</code> 改成 <code>netdev</code>，xlate 一行不用改；<br>
+    ③ <b>抓包/日志直接可读</b>：<code>ovs-dpctl dump-flows</code> 打印的就是这串字节（<code>odp_flow_key_format()</code>，<code>lib/odp-util.c</code>）；<br>
+    ④ <b>代价</b>：属性编码比定长结构体啰嗦（每个字段 4 字节头），所以一条流表几百字节很正常——这是模块 2 里 <code>megaflow</code> 要尽量少写字段的原因之一。
+  </div>
+
+  <h2 id="upcall">七、upcall 通道：不是一根管子，是一把管子</h2>
+
+  <p>很多人以为内核→用户态只有一条 netlink socket。实际正好相反：<b>每个 vport 一条 socket</b>。</p>
+
+  <h3>7.1 特性协商：三段式探测</h3>
+
+  <p>内核模块版本千差万别，所以建 datapath 时会先"试探"支持哪些派发方式（<code>lib/dpif-netlink.c:337-390</code>）。这段代码很值得读，因为它顺手解决了一个经典问题——<b>老内核不拒绝未知特性</b>：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:337-371 · 用"必定不支持"的特性当探针</span></div>
+<pre><span class="ln">337</span>    /* Some older kernels will not reject unknown features. This will cause
+<span class="ln">338</span>     * 'ovs-vswitchd' to incorrectly assume a feature is supported. In order to
+<span class="ln">339</span>     * test for that, we attempt to set a feature that we know is not supported
+<span class="ln">340</span>     * by any kernel. If this feature is not rejected, we can assume we are
+<span class="ln">341</span>     * running on one of these older kernels.
+<span class="ln">342</span>     */
+<span class="ln">343</span>    dp_request.user_features |= OVS_DP_F_UNALIGNED;
+<span class="ln">344</span>    dp_request.user_features |= OVS_DP_F_VPORT_PIDS;
+<span class="ln">345</span>    dp_request.user_features |= OVS_DP_F_UNSUPPORTED;
+<span class="ln">346</span>    error = dpif_netlink_dp_transact(&amp;dp_request, NULL, NULL);
+<span class="ln">347</span>    if (error) {</pre>
+  </div>
+
+  <p><code>OVS_DP_F_UNSUPPORTED</code> 是个<b>故意造的假特性位</b>（<code>1u &lt;&lt; 31</code>，<code>dpif-netlink.c:82</code>）。如果内核真的拒绝了它 → 说明内核会校验特性，可以放心协商；如果没拒绝 → 内核是老古董，退回保守模式（<code>:378-389</code>）。</p>
+
+  <p>然后按优先级选派发方式（注释原文 <code>:348-362</code>）：</p>
+  <div class="stack">
+    <div class="layer"><div class="n">per-CPU</div><div class="d"><b><code>OVS_DP_F_DISPATCH_UPCALL_PER_CPU</code></b>　首选。内核按<b>收包的 CPU</b> 选 socket，天然对齐 handler 线程，锁竞争最小。<span class="proof">dpif-netlink.c:365</span></div></div>
+    <div class="layer"><div class="n">per-vport</div><div class="d"><b><code>OVS_DP_F_VPORT_PIDS</code></b>　回退。内核按<b>入端口</b> 选 socket。老内核只有这个。<span class="proof">dpif-netlink.c:369</span></div></div>
+  </div>
+
+  <h3>7.2 PID 写回内核</h3>
+
+  <p>用户态为每个 vport <code>nl_sock_create(NETLINK_GENERIC)</code> 造一条 socket（<code>:250-254</code>），然后把这条 socket 的 netlink PID 写回内核的 vport 上（<code>:2017-2029</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:2017-2029 · 把 socket PID 钉到 vport 上</span></div>
+<pre><span class="ln">2017</span>        /* Configure the vport to deliver misses to 'sock'. */
+<span class="ln">2018</span>        if (vport.upcall_pids[0] == 0
+<span class="ln">2019</span>            || vport.n_upcall_pids != 1
+<span class="ln">2020</span>            || upcall_pid != vport.upcall_pids[0]) {
+<span class="ln">2021</span>            struct dpif_netlink_vport vport_request;
+<span class="ln">2023</span>            dpif_netlink_vport_init(&amp;vport_request);
+<span class="ln">2024</span>            vport_request.cmd = OVS_VPORT_CMD_SET;
+<span class="ln">2025</span>            vport_request.dp_ifindex = dpif-&gt;dp_ifindex;
+<span class="ln">2026</span>            vport_request.port_no = vport.port_no;
+<span class="ln">2027</span>            vport_request.n_upcall_pids = 1;
+<span class="ln">2028</span>            vport_request.upcall_pids = &amp;upcall_pid;</pre>
+  </div>
+
+  <p>对应 uAPI 上的两个属性：建 datapath 时用 <code>OVS_DP_ATTR_UPCALL_PID</code>（<code>openvswitch.h:105</code>），建端口时用 <code>OVS_VPORT_ATTR_UPCALL_PID</code>（<code>:305</code>）。<b>填 0 的含义是"不要给我发 upcall"</b>——这个语义后面 QoS 那节会再用到（关掉 upcall 等于完全不装流）。</p>
+
+  <div class="note warn">
+    <b>这里有个工程细节</b>：<code>dpif_netlink_refresh_handlers_vport_dispatch()</code>（<code>:1942</code>）会在每次重配置时对比内核现有 vport 和本地 channel 表，<b>缺的补、多的删</b>（<code>:2057-2063</code>）。所以热插拔端口不会漏 upcall——这是"重建而不是复用"式设计的价值。
+  </div>
+
+  <h3>7.3 收包：epoll 一把、解一条、返回一个</h3>
+
+  <p>handler 线程的收包循环（<code>:2289-2360</code>）很短：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:2311-2358 · dpif_netlink_recv_vport_dispatch()</span></div>
+<pre><span class="ln">2311</span>            retval = epoll_wait(handler-&gt;epoll_fd, handler-&gt;epoll_events,
+<span class="ln">2312</span>                                dpif-&gt;uc_array_size, 0);
+<span class="ln">2324</span>        int idx = handler-&gt;epoll_events[handler-&gt;event_offset].data.u32;
+<span class="ln">2325</span>        struct dpif_channel *ch = &amp;dpif-&gt;channels[idx];
+<span class="ln">2333</span>            if (++read_tries &gt; 50) {          <span class="cm">/* 一个端口最多连收 50 个，防饥饿 */</span>
+<span class="ln">2334</span>                return EAGAIN;
+<span class="ln">2335</span>            }
+<span class="ln">2337</span>            error = nl_sock_recv(ch-&gt;sock, buf, NULL, false);
+<span class="ln">2338</span>            if (error == ENOBUFS) {           <span class="cm">/* 内核缓冲溢出 → 有丢包 */</span>
+<span class="ln">2343</span>                report_loss(dpif, ch, idx, handler_id);
+<span class="ln">2344</span>                continue;
+<span class="ln">2345</span>            }
+<span class="ln">2355</span>            error = parse_odp_packet(buf, upcall, &amp;dp_ifindex);
+<span class="ln">2356</span>            if (!error &amp;&amp; dp_ifindex == dpif-&gt;dp_ifindex) {
+<span class="ln">2357</span>                upcall-&gt;pid = nl_sock_pid(ch-&gt;sock);
+<span class="ln">2358</span>                return 0;</pre>
+  </div>
+
+  <p>三个值得注意的点：</p>
+  <ul>
+    <li><b><code>epoll</code> + <code>data.u32 = idx</code></b>：一次 <code>epoll_wait</code> 可以返回<b>多个端口</b>就绪，用 idx 直接索引 channel。所以 per-vport 模式下单个 handler 线程也能同时伺候很多端口。</li>
+    <li><b><code>read_tries &gt; 50</code></b>：一个端口连续来包时，最多读 50 个就让出，避免一个端口饿死其他端口（<code>:2333-2335</code>）。</li>
+    <li><b><code>ENOBUFS</code> 是"真丢包"信号</b>：说明内核 upcall 队列满了。这是排查"为什么偶发丢包但流表看着正常"的关键线索（<code>:2338-2344</code>）。</li>
+  </ul>
+
+  <h3>7.4 解析：一个报文变成结构体</h3>
+
+  <p><code>parse_odp_packet()</code>（<code>:2159-2238</code>）是整条链上唯一把"字节"变"结构体"的地方。它先用 <code>nl_policy</code> 声明期望的字段（<code>:2162-2174</code>），再逐个填进 <code>struct dpif_upcall</code>：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>upcall 字段</th><th>来自哪个 netlink 属性</th><th>行号</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">type</td><td><code>genl-&gt;cmd</code>：<code>OVS_PACKET_CMD_MISS</code> → <code>DPIF_UC_MISS</code>；<code>_ACTION</code> → <code>DPIF_UC_ACTION</code></td><td class="mono">2189-2197</td></tr>
+        <tr><td class="mono">packet</td><td><code>OVS_PACKET_ATTR_PACKET</code>（<b>整帧</b>，含以太头）</td><td class="mono">2209-2216</td></tr>
+        <tr><td class="mono">key / key_len</td><td><code>OVS_PACKET_ATTR_KEY</code>（<b>内核已经解析好的</b> <code>OVS_KEY_ATTR_*</code> 序列）</td><td class="mono">2198-2200</td></tr>
+        <tr><td class="mono">ufid</td><td>由 key 现算：<code>odp_flow_key_hash()</code></td><td class="mono">2201</td></tr>
+        <tr><td class="mono">userdata</td><td><code>OVS_PACKET_ATTR_USERDATA</code>（<code>userspace</code> action 的 cookie）</td><td class="mono">2202</td></tr>
+        <tr><td class="mono">actions</td><td><code>OVS_PACKET_ATTR_ACTIONS</code>（仅 <code>_ACTION</code> 类）</td><td class="mono">2204</td></tr>
+        <tr><td class="mono">mru / hash</td><td><code>OVS_PACKET_ATTR_MRU</code> / <code>_HASH</code></td><td class="mono">2205-2206</td></tr>
+        <tr><td class="mono">pid</td><td>不是报文里的，是<b>从哪条 socket 收到的</b>：<code>nl_sock_pid(ch-&gt;sock)</code></td><td class="mono">2357</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note ok">
+    <b>这是 packet.html 里"upcall 自带 key"的源码依据</b>。内核不是甩给用户态一个裸包让它重新解析，而是<b>顺手把解析结果一起送来</b>（<code>OVS_PACKET_ATTR_KEY</code>）。所以用户态不需要重新做 L2/L3/L4 解包——这省掉的时间正是慢路径能接受的原因之一。<br>
+    但注意：<b>key 是 <code>OVS_KEY_ATTR_*</code> 格式，不是 <code>struct flow</code></b>。所以 <code>ukey_create_from_upcall()</code>（<code>ofproto-dpif-upcall.c:1854</code>）还得调 <code>odp_flow_key_to_flow()</code> 转一次——这是一次真实的解析成本。
+  </div>
+
+  <h2 id="why-whole-packet">八、为什么 upcall 要带整个包（而不是只带个头）</h2>
+
+  <p>这是模块 2 里最容易被质疑的设计：慢路径为什么这么贵？<code>lib/dpif.h</code> 的注释直接回答了（<code>:191-206</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif.h:191-206 · 原文</span></div>
+<pre><span class="ln">191</span><span class="cm"> * An upcall contains an entire packet.  There is no attempt to, e.g., copy</span>
+<span class="ln">192</span><span class="cm"> * only as much of the packet as normally needed to make a forwarding decision.</span>
+<span class="ln">193</span><span class="cm"> * Such an optimization is doable, but experimental prototypes showed it to be</span>
+<span class="ln">194</span><span class="cm"> * of little benefit because an upcall typically contains the first packet of a</span>
+<span class="ln">195</span><span class="cm"> * flow, which is usually short (e.g. a TCP SYN).  Also, the entire packet can</span>
+<span class="ln">196</span><span class="cm"> * sometimes really be needed.</span>
+<span class="ln">201</span><span class="cm"> * The latency from the time that a packet arrives at a port to the time that</span>
+<span class="ln">202</span><span class="cm"> * it is received from dpif_recv() is critical in some benchmarks.  For</span>
+<span class="ln">203</span><span class="cm"> * example, if this latency is 1 ms, then a netperf TCP_CRR test, which opens</span>
+<span class="ln">204</span><span class="cm"> * and closes TCP connections one at a time as quickly as it can, cannot</span>
+<span class="ln">205</span><span class="cm"> * possibly achieve more than 500 transactions per second, since every</span>
+<span class="ln">206</span><span class="cm"> * connection consists of two flows with 1-ms latency to set up each one.</span></pre>
+  </div>
+
+  <p>这段注释给了两个结论，一个<b>设计动机</b>和一个<b>量化公式</b>：</p>
+
+  <div class="grid c2">
+    <div class="card">
+      <div class="card-h">设计动机：优化不划算</div>
+      <p style="margin-bottom:0">"只拷贝头部"技术上可行，但<b>实验原型证明收益很小</b>——因为 upcall 基本只发生在流的第一个包，而第一个包往往很短（TCP SYN 才 60 字节左右）。省下几十字节不值得增加复杂度。</p>
+    </div>
+    <div class="card">
+      <div class="card-h">量化公式：延迟决定上限</div>
+      <p style="margin-bottom:0">upcall 延迟 1 ms ⇒ TCP 建连类业务<b>理论上限 500 TPS</b>（每连接要建 2 条流，2 × 1 ms）。这个换算在压测时非常好用：<b>测出 TPS，就能反推 upcall 延迟下限</b>。</p>
+    </div>
+  </div>
+
+  <p>这也解释了为什么 OVS 后续加了 <code>per-CPU</code> 派发、加了 50 条批量提交、加了 megaflow——全都是为了<b>让这条线的往返次数变少</b>。</p>
+
+  <h2 id="batch">九、批处理：50 条一起发</h2>
+
+  <p>单条 netlink 事务是一次系统调用 + 一次等回包，代价太高。所以 <code>dpif_netlink_operate__()</code>（<code>:1631-1805</code>）把多个操作打包（<code>:76</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:76</span></div>
+<pre><span class="ln">76</span>#define OPERATE_MAX_OPS 50</pre>
+  </div>
+
+  <p>它把最多 50 个 <code>dpif_op</code> 变成 50 个 <code>nl_transaction</code>，一次性交给 <code>nl_sock_transact_multiple__()</code>（<code>lib/netlink-socket.c:505</code>）——内核侧支持 <code>sendmmsg</code> 风格批量发送，然后一个接一个收回复。</p>
+
+  <div class="note">
+    <b>和模块 2 对上</b>：<code>handle_upcalls()</code>（<code>ofproto-dpif-upcall.c:1685</code>）一次 <code>dpif_operate()</code> 里同时塞了 <code>DPIF_FP_CREATE</code>（下发新流）和 <code>DPIF_OP_EXECUTE</code>（转发当前包）。它们走的就是这个 50 条一组的批量通道——所以"装流"和"转发"是<b>一次系统调用</b>完成的，不是两次。
+  </div>
+
+  <h2 id="asymmetry">十、号段共享，但不完全对称（最大的坑）</h2>
+
+  <p><code>OVS_KEY_ATTR_*</code> 和 <code>OVS_ACTION_ATTR_*</code> 是<b>内核和用户态共用的枚举</b>。但用户态会"偷偷"占号——uAPI 注释直接写了（<code>openvswitch.h:405-412</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">include/linux/openvswitch.h:412-419 · 用户态自留号段</span></div>
+<pre><span class="ln">412</span>	<span class="cm">/* User space decided to squat on types 29 and 30.  They are defined</span>
+<span class="ln">413</span>	 <span class="cm">* below, but should not be sent to the kernel.</span>
+<span class="ln">414</span>	 <span class="cm">*</span>
+<span class="ln">415</span>	 <span class="cm">* WARNING: No new types should be added unless they are defined</span>
+<span class="ln">416</span>	 <span class="cm">*          for both kernel and user space (no 'ifdef's).  It's hard</span>
+<span class="ln">417</span>	 <span class="cm">*          to keep compatibility otherwise.</span>
+<span class="ln">418</span>	 <span class="cm">*/</span>
+<span class="ln">419</span>	OVS_KEY_ATTR_PACKET_TYPE,   <span class="cm">/* be32 packet type */</span></pre>
+  </div>
+
+  <p>那用户态怎么保证不发出去？靠一个专门的"过滤"函数（<code>lib/dpif-netlink.c:4248-4272</code>）：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:4248-4259 · put_exclude_packet_type()</span></div>
+<pre><span class="ln">4248</span><span class="cm">/*</span>
+<span class="ln">4249</span><span class="cm"> * If PACKET_TYPE attribute is present in 'data', it filters PACKET_TYPE out.</span>
+<span class="ln">4250</span><span class="cm"> * If the flow is not Ethernet, the OVS_KEY_ATTR_PACKET_TYPE is converted to</span>
+<span class="ln">4251</span><span class="cm"> * OVS_KEY_ATTR_ETHERTYPE. Puts 'data' to 'buf'.</span>
+<span class="ln">4252</span><span class="cm"> */</span>
+<span class="ln">4253</span>static void
+<span class="ln">4254</span>put_exclude_packet_type(struct ofpbuf *buf, uint16_t type,
+<span class="ln">4255</span>                        const struct nlattr *data, uint16_t data_len)</pre>
+  </div>
+
+  <p>所有 key / mask 在下发前都必须过它（<code>:4319-4324</code>）。同样的不对称在 action 里也存在：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>符号</th><th>在哪个分支</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">OVS_ACTION_ATTR_TUNNEL_PUSH / _POP / _LB_OUTPUT</td><td class="mono">#ifndef __KERNEL__</td><td><b>只有用户态有</b>，内核不认识（<code>openvswitch.h:1129-1133</code>）</td></tr>
+        <tr><td class="mono">OVS_ACTION_ATTR_SET_TO_MASKED</td><td class="mono">#ifdef __KERNEL__</td><td><b>只有内核有</b>，是 SET 的内部展开形式（<code>:1137-1140</code>）</td></tr>
+        <tr><td class="mono">OVS_KEY_ATTR_PACKET_TYPE / _ND_EXTENSIONS</td><td>双方都定义</td><td>但注释明确"should not be sent to the kernel"</td></tr>
+        <tr><td class="mono">OVS_KEY_ATTR_TUNNEL_INFO</td><td>kernel-only</td><td>注释 "For in-kernel use only"（<code>:422-424</code>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note danger">
+    <b>由此得到一条硬结论</b>：调试时看到 <code>ovs-dpctl dump-flows</code> 输出里有 <code>packet_type</code>、<code>tunnel_push</code> 之类的字段，<b>不代表内核流表里长这样</b>。用户态流表和内核流表<b>不是同一份东西</b>，是"用户态表示"与"下发后的表示"。<br>
+    这也解释了模块 4 第五节为什么 <code>dump-flows</code> 行数对不上——两套表示，两套生命周期。
+  </div>
+
+  <h2 id="contrast">十一、同一个 dpif 接口，两种完全不同的传输</h2>
+
+  <p>这是把模块 5 和模块 6（DPDK）接起来的关键。两个 <code>dpif_class</code> 名字不同，行为天差地别：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>能力槽位</th><th><code>dpif_netlink_class</code>（"system"）</th><th><code>dpif_netdev_class</code>（"netdev"）</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">定义位置</td><td class="mono">dpif-netlink.c:3664</td><td class="mono">dpif-netdev.c:8886</td></tr>
+        <tr><td class="mono">recv_set</td><td>有实现（走 netlink mcgroup）</td><td class="mono">NULL <span class="proof">(dpif-netdev.c:8918)</span></td></tr>
+        <tr><td class="mono">recv / recv_wait / recv_purge</td><td>有实现（epoll + nl_sock_recv）</td><td class="mono">全 NULL <span class="proof">(8923-8925)</span></td></tr>
+        <tr><td class="mono">handlers_set</td><td>有实现（重建 channel 表）</td><td class="mono">NULL <span class="proof">(8919)</span></td></tr>
+        <tr><td class="mono">port_get_pid</td><td>有实现（返回 upcall PID）</td><td class="mono">NULL <span class="proof">(8905)</span></td></tr>
+        <tr><td class="mono">set_features / get_features</td><td>有实现（特性协商）</td><td class="mono">NULL <span class="proof">(8898-8899)</span></td></tr>
+        <tr><td class="mono">upcall 怎么来</td><td><b>跨地址空间</b>：内核发 netlink 报文</td><td><b>同进程函数调用</b>：<code>dp-&gt;upcall_cb(...)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>用户态 datapath 的 upcall 是<b>直接函数调用</b>，连 key 都不用编码：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netdev.c:7103-7104 · dp_netdev_upcall()</span></div>
+<pre><span class="ln">7103</span>    return dp-&gt;upcall_cb(packet_, flow, ufid, pmd-&gt;core_id, type, userdata,
+<span class="ln">7104</span>                         actions, wc, put_actions, dp-&gt;upcall_aux);</pre>
+  </div>
+
+  <p>注意参数是 <code>struct flow *</code>（已解析好的结构体）而不是 <code>struct nlattr *key</code>——<b>因为不需要跨进程，就不用编码</b>。<code>ovs-dpctl dump-flows</code> 用的 key 编码只出现在日志分支里（<code>:7084-7091</code>）。</p>
+
+  <div class="note ok">
+    <b>所以"DPDK 快"的一半原因在这里</b>：<code>datapath_type=netdev</code> 之后，<b>upcall 从"两次上下文切换 + netlink 编解码"变成"一次函数调用"</b>。模块 6 会讲另一半（零拷贝、轮询）。
+  </div>
+
+  <h2 id="pitfalls">十二、参数与误区</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>配置项 / 开关</th><th>位置</th><th>默认</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Bridge.datapath_type</td><td class="mono">ovsschema:68</td><td>"" → system</td><td>决定用 netlink 还是同进程 netdev 数据面。改它等于换整套传输（<code>ofproto.c:457-460</code>）</td></tr>
+        <tr><td class="mono">other_config:flow-restore-wait</td><td class="mono">vswitch.xml:104</td><td>false</td><td>true 时 <code>dpif_recv_set(enable=false)</code>，<b>upcall 通道全程关闭</b>，流量黑洞（<code>ofproto-dpif.c:800</code>）</td></tr>
+        <tr><td class="mono">OVS_DP_ATTR_MASKS_CACHE_SIZE</td><td class="mono">openvswitch.h:110</td><td>内核给什么用什么</td><td>内核 mask 缓存条数，通过 <code>OVS_DP_CMD_SET</code> 协商（<code>dpif-netlink.c:4095</code>）；<b>本仓库未见 vswitch.xml 配置项</b></td></tr>
+        <tr><td class="mono">ovs-appctl dpif-netlink/dispatch-mode</td><td class="mono">dpif-netlink.c:3794</td><td>—</td><td>唯一注册的调试命令，查看当前是 per-CPU 还是 per-vport 派发</td></tr>
+        <tr><td class="mono">OVS_DP_F_*（特性位）</td><td class="mono">openvswitch.h:145-154</td><td>协商决定</td><td><code>UNALIGNED</code> / <code>VPORT_PIDS</code> / <code>TC_RECIRC_SHARING</code> / <code>DISPATCH_UPCALL_PER_CPU</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid c2">
+    <div class="card"><div class="card-h">① 以为 upcall 只有一条 socket</div><p style="font-size:13px;margin-bottom:0">per-vport 模式是<b>每端口一条</b>，per-CPU 模式是<b>每 handler 一条</b>。所以 <code>ss -f netlink</code> 看到几十条属于正常。</p></div>
+    <div class="card"><div class="card-h">② 以为内核流表 = 用户态流表</div><p style="font-size:13px;margin-bottom:0">见第十节。<code>packet_type</code>、<code>tunnel_push</code> 这类字段根本不会下发。两份表示各自独立。</p></div>
+    <div class="card"><div class="card-h">③ 以为 action 是自定义结构体</div><p style="font-size:13px;margin-bottom:0"><code>dpif_flow_put.actions</code> 的类型是 <code>const struct nlattr *</code>。想手工构造 action 就必须自己拼 nlattr，不能造结构体。</p></div>
+    <div class="card"><div class="card-h">④ 以为 64 位字段能直接强转</div><p style="font-size:13px;margin-bottom:0">netlink 里 64 位只保证 4 字节对齐（<code>openvswitch.h:117</code>）。ARM 上直接解引用会挂，必须用 <code>get_unaligned_u64()</code>。</p></div>
+  </div>
+
+  <div class="note warn" style="margin-top:18px">
+    <b>本节"未在源码中确认"的部分</b><br>
+    · 内核 datapath 内部：流表哈希算法、mask 表组织、per-CPU upcall 队列长度上限、<code>OVS_PACKET_CMD_EXECUTE</code> 在内核里的具体执行顺序——<b>源码不在本仓库</b>（<code>datapath/</code> 已于 <code>422e90437</code> 移除）。<br>
+    · <code>ENOBUFS</code> 的确切阈值（内核 <code>netlink_sock</code> 的 <code>sk_rcvbuf</code>）：由内核与 <code>SO_RCVBUF</code> 共同决定，本仓库只能看到"收到了 ENOBUFS"这一侧。<br>
+    · <code>masks cache</code> 的容量调优建议：本仓库没有对应文档，只能说"走属性协商"。
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90<br>
+    本页源码引用：include/linux/openvswitch.h · lib/dpif.h · lib/dpif-netlink.c · lib/netlink-socket.c · lib/odp-execute.c · lib/odp-util.c · lib/dpif-netdev.c · ofproto/ofproto-dpif-xlate.c
+  </div>
+
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

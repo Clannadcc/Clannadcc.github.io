@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 04 ethdev 与 PMD</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / pmd</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>04 · ethdev 与 PMD：一层薄纸，下面是真功夫</h1>
+  <p class="lead">生活化类比：ethdev 像连锁餐厅的<b>统一菜单</b>——不管后厨是川菜师傅（Intel ixgbe）还是粤菜师傅（Mellanox mlx5），顾客点的都是"宫保鸡丁"（<code>rte_eth_rx_burst</code>）。菜单本身不做菜，只负责把订单转给对应后厨（函数指针）。技术定义：ethdev 是网卡设备的通用抽象层；PMD（Poll Mode Driver）是各网卡的用户态轮询驱动，本仓库 <code>drivers/net/</code> 下有 60+ 个。</p>
+
+  <h2>控制面：一次性的五步初始化</h2>
+  <p>l2fwd 对每个端口做的事（<code>examples/l2fwd/main.c:779-896</code> <span class="badge src">源码实现</span>）：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>步骤</th><th>API</th><th>实现位置</th><th>要点</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td class="mono">rte_eth_dev_info_get</td><td class="mono">main.c:796</td><td>问驱动能力：offload 支持、默认队列配置、描述符上下限</td></tr>
+      <tr><td class="mono">2</td><td class="mono">rte_eth_dev_configure(port,1,1,&conf)</td><td class="mono">rte_ethdev.c:1280</td><td>定 RX/TX 队列数（l2fwd 各 1）与 offload；l2fwd 探测到支持就开 MBUF_FAST_FREE（main.c:802-804）</td></tr>
+      <tr><td class="mono">3</td><td class="mono">rte_eth_rx_queue_setup(port,0,nb_rxd,socket,&rxconf,pool)</td><td class="mono">rte_ethdev.c:2139</td><td><b>把 mempool 交给驱动</b>——驱动从这里拿 mbuf 填 RX 环；socket 参数对齐 NUMA</td></tr>
+      <tr><td class="mono">4</td><td class="mono">rte_eth_tx_queue_setup(port,0,nb_txd,socket,&txconf)</td><td class="mono">rte_ethdev.c:2462</td><td>TX 环不需要 pool 参数（mbuf 来自应用）</td></tr>
+      <tr><td class="mono">5</td><td class="mono">rte_eth_dev_start(port)</td><td class="mono">rte_ethdev.c:1717</td><td>驱动在此<b>挑选收发函数</b>（标量/向量）并写入 fp_ops 表（eth_dev_fp_ops_setup，rte_ethdev.c:1780）</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>描述符数会被"调整"：</b><code>rte_eth_dev_adjust_nb_rx_tx_desc</code>（main.c:812）把应用请求的 1024 夹到驱动支持范围。ixgbe 限制 32~4096 且 RX 需为 8 的倍数等（IXGBE_MIN/MAX_RING_DESC，ixgbe_rxtx.h:27-28 <span class="badge src">源码实现</span>；对齐细则未逐行核验 <span class="badge unk">未确认</span>）。</div>
+
+  <h2>数据面：热路径上只有一次间接跳转</h2>
+  <div class="src"><div class="src-h"><span class="path">lib/ethdev/rte_ethdev.h:6079 rte_eth_rx_burst（真实展开后）</span></div><pre><span class="kw">static inline</span> uint16_t rte_eth_rx_burst(port_id, queue_id, rx_pkts, nb_pkts)
+{
+    p = &amp;rte_eth_fp_ops[port_id];        <span class="cm">/* 全局数组，按 port 索引 */</span>
+    qd = p-&gt;rxq.data[queue_id];          <span class="cm">/* 驱动私有队列结构指针 */</span>
+    nb_rx = p-&gt;rx_pkt_burst(qd, rx_pkts, nb_pkts);  <span class="cm">/* ← 唯一一跳 */</span>
+    <span class="kw">return</span> nb_rx;
+}</pre></div>
+  <p><span class="badge src">源码实现</span>（rte_ethdev.h:6097-6110；tx 对称在 :6419/6467）。三个编译期开关决定它到底多薄：</p>
+  <ul>
+    <li><code>#ifdef RTE_ETHDEV_DEBUG_RX</code>（:6086）：参数合法性检查。<b>默认 meson 构建不开启</b>（全仓库构建脚本中未见定义该宏的语句，lib/ethdev/meson.build:62 的 debug 分支只加 RTE_FLOW_DEBUG），展开后无检查——port_id 越界是未定义行为，调用者负责。<span class="badge src">源码实现</span></li>
+    <li><code>#ifdef RTE_ETHDEV_RXTX_CALLBACKS</code>（:6112）：收包后回调链（抓包/统计钩子）。开启时每 burst 多一次原子 load 判断回调是否存在。</li>
+    <li><code>rte_ethdev_trace_rx_burst</code>（:6130）：trace 点，未开 trace 时为空操作。</li>
+  </ul>
+  <p><b>为什么用全局 fp_ops 数组而不是 dev->rx_pkt_burst？</b><code>struct rte_eth_dev</code> 很大，冷字段会把热函数指针挤出 cache。独立的 <code>rte_eth_fp_ops</code> 表（rte_ethdev_core.h:87）只放热字段：注释原话 "Rx fast-path functions and related data. 64-bit systems: occupies first 64B line"——RX 一条 cacheline、TX 一条，收包核只拉自己那 64 字节。<span class="badge">注释说明</span>+<span class="badge src">源码实现</span></p>
+
+  <h2>ixgbe 收包：ixgbe_recv_pkts 逐段拆解</h2>
+  <p>入口 <code>drivers/net/ixgbe/ixgbe_rxtx.c:1784</code> <span class="badge src">源码实现</span>。核心循环（1811-1958）五件事：</p>
+  <div class="src"><div class="src-h"><span class="path">drivers/net/ixgbe/ixgbe_rxtx.c:1824-1836（DD 检查与内存序）</span></div><pre>rxdp = &amp;rx_ring[rx_id];
+staterr = rxdp-&gt;wb.upper.status_error;
+<span class="kw">if</span> (!(staterr &amp; rte_cpu_to_le_32(IXGBE_RXDADV_STAT_DD)))
+    <span class="kw">break</span>;                          <span class="cm">/* 没包，立刻返回 */</span>
+rte_atomic_thread_fence(__ATOMIC_ACQUIRE);  <span class="cm">/* DD 先读，其余字段后读 */</span>
+rxd = *rxdp;                        <span class="cm">/* 整个描述符拷到栈上 */</span></pre></div>
+  <p>注释解释了 volatile + fence 的双重必要性（:1813-1823 原话节选）："the DD status bit must not be read after any other descriptor fields… to prevent the CPU from executing out of order, we need to use a proper memory barrier"。<b>DD 位是网卡和 CPU 之间的唯一同步协议</b>：网卡 DMA 完数据最后写 DD；CPU 见 DD 才读其它字段。acquire fence 防止 CPU 乱序把"读长度"提到"读 DD"之前拿到旧值。<span class="badge">注释说明</span></p>
+  <div class="seq">
+    <div class="h">循环体五件事（rx_id 从 rxq->rx_tail 开始）</div>
+    <div>1. 读 DD，无包 break                                <span class="c">:1824-1828</span></div>
+    <div>2. nmb = rte_mbuf_raw_alloc(rxq->mb_pool)           <span class="c">:1870  失败→break，包不丢</span></div>
+    <div>3. 预取下一个 mbuf；每 4 个预取下一批描述符          <span class="c">:1888-1897</span></div>
+    <div>4. 旧 mbuf 出环，新 mbuf IOVA 填回描述符             <span class="c">:1899-1905</span></div>
+    <div>   rxdp->read.hdr_addr = 0; rxdp->read.pkt_addr = dma_addr;</div>
+    <div>5. 填旧 mbuf 元数据: pkt_len(减CRC)/port/ol_flags/    <span class="c">:1919-1957</span></div>
+    <div>   packet_type/hash.rss → rx_pkts[nb_rx++] = rxm</div>
+    <div class="h">循环外收尾</div>
+    <div>rxq->rx_tail = rx_id                                 <span class="c">:1959</span></div>
+    <div>nb_hold > rx_free_thresh(32)? 写 RDT 寄存器: 攒着     <span class="c">:1971-1981</span></div></div>
+  <p>两个容易读漏的细节：</p>
+  <ul>
+    <li><b>分配失败不丢包</b>：注释原话（:1846-1852）"This policy do not drop the packet received in the RX descriptor for which the allocation of a new mbuf failed. Thus, it allows that packet to be later retrieved"。rx_tail 不推进，下轮重收。副作用是环可能被占满，注释说网卡可用流控反压（"back-pressure flow control frames"）。<span class="badge">注释说明</span></li>
+    <li><b>RDT 写的是 rx_id-1</b>：注释（:1962-1968）"Update the RDT with the value of the last processed RX descriptor minus 1, to guarantee that the RDT register is never equal to the RDH register, which creates a 'full' ring situation from the hardware point of view"。硬件语义陷阱，软件必须绕。<span class="badge">注释说明</span></li>
+  </ul>
+
+  <h2>ixgbe 发包：ixgbe_xmit_pkts</h2>
+  <p>入口 <code>ixgbe_rxtx.c:623</code> <span class="badge src">源码实现</span>。流程：<b>先回收再发送</b>——<code>ixgbe_tx_free_bufs</code>（:101）扫描 sw_ring 里上次发送的 mbuf，查硬件回写的 DD 位确认已发完才 <code>rte_mbuf_raw_free</code> 批量还池；然后为每个待发包填 TX 描述符（数据 IOVA、长度、DCMD 命令位），周期性插 <code>IXGBE_ADVTXD_DCMD_RS</code>（Report Status，:276）要求网卡回写完成状态；最后写 TDT 门铃。回收粒度由 <code>tx_rs_thresh=32 / tx_free_thresh=32</code> 控制（ixgbe_ethdev.c:86-90 <span class="badge src">源码实现</span>）。</p>
+  <div class="note warn"><b>为什么"先回收再发送"？</b>TX 环是定长的，不回收旧描述符就没有空位放新包。这也解释了 <code>rte_eth_tx_burst</code> 返回值可能小于请求数的另一种原因：环满了。没发出去的 mbuf 仍在应用手里，必须自己处理（重试或 free），l2fwd 用 tx_buffer 的错误回调计数丢弃（main.c:862-864）。</div>
+
+  <h2>驱动怎么被选中：函数指针的运行时多态</h2>
+  <p><code>ixgbe_set_rx_function</code>（ixgbe_rxtx.c:4851，dev_start 路径调用）按条件挑函数 <span class="badge src">源码实现</span>：</p>
+  <div class="stack">
+    <div class="layer"><span class="n">LRO 开?</span><div class="d">→ <code>ixgbe_recv_pkts_lro_bulk_alloc / _single_alloc</code>（:4877-4885）</div></div>
+    <div class="layer"><span class="n">scatter 开?</span><div class="d">→ 向量可用则 <code>ixgbe_recv_scattered_pkts_vec</code>，否则标量 scatter 版（:4887-4900）</div></div>
+    <div class="layer"><span class="n">向量条件满足?</span><div class="d">→ <code>ixgbe_recv_pkts_vec</code>（:4931；条件=SIMD≥128 且 bulk alloc 允许，:4860-4868）</div></div>
+    <div class="layer"><span class="n">都不行</span><div class="d">→ 标量 <code>ixgbe_recv_pkts</code>（bulk 或 single alloc 变体）</div></div>
+  </div>
+  <p>C 语言没有虚函数表，DPDK 用<b>结构体里的函数指针 + 初始化时赋值</b>实现同样的多态。同一个二进制里所有变体都编译好了，运行时按硬件能力和配置选择——这就是"宏和条件编译要说明实际展开成什么"的活例子：<code>#if defined(RTE_ARCH_X86) || defined(RTE_ARCH_ARM)</code>（:4894-4897）在 x86 Linux 构建中为真，recycle 回填函数被赋值为向量版。</p>
+
+  <h2>关键参数与默认值（ixgbe）</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>参数</th><th>默认</th><th>源码</th><th>影响</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">rx_free_thresh</td><td>32</td><td class="mono">ixgbe_ethdev.c:81</td><td>攒多少描述符才写 RDT；太大→网卡缺空位丢包，太小→MMIO 频繁</td></tr>
+      <tr><td class="mono">tx_free_thresh</td><td>32</td><td class="mono">ixgbe_ethdev.c:86</td><td>TX mbuf 回收批量</td></tr>
+      <tr><td class="mono">tx_rs_thresh</td><td>32</td><td class="mono">ixgbe_ethdev.c:90</td><td>多少描述符插一个 RS 位（回写完成状态）</td></tr>
+      <tr><td class="mono">RX/TX 描述符数</td><td>l2fwd 请求 1024</td><td class="mono">main.c:58-59</td><td>环深=允许的突发缓冲；受驱动 32~4096 限制</td></tr>
+      <tr><td class="mono">RTE_PMD_IXGBE_RX_MAX_BURST</td><td>32</td><td class="mono">ixgbe_rxtx.h:31</td><td>驱动内部批量上限</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>常见误区</h2>
+  <div class="note danger"><b>"ethdev 层做了很多包处理"。</b>没有。热路径上它只有数组索引+函数指针调用；RSS 哈希、checksum 校验都是<b>网卡硬件</b>做的，驱动只是把结果抄进 mbuf（ol_flags/hash 字段）。软件协议栈？DPDK 核心库不含 TCP/IP 协议栈，要自己写或用 lib/net、第三方栈。<span class="badge src">源码实现</span>（热路径薄）+<span class="badge inf">推断</span>（生态描述）</div>
+  <div class="note danger"><b>"一个队列可以多个线程同时收"。</b>RX 队列无锁保护，必须单线程轮询；TX 默认同样（除非驱动声明 MT_LOCKFREE offload，rte_ethdev.h:1588）。多线程共享队列=描述符环竞争损坏。正确姿势：RSS 多队列每核一个。</div>
+  <div class="note danger"><b>"port_id 就是网卡物理口号"。</b>port_id 是 probe 顺序分配的 ethdev 索引，重启/热插拔后可能变。生产配置用 PCI BDF（<code>-a 0000:03:00.0</code>）钉住设备。</div>
+
+  <div class="footer">基线：DPDK v24.03.0-rc3 · commit 80ecef6d1f71 · 下一篇 <a href="fastpath.html">05 高性能路径 →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

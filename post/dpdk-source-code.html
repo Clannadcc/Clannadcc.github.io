@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>DPDK 源码学习报告 · 收发包全链路，从网线到网线 | clannadcc's Blog</title><meta name="author" content="clannadcc"><meta name="copyright" content="clannadcc"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="DPDK 的核心就一句话：内核不再碰网卡，用户态程序用独占的 CPU 核死循环轮询网卡队列，数据包通过 DMA 直接写进用户态大页内存里的 mbuf，全程零系统调用、零中断、零拷贝。但围绕这一句话，它长出了一套环境抽象层（EAL）、一个两 cacheline 布局的包描述符（mbuf）、一个三层借还的对象池（mempool）、一个四指针无锁环（rte_ring）、一层薄如纸的函数指针抽象（ethd">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DPDK 源码学习报告 · 收发包全链路，从网线到网线">
+<meta property="og:url" content="https://clannadcc.github.io/post/dpdk-source-code.html">
+<meta property="og:site_name" content="clannadcc&#39;s Blog">
+<meta property="og:description" content="DPDK 的核心就一句话：内核不再碰网卡，用户态程序用独占的 CPU 核死循环轮询网卡队列，数据包通过 DMA 直接写进用户态大页内存里的 mbuf，全程零系统调用、零中断、零拷贝。但围绕这一句话，它长出了一套环境抽象层（EAL）、一个两 cacheline 布局的包描述符（mbuf）、一个三层借还的对象池（mempool）、一个四指针无锁环（rte_ring）、一层薄如纸的函数指针抽象（ethd">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://clannadcc.github.io/img/cover-2.svg">
+<meta property="article:published_time" content="2026-12-08T05:40:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T05:44:55.000Z">
+<meta property="article:author" content="clannadcc">
+<meta property="article:tag" content="源码分析">
+<meta property="article:tag" content="DPDK">
+<meta property="article:tag" content="PMD">
+<meta property="article:tag" content="mbuf">
+<meta property="article:tag" content="无锁队列">
+<meta property="article:tag" content="零拷贝">
+<meta property="article:tag" content="大页内存">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://clannadcc.github.io/img/cover-2.svg"><link rel="shortcut icon" href="/favicon.ico"><link rel="canonical" href="https://clannadcc.github.io/post/dpdk-source-code.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=4.13.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.min.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"找不到您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  noticeOutdate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false},
+  copy: {
+    success: '复制成功',
+    error: '复制错误',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'fancybox',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.11.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyload: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'DPDK 源码学习报告 · 收发包全链路，从网线到网线',
+  isPost: true,
+  isHome: false,
+  isHighlightShrink: false,
+  isToc: true,
+  postUpdate: '2026-12-08 13:44:55'
+}</script><script>(win=>{
+      win.saveToLocal = {
+        set: (key, value, ttl) => {
+          if (ttl === 0) return
+          const now = Date.now()
+          const expiry = now + ttl * 86400000
+          const item = {
+            value,
+            expiry
+          }
+          localStorage.setItem(key, JSON.stringify(item))
+        },
+      
+        get: key => {
+          const itemStr = localStorage.getItem(key)
+      
+          if (!itemStr) {
+            return undefined
+          }
+          const item = JSON.parse(itemStr)
+          const now = Date.now()
+      
+          if (now > item.expiry) {
+            localStorage.removeItem(key)
+            return undefined
+          }
+          return item.value
+        }
+      }
+    
+      win.getScript = (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        script.onerror = reject
+        script.onload = script.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          script.onload = script.onreadystatechange = null
+          resolve()
+        }
+
+        Object.keys(attr).forEach(key => {
+          script.setAttribute(key, attr[key])
+        })
+
+        document.head.appendChild(script)
+      })
+    
+      win.getCSS = (url, id = false) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onerror = reject
+        link.onload = link.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          link.onload = link.onreadystatechange = null
+          resolve()
+        }
+        document.head.appendChild(link)
+      })
+    
+      win.activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      win.activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+      const t = saveToLocal.get('theme')
+    
+          const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+          const isLightMode = window.matchMedia('(prefers-color-scheme: light)').matches
+          const isNotSpecified = window.matchMedia('(prefers-color-scheme: no-preference)').matches
+          const hasNoSupport = !isDarkMode && !isLightMode && !isNotSpecified
+
+          if (t === undefined) {
+            if (isLightMode) activateLightMode()
+            else if (isDarkMode) activateDarkMode()
+            else if (isNotSpecified || hasNoSupport) {
+              const now = new Date()
+              const hour = now.getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            window.matchMedia('(prefers-color-scheme: dark)').addListener(e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else if (t === 'light') activateLightMode()
+          else activateDarkMode()
+        
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        if (asideStatus === 'hide') {
+          document.documentElement.classList.add('hide-aside')
+        } else {
+          document.documentElement.classList.remove('hide-aside')
+        }
+      }
+    
+      const detectApple = () => {
+        if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
+          document.documentElement.classList.add('apple')
+        }
+      }
+      detectApple()
+    })(window)</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img is-center"><img src="/data/avt.jpeg" onerror="onerror=null;src='/img/friend_404.gif'" alt="avatar"/></div><div class="sidebar-site-data site-data is-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">99</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><hr class="custom-hr"/><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/page/wiki/"><i class="fa-fw fas fa-book-open"></i><span> 知识库</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/page/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url('/img/cover-2.svg')"><nav id="nav"><span id="blog-info"><a href="/" title="clannadcc's Blog"><span class="site-name">clannadcc's Blog</span></a></span><div id="menus"><div id="search-button"><a class="site-page social-icon search" href="javascript:void(0);"><i class="fas fa-search fa-fw"></i><span> 搜索</span></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/page/wiki/"><i class="fa-fw fas fa-book-open"></i><span> 知识库</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/page/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><a class="site-page" href="javascript:void(0);"><i class="fas fa-bars fa-fw"></i></a></div></div></nav><div id="post-info"><h1 class="post-title">DPDK 源码学习报告 · 收发包全链路，从网线到网线</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-08T05:40:00.000Z" title="发表于 2026-12-08 13:40:00">2026-12-08</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-08T05:44:55.000Z" title="更新于 2026-12-08 13:44:55">2026-12-08</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/">源码分析</a><i class="fas fa-angle-right post-meta-separator"></i><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/%E9%AB%98%E6%80%A7%E8%83%BD%E7%BD%91%E7%BB%9C/">高性能网络</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title="DPDK 源码学习报告 · 收发包全链路，从网线到网线"><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">阅读量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="post-content" id="article-container"><p>DPDK 的核心就一句话：<strong>内核不再碰网卡，用户态程序用独占的 CPU 核死循环轮询网卡队列，数据包通过 DMA 直接写进用户态大页内存里的 mbuf，全程零系统调用、零中断、零拷贝。</strong>但围绕这一句话，它长出了一套环境抽象层（EAL）、一个两 cacheline 布局的包描述符（mbuf）、一个三层借还的对象池（mempool）、一个四指针无锁环（rte_ring）、一层薄如纸的函数指针抽象（ethdev）和六十多个轮询驱动（PMD）。</p>
+<p>这份报告以 <code>examples/l2fwd</code> 为主线，把”一个包从网线进、从网线出”的每一环拆到源码级。目标不是读完 300 万行，而是<strong>建立心智模型</strong>：先看全景，再看包的旅程，最后才进各模块。每条结论标 <code>文件:行号</code>，区分<strong>源码实现 &#x2F; 注释说明 &#x2F; 推断 &#x2F; 未确认</strong>四种可信度；结构性事实（字段表、行号映射、参数默认值）全部由脚本从源码解析生成，不手抄。</p>
+<span id="more"></span>
+
+<h2 id="基线"><a href="#基线" class="headerlink" title="基线"></a>基线</h2><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>源码</td>
+<td><code>/Users/cooldercoolder/git/dpdk</code></td>
+</tr>
+<tr>
+<td>commit</td>
+<td><code>80ecef6d1f71fcebc0a51d7cabc51f73ee142ff2</code></td>
+</tr>
+<tr>
+<td>版本</td>
+<td>v24.03.0-rc3</td>
+</tr>
+<tr>
+<td>主线</td>
+<td><code>examples/l2fwd/main.c</code> 932 行（二层转发骨架）</td>
+</tr>
+<tr>
+<td>驱动样本</td>
+<td><code>drivers/net/ixgbe/ixgbe_rxtx.c</code>（Intel 10G 标量+向量路径）</td>
+</tr>
+<tr>
+<td>关键文件</td>
+<td><code>lib/eal/linux/eal.c</code> 1443 行 · <code>lib/mbuf/rte_mbuf_core.h</code> 771 行 · <code>lib/mempool/rte_mempool.h</code> 1995 行 · <code>lib/ethdev/rte_ethdev.h</code> 6924 行</td>
+</tr>
+<tr>
+<td>事实生成</td>
+<td><code>gen_facts.py</code> 解析出 27 个 mbuf 字段、37 个 EAL 长选项、23 个宏默认值、45 个函数行号映射</td>
+</tr>
+</tbody></table>
+<h2 id="模块导览"><a href="#模块导览" class="headerlink" title="模块导览"></a>模块导览</h2><table>
+<thead>
+<tr>
+<th>#</th>
+<th>模块</th>
+<th>一句话重点</th>
+<th>页面</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00</td>
+<td>收发包主流程</td>
+<td>可播放动画：8 步标量路径 &#x2F; 向量路径切换，DMA→DD 位→mbuf 换血→攒批→门铃</td>
+<td><a href="/course/dpdk/packet.html">进入</a></td>
+</tr>
+<tr>
+<td>01</td>
+<td>EAL 与线程模型</td>
+<td><code>rte_eal_init</code> 20 余步流水；lcore&#x3D;绑死物理核的 pthread；VFIO 让用户态安全 DMA</td>
+<td><a href="/course/dpdk/eal.html">进入</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td>mbuf &#x2F; mempool</td>
+<td>128B 描述符两条 cacheline；per-lcore 缓存让借还<strong>零原子操作</strong></td>
+<td><a href="/course/dpdk/memory.html">进入</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td>无锁 ring</td>
+<td>CAS 只保护”预约”，搬运并行，tail 按序发布——附 8 步竞争动画</td>
+<td><a href="/course/dpdk/ring.html">进入</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td>ethdev 与 PMD</td>
+<td>通用层只有函数指针一跳；ixgbe 收包五件事逐段拆解</td>
+<td><a href="/course/dpdk/pmd.html">进入</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td>高性能路径</td>
+<td>SSE 一条指令处理 4 描述符；FAST_FREE 契约；RSS；LPM 查表</td>
+<td><a href="/course/dpdk/fastpath.html">进入</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td>运维与构建</td>
+<td>testpmd、devbind&#x2F;hugepages 工具、meson 构建、无网卡 vdev 实验</td>
+<td><a href="/course/dpdk/ops.html">进入</a></td>
+</tr>
+</tbody></table>
+<p>行前提醒：<a href="/course/dpdk/index.html">全景架构图</a>节点可点击跳转，是建立全局印象最快的方式。</p>
+<h2 id="工具页"><a href="#工具页" class="headerlink" title="工具页"></a>工具页</h2><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="/course/dpdk/structs.html">结构体浏览器</a></td>
+<td>rte_mbuf &#x2F; rte_ring &#x2F; rte_mempool_cache 逐字段表格，含行号、条件编译分支、源码注释原文，<strong>脚本生成</strong></td>
+</tr>
+<tr>
+<td><a href="/course/dpdk/params.html">参数手册</a></td>
+<td>28 条精选参数按”影响大 &#x2F; 常调 &#x2F; 易误解”筛选 + 37 个 EAL 选项全量表 + 宏默认值表，可搜索&#x2F;筛选&#x2F;排序</td>
+</tr>
+<tr>
+<td><a href="/course/dpdk/glossary.html">术语表</a></td>
+<td>35 个术语中英对照，每条附源码位置</td>
+</tr>
+<tr>
+<td><a href="/course/dpdk/check.html">自检清单</a></td>
+<td>56 条关键结论逐条标注可信度，含已知局限的诚实声明</td>
+</tr>
+</tbody></table>
+<h2 id="五个最值得记住的源码细节"><a href="#五个最值得记住的源码细节" class="headerlink" title="五个最值得记住的源码细节"></a>五个最值得记住的源码细节</h2><p><strong>① 收包的本质是”mbuf 换血”，不是拷贝。</strong><br><code>ixgbe_recv_pkts</code>（<code>ixgbe_rxtx.c:1784</code>）里，旧 mbuf 装着网卡 DMA 好的数据交给应用，同时从 mempool 拿一个新 mbuf 把它的 IOVA 填回描述符（<code>:1899-1905</code>）。交接的是指针，数据一直躺在大页里没动过——这就是零拷贝的实现形态。分配失败时<strong>不丢包</strong>：rx_tail 不推进，下轮重收（<code>:1846-1860</code> 注释原话 “This policy do not drop the packet”）。</p>
+<p><strong>② DD 位是软硬件之间唯一的同步协议。</strong><br>网卡 DMA 完数据最后置 DD（Descriptor Done）位；CPU 见 DD 才读其它字段。源码用 volatile + acquire fence 双保险防乱序（<code>ixgbe_rxtx.c:1813-1836</code>），注释明确解释了为什么 “the DD status bit must not be read after any other descriptor fields”。没有中断、没有锁，就靠这一个 bit。</p>
+<p><strong>③ 门铃寄存器要攒着按。</strong><br>每写一次 RDT&#x2F;TDT 都是一次几百 ns 的 PCIe 事务。ixgbe 攒够 <code>rx_free_thresh=32</code> 个空描述符才写一次 RDT（<code>ixgbe_rxtx.c:1971-1981</code>），而且写的是 <code>rx_id-1</code>——注释说这是防止 RDT&#x3D;&#x3D;RDH 被硬件误判为环满。应用侧同理：<code>tx_buffer</code> 攒 32 个包或超 100µs 才真正 <code>tx_burst</code>（<code>l2fwd/main.c:52,244-251</code>）。</p>
+<p><strong>④ 无锁 ring 的 CAS 只保护”预约”。</strong><br><code>__rte_ring_move_prod_head</code>（<code>rte_ring_c11_pvt.h:55</code>）用 CAS 抢 head 区间，抢到后各线程<strong>并行</strong> memcpy 自己的槽位，最后 tail 必须等前序完成才能按序 release（<code>:15-29</code>）。临界区被压缩到一条指令，这是它比自旋锁队列快的根本原因。注意 SP&#x2F;SC 标志是<strong>正确性约束</strong>：设了 SP 再多线程入队，head 普通写直接互相覆盖。</p>
+<p><strong>⑤ 热路径薄到只剩一次间接跳转。</strong><br><code>rte_eth_rx_burst</code>（<code>rte_ethdev.h:6079</code>）展开后就是 <code>rte_eth_fp_ops[port_id].rx_pkt_burst(qd, …)</code> 一跳。参数校验全包在 <code>#ifdef RTE_ETHDEV_DEBUG_RX</code> 里，默认构建不定义。fp_ops 表 RX&#x2F;TX 各占一条 cacheline（<code>rte_ethdev_core.h:87</code>），收包核只拉自己那 64 字节。</p>
+<h2 id="三个最容易踩的坑"><a href="#三个最容易踩的坑" class="headerlink" title="三个最容易踩的坑"></a>三个最容易踩的坑</h2><p><strong>① <code>--no-huge</code> 不是”只是不用大页”。</strong><br>它连内存都缩到 64MB（<code>MEMSIZE_IF_NO_HUGE_PAGE</code>，<code>eal.c:58</code>），物理地址不稳定，物理网卡 DMA 基本不可用。只配 vdev 做功能冒烟。</p>
+<p><strong>② ring 请求 1024 实际只能放 1023。</strong><br>默认 <code>capacity = size - 1</code>（留一格分辨满&#x2F;空，<code>rte_ring_core.h:126-128</code>）。要精确容量加 <code>RING_F_EXACT_SZ</code>，代价是内部向上取 2 的幂。</p>
+<p><strong>③ 开了 MBUF_FAST_FREE 就不能发 clone 包。</strong><br>契约写在注释里（<code>rte_ethdev.h:1591-1595</code>）：同队列所有 mbuf 必须同池且 refcnt&#x3D;1。违约后果是驱动把不该还的对象还进池——池污染，随后随机崩溃。这是<strong>用契约换性能</strong>的设计，机制不校验，全靠应用自觉。</p>
+<h2 id="与站内其它课程的关系"><a href="#与站内其它课程的关系" class="headerlink" title="与站内其它课程的关系"></a>与站内其它课程的关系</h2><p><a href="/course/libpcap/index.html">libpcap 课程</a>讲”包如何从内核拷到用户态”（慢），<a href="/course/ovs/index.html">OVS 课程</a>讲”内核流表缓存转发”（快），DPDK 则是”根本不让内核参与数据面”（更快）。三者对照读，Linux 网络栈的性能取舍就通了。</p>
+<h2 id="方法与局限"><a href="#方法与局限" class="headerlink" title="方法与局限"></a>方法与局限</h2><ul>
+<li>全部结构性事实由 <code>gen_facts.py</code> 从源码解析（字段表带条件编译分支标注，函数行号 45&#x2F;45 命中）。</li>
+<li>驱动只逐行核验了 ixgbe；RTS&#x2F;HTS ring 变体、meter&#x2F;sched 库仅确认存在，未逐行核验。</li>
+<li>无网卡 vdev 实验命令为组合推断，未实测（分析环境为 macOS）。</li>
+<li>性能数量级（14.88Mpps@10G 等）为算术推断，非实测。</li>
+<li>详见<a href="/course/dpdk/check.html">自检清单</a>：56 条结论逐条标注。</li>
+</ul>
+
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://clannadcc.github.io">clannadcc</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://clannadcc.github.io/post/dpdk-source-code.html">https://clannadcc.github.io/post/dpdk-source-code.html</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来自 <a href="https://clannadcc.github.io" target="_blank">clannadcc's Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90/">源码分析</a><a class="post-meta__tags" href="/tags/DPDK/">DPDK</a><a class="post-meta__tags" href="/tags/PMD/">PMD</a><a class="post-meta__tags" href="/tags/mbuf/">mbuf</a><a class="post-meta__tags" href="/tags/%E6%97%A0%E9%94%81%E9%98%9F%E5%88%97/">无锁队列</a><a class="post-meta__tags" href="/tags/%E9%9B%B6%E6%8B%B7%E8%B4%9D/">零拷贝</a><a class="post-meta__tags" href="/tags/%E5%A4%A7%E9%A1%B5%E5%86%85%E5%AD%98/">大页内存</a></div><div class="post_share"><div class="social-share" data-image="/img/cover-2.svg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.3/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.3/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><div class="prev-post pull-left"><a href="/post/ebpf-cilium-source-code-course.html" title="eBPF + Cilium 源码课 · 一个包从网卡到 Pod 的内核旁路之旅"><img class="cover" src="/img/cover-4.svg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="pagination-info"><div class="label">上一篇</div><div class="prev_info">eBPF + Cilium 源码课 · 一个包从网卡到 Pod 的内核旁路之旅</div></div></a></div><div class="next-post pull-right"><a href="/post/nvidia-stack-source-code-course.html" title="NVIDIA 全栈源码课 · 一次 AllReduce 从 GPU 硬件到 NCCL 的 20 步接力"><img class="cover" src="/img/cover-1.svg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="pagination-info"><div class="label">下一篇</div><div class="next_info">NVIDIA 全栈源码课 · 一次 AllReduce 从 GPU 硬件到 NCCL 的 20 步接力</div></div></a></div></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><div><a href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记"><img class="cover" src="/img/cover-2.svg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-08</div><div class="title">CPython 源码课 · 一行 print 的 16 步诞生记</div></div></a></div><div><a href="/post/llama-cpp-source-code-course.html" title="llama.cpp 源码课 · 一个 token 的 16 步诞生记"><img class="cover" src="/img/cover-1.svg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-08</div><div class="title">llama.cpp 源码课 · 一个 token 的 16 步诞生记</div></div></a></div><div><a href="/post/ovs-source-code.html" title="Open vSwitch 源码学习报告 · 从进程模型到数据面"><img class="cover" src="/img/cover-3.svg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-17</div><div class="title">Open vSwitch 源码学习报告 · 从进程模型到数据面</div></div></a></div><div><a href="/post/source-code-roadmap.html" title="源码分析 · 栏目路线图"><img class="cover" src="/img/cover-3.svg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-17</div><div class="title">源码分析 · 栏目路线图</div></div></a></div><div><a href="/post/centos7-kernel-source-code-course.html" title="CentOS 7 内核源码导读 · 从一次 read() 走到底"><img class="cover" src="/img/cover-2.svg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-01</div><div class="title">CentOS 7 内核源码导读 · 从一次 read() 走到底</div></div></a></div><div><a href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"><img class="cover" src="/img/cover-5.svg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="title">智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码</div></div></a></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="is-center"><div class="avatar-img"><img src="/data/avt.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info__name">clannadcc</div><div class="author-info__description">把一件小事拆成十几个环节，每个环节都小到可以单独读完。</div></div><div class="card-info-data site-data is-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">99</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Clannadcc"><i class="fab fa-github"></i><span>GitHub</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">源码研读写架构与主流程，故障排查给可直接抄的步骤。两栏都在导航里。</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9F%BA%E7%BA%BF"><span class="toc-number">1.</span> <span class="toc-text">基线</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A8%A1%E5%9D%97%E5%AF%BC%E8%A7%88"><span class="toc-number">2.</span> <span class="toc-text">模块导览</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B7%A5%E5%85%B7%E9%A1%B5"><span class="toc-number">3.</span> <span class="toc-text">工具页</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E4%B8%AA%E6%9C%80%E5%80%BC%E5%BE%97%E8%AE%B0%E4%BD%8F%E7%9A%84%E6%BA%90%E7%A0%81%E7%BB%86%E8%8A%82"><span class="toc-number">4.</span> <span class="toc-text">五个最值得记住的源码细节</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E4%B8%AA%E6%9C%80%E5%AE%B9%E6%98%93%E8%B8%A9%E7%9A%84%E5%9D%91"><span class="toc-number">5.</span> <span class="toc-text">三个最容易踩的坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%8E%E7%AB%99%E5%86%85%E5%85%B6%E5%AE%83%E8%AF%BE%E7%A8%8B%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">6.</span> <span class="toc-text">与站内其它课程的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%8E%E5%B1%80%E9%99%90"><span class="toc-number">7.</span> <span class="toc-text">方法与局限</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/post/flashinfer-source-code-course.html" title="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel"><img src="/img/cover-1.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel"/></a><div class="content"><a class="title" href="/post/flashinfer-source-code-course.html" title="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel">FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel</a><time datetime="2026-12-09T06:30:00.000Z" title="发表于 2026-12-09 14:30:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/nanogpt-source-code-course.html" title="nanoGPT 源码课 · 330 行读懂 Transformer"><img src="/img/cover-4.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="nanoGPT 源码课 · 330 行读懂 Transformer"/></a><div class="content"><a class="title" href="/post/nanogpt-source-code-course.html" title="nanoGPT 源码课 · 330 行读懂 Transformer">nanoGPT 源码课 · 330 行读懂 Transformer</a><time datetime="2026-12-09T03:30:00.000Z" title="发表于 2026-12-09 11:30:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"><img src="/img/cover-5.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"/></a><div class="content"><a class="title" href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码">智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码</a><time datetime="2026-12-09T03:00:00.000Z" title="发表于 2026-12-09 11:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/mooncake-source-code-course.html" title="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅"><img src="/img/cover-3.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅"/></a><div class="content"><a class="title" href="/post/mooncake-source-code-course.html" title="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅">Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅</a><time datetime="2026-12-09T03:00:00.000Z" title="发表于 2026-12-09 11:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记"><img src="/img/cover-2.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CPython 源码课 · 一行 print 的 16 步诞生记"/></a><div class="content"><a class="title" href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记">CPython 源码课 · 一行 print 的 16 步诞生记</a><time datetime="2026-12-08T12:00:00.000Z" title="发表于 2026-12-08 20:00:00">2026-12-08</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2023 - 2026 By clannadcc</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="浅色和深色模式转换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=4.13.0"></script><script src="/js/main.js?v=4.13.0"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.umd.min.js"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="is-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据库加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章" type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=4.13.0"></script></div></div></body></html>

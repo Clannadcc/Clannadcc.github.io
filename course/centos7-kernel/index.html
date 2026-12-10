@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>读懂 CentOS 7 内核 · 从一次 read() 开始 | Clannadcc</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <a class="home" href="/" title="返回 Clannadcc 站点首页">← Clannadcc</a>
+    <div class="kicker">course / centos7-kernel</div>
+    <h1>读懂 CentOS 7 内核</h1>
+    <div class="ver" id="brandVer">3.10.0-862.el7</div>
+  </div>
+  <nav class="nav" id="nav">
+    <div class="nav-group">开始</div>
+    <a href="#p0"><span class="idx">00</span>全景与读法</a>
+    <a href="#p1"><span class="idx">01</span>架构与进程模型</a>
+    <a href="#p2"><span class="idx">02</span>主流程：一次 read()</a>
+    <div class="nav-group">分层</div>
+    <a href="#p3"><span class="idx">03</span>持久化：VFS / ext4</a>
+    <a href="#p4"><span class="idx">04</span>协议栈：TCP/IP</a>
+    <a href="#p5"><span class="idx">05</span>执行引擎：调度 / 内存</a>
+    <a href="#p6"><span class="idx">06</span>高性能：软中断 / NAPI</a>
+    <a href="#p7"><span class="idx">07</span>资源控制：cgroup</a>
+    <a href="#p8"><span class="idx">08</span>运维入口：proc / sysctl</a>
+    <a href="#p9"><span class="idx">09</span>构建、测试与调试</a>
+    <div class="nav-group">工具</div>
+    <a href="#p10"><span class="idx">10</span>数据结构浏览器</a>
+    <a href="#p11"><span class="idx">11</span>参数手册</a>
+    <a href="#p12"><span class="idx">12</span>术语表</a>
+    <a href="#p13"><span class="idx">13</span>自检清单</a>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <button class="btn menu-btn" id="menuBtn" aria-label="菜单">☰</button>
+    <div class="crumb" id="crumb"><b>全景与读法</b></div>
+    <button class="btn" id="themeBtn" title="切换深浅色">◐ 深色</button>
+  </div>
+
+  <div class="wrap">
+
+  <!-- ============ 00 全景 ============ -->
+  <section class="page active" id="p0">
+    <div class="hero">
+      <div class="kicker" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700">CentOS 7 · RHEL 7.5 内核源码导读</div>
+      <h2>这个内核不神秘，<br>它只是把"一次 read()"拆成了三十步</h2>
+      <p>本页面向"会 C 和 Linux 命令、但没读过内核"的读者。不要求你改源码，只要求你在读完之后，能在脑子里放一张图：一个字节从磁盘到你的 <code>buf</code>，中间经过了谁的锁、谁的队列、谁在什么时候被唤醒。</p>
+      <div class="meta-row">
+        <span class="pill">源码 <b id="mUpstream">3.10.0</b></span>
+        <span class="pill">RHEL <b id="mRhel">7.5</b></span>
+        <span class="pill">release <b id="mRel">862.2.3</b></span>
+        <span class="pill">commit <b id="mCommit">4952a507</b></span>
+        <span class="pill"><b id="mLoc">19,083,101</b> 行 C/H</span>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="n" id="stFiles">—</div><div class="l">.c + .h 文件</div></div>
+      <div class="stat"><div class="n" id="stLoc">—</div><div class="l">源码总行数</div></div>
+      <div class="stat"><div class="n" id="stSym">—</div><div class="l">已定位符号</div></div>
+      <div class="stat"><div class="n" id="stParams">—</div><div class="l">可查参数</div></div>
+    </div>
+
+    <div class="note risk">
+      <span class="lbl">先讲清楚这份仓库的边界</span>
+      <p style="margin-bottom:6px">扫描发现：<b>整个仓库 0 个 <code>.S</code> 汇编文件</b>（<code>git ls-files '*.S'</code> 输出为空，<code>arch/x86/kernel/entry_64.S</code> 与 <code>arch/x86/entry/common.c</code> 均不存在）。这只影响一件事——系统调用最前面那几条汇编指令、中断入口的寄存器保存，<b>无法从本仓库源码确认</b>。</p>
+      <p style="margin:0">所以本站在讲到"用户态怎么掉进内核"时，会明确标注 <span class="badge x">未确认</span>，并改用 <code>Documentation/x86/entry_64.txt</code> 的文档描述补位。其余 C 代码路径不受影响。</p>
+    </div>
+
+    <h3>全景架构图 <span class="tag">点击任一模块跳转</span></h3>
+    <p>先说结论：这个内核从入口看是"<b>一张系统调用表 + 两棵树</b>"。一张表是 <span class="sr" data-ref="sys_call_table"></span>，两棵树是左边的<b>文件树</b>（VFS 把路径解析成 dentry/inode）和右边的<b>套接字树</b>（socket 把四元组映射到 sock）。两条路最后都踩在同一个底座上：内存管理、调度器、中断。</p>
+
+    <div class="arch-wrap">
+      <svg viewBox="0 0 680 580" role="img" aria-label="内核全景架构图">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--fg-mute)"/>
+          </marker>
+        </defs>
+
+        <!-- 用户态 -->
+        <g class="arch-node" data-go="p1">
+          <rect class="nd-rect" x="30" y="14" width="620" height="52" rx="8" fill="var(--accent2-soft)" stroke="var(--accent2)" stroke-width="1.2"/>
+          <text x="44" y="34" font-size="11" fill="var(--accent2)" font-weight="700">用户态 · user space</text>
+          <text x="44" y="52" font-size="12" fill="var(--fg-soft)">进程 A（task_struct）　进程 B　线程（共享 mm）　—　只能通过 syscall 进入内核</text>
+        </g>
+        <line x1="340" y1="66" x2="340" y2="84" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+        <!-- 系统调用门 -->
+        <g class="arch-node" data-go="p2">
+          <rect class="nd-rect" x="30" y="86" width="404" height="46" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+          <text x="44" y="105" font-size="11" fill="var(--accent)" font-weight="700">系统调用门 · syscall gate</text>
+          <text x="44" y="122" font-size="11.5" fill="var(--fg-soft)" font-family="var(--mono)">sys_call_table[__NR_read] → SYSCALL_DEFINE3(read, …)</text>
+        </g>
+        <g class="arch-node" data-go="p8">
+          <rect class="nd-rect" x="450" y="86" width="200" height="46" rx="8" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.2"/>
+          <text x="462" y="105" font-size="11" fill="var(--warn)" font-weight="700">运维入口 · procfs</text>
+          <text x="462" y="122" font-size="11.5" fill="var(--fg-soft)">/proc · /sys · ctl_table</text>
+        </g>
+
+        <!-- 两条主干 -->
+        <line x1="150" y1="132" x2="150" y2="148" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+        <line x1="430" y1="132" x2="430" y2="148" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+        <g class="arch-node" data-go="p3">
+          <rect class="nd-rect" x="30" y="150" width="240" height="52" rx="8" fill="var(--bg-elev)" stroke="var(--accent2)" stroke-width="1.3"/>
+          <text x="42" y="169" font-size="11" fill="var(--accent2)" font-weight="700">VFS · 虚拟文件系统</text>
+          <text x="42" y="186" font-size="11" fill="var(--fg-soft)" font-family="var(--mono)">file · dentry · inode · super_block</text>
+        </g>
+        <g class="arch-node" data-go="p4">
+          <rect class="nd-rect" x="410" y="150" width="240" height="52" rx="8" fill="var(--bg-elev)" stroke="var(--accent2)" stroke-width="1.3"/>
+          <text x="422" y="169" font-size="11" fill="var(--accent2)" font-weight="700">套接字层 · socket</text>
+          <text x="422" y="186" font-size="11" fill="var(--fg-soft)" font-family="var(--mono)">socket · sock · sk_buff</text>
+        </g>
+
+        <line x1="150" y1="202" x2="150" y2="218" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+        <line x1="530" y1="202" x2="530" y2="218" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+        <g class="arch-node" data-go="p3">
+          <rect class="nd-rect" x="30" y="220" width="240" height="52" rx="8" fill="var(--bg-elev)" stroke="var(--border)" stroke-width="1.2"/>
+          <text x="42" y="239" font-size="11" fill="var(--fg-soft)" font-weight="700">ext4 + 页缓存</text>
+          <text x="42" y="256" font-size="11" fill="var(--fg-mute)" font-family="var(--mono)">ext4_da_write_begin / writepages</text>
+        </g>
+        <g class="arch-node" data-go="p4">
+          <rect class="nd-rect" x="410" y="220" width="240" height="52" rx="8" fill="var(--bg-elev)" stroke="var(--border)" stroke-width="1.2"/>
+          <text x="422" y="239" font-size="11" fill="var(--fg-soft)" font-weight="700">TCP / IP</text>
+          <text x="422" y="256" font-size="11" fill="var(--fg-mute)" font-family="var(--mono)">tcp_v4_rcv → tcp_rcv_established</text>
+        </g>
+
+        <line x1="150" y1="272" x2="150" y2="288" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+        <line x1="530" y1="272" x2="530" y2="288" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+        <g class="arch-node" data-go="p3">
+          <rect class="nd-rect" x="30" y="290" width="240" height="52" rx="8" fill="var(--bg-elev)" stroke="var(--border)" stroke-width="1.2"/>
+          <text x="42" y="309" font-size="11" fill="var(--fg-soft)" font-weight="700">块层 · block layer</text>
+          <text x="42" y="326" font-size="11" fill="var(--fg-mute)" font-family="var(--mono)">bio → 调度器 → 驱动 → 盘</text>
+        </g>
+        <g class="arch-node" data-go="p6">
+          <rect class="nd-rect" x="410" y="290" width="240" height="52" rx="8" fill="var(--bg-elev)" stroke="var(--purple)" stroke-width="1.3"/>
+          <text x="422" y="309" font-size="11" fill="var(--purple)" font-weight="700">网卡驱动 · NAPI / GRO</text>
+          <text x="422" y="326" font-size="11" fill="var(--fg-mute)" font-family="var(--mono)">napi_gro_receive · process_backlog</text>
+        </g>
+
+        <line x1="340" y1="342" x2="340" y2="358" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+
+        <!-- 底座 -->
+        <g class="arch-node" data-go="p5">
+          <rect class="nd-rect" x="30" y="360" width="620" height="54" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+          <text x="44" y="380" font-size="11" fill="var(--ok)" font-weight="700">公共底座 ① 内存管理 · memory management</text>
+          <text x="44" y="399" font-size="11.5" fill="var(--fg-soft)">伙伴系统（4K 页）→ SLUB（小对象）→ 页缓存 / 回收（kswapd）→ 缺页异常</text>
+        </g>
+        <line x1="340" y1="414" x2="340" y2="428" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+        <g class="arch-node" data-go="p6">
+          <rect class="nd-rect" x="30" y="430" width="620" height="54" rx="8" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.3"/>
+          <text x="44" y="450" font-size="11" fill="var(--purple)" font-weight="700">公共底座 ② 调度与中断 · scheduling &amp; IRQ</text>
+          <text x="44" y="469" font-size="11.5" fill="var(--fg-soft)">CFS（vruntime 红黑树）· 硬中断 → 软中断 → ksoftirqd · 时钟 tick</text>
+        </g>
+        <line x1="340" y1="484" x2="340" y2="498" stroke="var(--fg-mute)" stroke-width="1.2" marker-end="url(#ar)"/>
+        <g>
+          <rect x="30" y="500" width="620" height="42" rx="8" fill="var(--bg-sunken)" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="44" y="519" font-size="11" fill="var(--fg-mute)" font-weight="700">硬件 · hardware</text>
+          <text x="44" y="535" font-size="11.5" fill="var(--fg-mute)">CPU / DRAM / 磁盘（块设备队列）/ 网卡（DMA 环形缓冲区）</text>
+        </g>
+      </svg>
+    </div>
+    <div class="arch-hint">左路是"读文件"，右路是"收网络包"；两条路最终都由内存分配与调度器托底。</div>
+
+    <h3>怎么读这份报告 <span class="tag">5 分钟建立路线</span></h3>
+    <div class="grid c3">
+      <div class="card tight"><h4>① 先看一张图</h4><p style="font-size:13.5px;margin:0">上面的全景图。记住两条纵线（文件 / 网络）和两层底座（内存 / 调度中断），后面所有章节都挂在这张图上。</p></div>
+      <div class="card tight"><h4>② 再看一条路</h4><p style="font-size:13.5px;margin:0">第 02 章用可播放的分步动画走一遍 <code>read()</code>，并能在"命中页缓存"和"真的读盘"之间切换。这一段是全站重心。</p></div>
+      <div class="card tight"><h4>③ 最后查细节</h4><p style="font-size:13.5px;margin:0">第 10–12 章是工具：结构体字段表、可搜索参数手册、术语表。读到不懂的词就跳过去查。</p></div>
+    </div>
+
+    <h3>可信度约定 <span class="tag">全文通用</span></h3>
+    <p>本站在每条结论后标注来源强度。你可以据此决定"要不要信"：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:110px">标记</th><th>含义</th><th>例子</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge s">源码</span></td><td>在源码里能直接读到实现，行号由脚本从仓库解析生成，不是手抄</td><td><span class="sr" data-ref="vfs_read"></span></td></tr>
+        <tr><td><span class="badge c">注释</span></td><td>源码注释或 <code>Documentation/</code> 明确写出，会引原话</td><td><code>Documentation/x86/entry_64.txt</code></td></tr>
+        <tr><td><span class="badge i">推断</span></td><td>由代码结构或机制推出，源码没有一句话直说；可能是对的，但要自己复核</td><td>"关掉 CFS_BANDWIDTH 后 cpu.cfs_quota_us 不可用"</td></tr>
+        <tr><td><span class="badge x">未确认</span></td><td>本仓库缺料或没找到，本站不编造；会写清缺什么</td><td>系统调用汇编入口 <code>system_call</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>仓库体量分布 <span class="tag">脚本统计</span></h3>
+    <p>为什么读内核容易迷路：<b>63% 的代码在 <code>drivers/</code></b>。真正决定"系统怎么运转"的 <code>kernel/ + mm/ + fs/ + net/</code> 加起来不到 13%。所以本报告不碰驱动，只在必要处提一句。</p>
+    <div id="dirBars"></div>
+  </section>
+
+  <!-- ============ 01 架构与进程模型 ============ -->
+  <section class="page" id="p1">
+    <h2 class="title"><span class="num">MODULE 01</span>整体架构与进程 / 线程模型</h2>
+    <p class="lede">内核不是"一个很大的程序"，而是<b>一堆被中断和系统调用反复切入切出的函数</b>。理解这一点，后面所有"锁为什么这么加""为什么要有 per-CPU 变量"才有落点。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">把整台机器想成一家 24 小时营业的银行：<strong>柜员</strong>是 CPU 核，<strong>客户</strong>是进程，<strong>大堂经理</strong>是调度器。客户不能自己进金库（硬件），只能填单子（系统调用）递给柜员；柜员手上永远只有一位客户，但可以随时被"更急的单子"打断（中断）。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v">Linux 是<strong>单体内核（monolithic kernel）</strong>：文件系统、网络协议栈、设备驱动都跑在同一地址空间、同一特权级（ring 0）。进程是<strong>资源容器 + 执行流</strong>的统一抽象，用 <code>task_struct</code> 表示；线程与进程在核内<b>没有类型区别</b>，差别只在 <code>clone()</code> 时共享了哪些资源。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">入口在 <span class="sr" data-ref="start_kernel"></span>；进程描述符在 <span class="sr" data-ref="copy_process"></span> 里被复制出来；调度切换发生在 <span class="sr" data-ref="__schedule"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>内核只做四件事，其余都是这四件的组合：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:130px">职责</th><th>一句话</th><th>本站对应章节</th></tr></thead>
+      <tbody>
+        <tr><td><b>抽象硬件</b></td><td>把"扇区、网卡寄存器、页表"变成"文件、socket、虚拟地址"</td><td>03 / 04</td></tr>
+        <tr><td><b>隔离与保护</b></td><td>一个进程崩了不能带走别人；用户态不能直接碰硬件</td><td>01 / 05</td></tr>
+        <tr><td><b> multiplex 复用</b></td><td>几十个进程共享几个 CPU 核，靠调度器切时间</td><td>05</td></tr>
+        <tr><td><b>资源记账</b></td><td>谁用了多少 CPU / 内存 / IO，能不能限额</td><td>07</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:210px">符号</th><th style="width:250px">位置</th><th>它在干什么</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">start_kernel</td><td><span class="sr" data-ref="start_kernel"></span></td><td>体系结构相关的初始化做完后，C 世界的总入口。它最后调用 <code>rest_init()</code>。</td></tr>
+        <tr><td class="mono">rest_init</td><td><span class="sr" data-ref="rest_init"></span></td><td>创建两个"祖宗"内核线程，然后自己变成 idle 进程（PID 0）。</td></tr>
+        <tr><td class="mono">kernel_init</td><td><span class="sr" data-ref="kernel_init"></span></td><td>PID 1。最终 <code>execve("/sbin/init")</code>，用户态世界由此开始。</td></tr>
+        <tr><td class="mono">kthreadd</td><td><span class="sr" data-ref="kthreadd"></span></td><td>PID 2。所有内核线程的父进程，<code>kthread_create()</code> 最终都找它。</td></tr>
+        <tr><td class="mono">task_struct</td><td><span class="sr" data-ref="task_struct"></span><span class="cite">结构体定义</span></td><td>约 195 个字段（脚本解析），从 <code>state</code>、<code>mm</code>、<code>files</code> 到 <code>se</code>（调度实体）。</td></tr>
+        <tr><td class="mono">do_fork</td><td><span class="sr" data-ref="do_fork"></span></td><td><code>fork/vfork/clone</code> 三个系统调用的公共实现。</td></tr>
+        <tr><td class="mono">copy_process</td><td><span class="sr" data-ref="copy_process"></span></td><td>真正"造进程"的地方：复制 task_struct、按 clone_flags 决定共享哪些资源。</td></tr>
+        <tr><td class="mono">dup_task_struct</td><td><span class="sr" data-ref="dup_task_struct"></span></td><td>分配内核栈 + 复制父进程的 task_struct 副本（copy-on-write 的起点）。</td></tr>
+        <tr><td class="mono">copy_mm / copy_files / copy_fs / copy_sighand</td><td><span class="sr" data-ref="copy_mm"></span> <span class="sr" data-ref="copy_files"></span> <span class="sr" data-ref="copy_fs"></span> <span class="sr" data-ref="copy_sighand"></span></td><td>四个"要不要共享"的分叉点。<code>CLONE_VM</code> 传了就不复制 mm，只是引用计数 +1。</td></tr>
+        <tr><td class="mono">alloc_pid</td><td><span class="sr" data-ref="alloc_pid"></span></td><td>分配 PID。注意 PID 是"命名空间相关"的，同一进程在不同 namespace 里编号不同。</td></tr>
+        <tr><td class="mono">wake_up_new_task</td><td><span class="sr" data-ref="wake_up_new_task"></span></td><td>把新进程塞进运行队列，之后它才可能被调度到 CPU 上。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h4>进程 vs 线程：不是两种东西，是同一结构体的两种共享组合</h4>
+    <p>这是新手最容易卡住的一点。<code>task_struct</code> 里没有 <code>is_thread</code> 字段。所谓"线程"，只是 <code>clone()</code> 时多传了几个 <code>CLONE_*</code> 标志：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:150px">clone 标志</th><th style="width:190px">共享什么</th><th>不传时（fork 语义）</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">CLONE_VM</td><td>地址空间 <code>mm_struct</code></td><td>复制一份页表，写时复制</td></tr>
+        <tr><td class="mono">CLONE_FILES</td><td>打开文件表 <code>files_struct</code></td><td>复制 fd 表，之后各自 close 互不影响</td></tr>
+        <tr><td class="mono">CLONE_FS</td><td>cwd / root / umask</td><td>各自独立，<code>chdir</code> 不互相影响</td></tr>
+        <tr><td class="mono">CLONE_SIGHAND</td><td>信号处理函数表</td><td>各有一份 handler 表</td></tr>
+        <tr><td class="mono">CLONE_NEWPID 等</td><td>各种 namespace</td><td>沿用父进程的 namespace</td></tr>
+      </tbody>
+    </table></div>
+    <p>对应到源码，就是 <span class="sr" data-ref="copy_process"></span> 里一连串 <code>if (clone_flags &amp; CLONE_xxx)</code> 分叉。<b>传了就共享（引用计数 +1），不传就复制</b>——这就是全部规则。</p>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:170px">参数</th><th style="width:150px">默认</th><th>影响</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pid_max</td><td class="mono" data-pdef="pid_max"></td><td>PID 上限，撞上后 <code>fork()</code> 返回 <code>EAGAIN</code>。容器密集时这个问题比内存更早出现。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">threads-max</td><td class="mono" data-pdef="threads-max"></td><td>全系统线程总数上限，初值按内存推算。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_NR_CPUS</td><td class="mono" data-kdef="CONFIG_NR_CPUS"></td><td>编译期内核支持的 CPU 上限，决定 per-CPU 区域大小；不是运行时的 <code>nr_cpu_ids</code>。<span class="badge s">源码</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>启动到用户态：数据流 <span class="tag">BOOT FLOW</span></h3>
+    <p>输入是"上电"，输出是"<code>/sbin/init</code> 在跑"：</p>
+    <pre><code><span class="cm">// 汇编入口（本仓库缺 .S，此段未能确认）</span>
+start_kernel()                     <span class="cm">init/main.c</span>
+ ├─ setup_arch()                   <span class="cm">解析设备树/命令行、建页表</span>
+ ├─ mm_init()                      <span class="cm">伙伴系统上线，能分配内存了</span>
+ ├─ sched_init()                   <span class="cm">运行队列、调度器就绪</span>
+ ├─ rest_init()</code></pre>
+    <p>进入 <span class="sr" data-ref="rest_init"></span> 之后，一分为三：</p>
+    <div class="seq">
+      <svg viewBox="0 0 680 210" role="img" aria-label="rest_init 之后的进程创建时序">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent2)"/></marker></defs>
+        <g font-size="11" font-family="var(--mono)" fill="var(--fg-soft)">
+          <rect x="20" y="12" width="120" height="26" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="34" y="29" fill="var(--accent)" font-weight="700">rest_init</text>
+          <rect x="250" y="12" width="130" height="26" rx="5" fill="var(--bg-elev)" stroke="var(--border)"/><text x="262" y="29">kernel_thread(kthreadd)</text>
+          <rect x="250" y="86" width="150" height="26" rx="5" fill="var(--bg-elev)" stroke="var(--border)"/><text x="262" y="103">kernel_thread(kernel_init)</text>
+          <rect x="250" y="160" width="150" height="26" rx="5" fill="var(--bg-sunken)" stroke="var(--border)" stroke-dasharray="3 2"/><text x="262" y="177">cpu_idle()  ← PID 0</text>
+          <rect x="470" y="12" width="190" height="26" rx="5" fill="var(--accent2-soft)" stroke="var(--accent2)"/><text x="482" y="29" fill="var(--accent2)">kthreadd · PID 2 · 内核线程之父</text>
+          <rect x="470" y="86" width="190" height="26" rx="5" fill="var(--ok-soft)" stroke="var(--ok)"/><text x="482" y="103" fill="var(--ok)">kernel_init · PID 1 → /sbin/init</text>
+        </g>
+        <line x1="140" y1="25" x2="246" y2="25" stroke="var(--accent2)" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <line x1="140" y1="30" x2="246" y2="96" stroke="var(--accent2)" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <line x1="140" y1="34" x2="246" y2="170" stroke="var(--fg-mute)" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#ar2)"/>
+        <line x1="380" y1="25" x2="466" y2="25" stroke="var(--accent2)" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <line x1="400" y1="99" x2="466" y2="99" stroke="var(--ok)" stroke-width="1.2" marker-end="url(#ar2)"/>
+        <text x="20" y="200" font-size="11" fill="var(--fg-mute)">注：三个分支都是 rest_init 里发起的；PID 0 不是一个真正的 task，它是 idle 的占位。</text>
+      </svg>
+    </div>
+    <p>之后再谈"用户进程怎么来"就是一句话：<code>kernel_init</code> 里 <code>execve</code> 出 init，init 再 <code>fork</code> 出所有服务。用户态每次 <code>fork</code>，走的就是 <span class="sr" data-ref="do_fork"></span> → <span class="sr" data-ref="copy_process"></span> 这条链。</p>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么进程和线程共用一个结构体？</b>因为内核调度器只关心"一个可被切换的执行上下文"，不关心它跟谁共享地址空间。统一结构让调度器、信号、审计这些子系统只写一份代码。<span class="badge s">源码</span>：<code>task_struct</code> 里调度相关字段（<code>se</code>、<code>prio</code>、<code>on_rq</code>）与资源字段（<code>mm</code>、<code>files</code>）并列，无类型标记。</li>
+      <li><b>为什么要有内核栈？</b>内核代码不能跑在用户栈上——用户栈不可信（可能已被换出、可能越界）。每个 task 自带一块内核栈，x86_64 上大小由 <code>THREAD_SIZE_ORDER = 2</code> 决定，即 4 页 = 16KB（4K 页时）。<span class="badge s">源码</span> <code>arch/x86/include/asm/page_64_types.h:8</code></li>
+      <li><b>为什么 idle 是 PID 0？</b>因为调度器必须"永远有下一个可运行的东西"，否则 <code>__schedule()</code> 会切到空。idle 就是那个永远 ready 的兜底。<span class="badge i">推断</span>（由 <span class="sr" data-ref="pick_next_task"></span> 的 <code>idle</code> 类兜底逻辑推出）</li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"内核是一个一直在跑的大进程。" —— 不是。内核没有自己的 task，它只在<b>某个 task 的上下文</b>里执行（系统调用、缺页），或者借用中断上下文。你在 <code>ps</code> 里看到的 <code>[kworker]</code> 是内核线程，不是"内核本身"。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"线程比进程轻量，因为是另一种对象。" —— 在本内核里，创建开销的差别只来自<b>复制多少东西</b>：<code>CLONE_VM</code> 省掉了页表复制，<code>CLONE_FILES</code> 省掉了 fd 表复制。对象是同一个 <code>task_struct</code>。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"<code>fork()</code> 会立刻复制内存。" —— 不会，是写时复制（COW）。<span class="sr" data-ref="copy_mm"></span> 只复制页表并标记只读，真正复制发生在第一次写触发的缺页异常里。</div>
+  </section>
+
+  <!-- ============ 02 主流程 ============ -->
+  <section class="page" id="p2">
+    <h2 class="title"><span class="num">MODULE 02 · 重点</span>主流程：一次 read() 从用户态到数据返回</h2>
+    <p class="lede">选 <code>read()</code> 而不是 <code>write()</code> 做主流程，因为它同时串起了<b>系统调用入口、VFS 间接层、页缓存、缺页异常、块层 IO、进程睡眠与唤醒</b>——内核最主要的六件事全在里面。看懂这条线，<code>write</code>、<code>mmap</code>、<code>recv</code> 都是它的变体。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">你去图书馆借书。<strong>书架目录</strong>是页缓存：书在架上（缓存命中）就直接拿走，几秒钟；<strong>不在架上</strong>就要填单子让管理员去书库取（发起块设备 IO），这段时间你不能干等——管理员给你个号，你去旁边坐着（<strong>进程睡眠</strong>），书到了叫号（<strong>唤醒</strong>）。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><code>read(fd, buf, count)</code> 的语义是"从文件当前偏移读最多 count 字节到用户缓冲区"。内核实现分两段：<strong>先在页缓存里找</strong>（<code>find_get_page</code>），找不到就<strong>同步预读（readahead）+ 等待回填</strong>（<code>page_cache_sync_readahead</code> → 块层 → <code>wait_on_page_bit</code>），最后 <code>copy_to_user</code>。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">系统调用体 <span class="sr" data-anchor="sys_read"></span>；主干 <span class="sr" data-ref="vfs_read"></span>；真正搬数据 <span class="sr" data-ref="do_generic_file_read"></span>；缺页在 <span class="sr" data-ref="filemap_fault"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>内核有几百个子系统，但绝大多数要触发它们都得先制造"特殊条件"——压内存才能看回收、断网才能看重传、改 cgroup 才能看限流。<code>read()</code> 是少数<b>一条命令就能按固定顺序穿过六个子系统</b>的操作，所以拿它当主线，等于用最小的观察成本换到最大的覆盖面：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:160px">它串起的子系统</th><th style="width:250px">在这一步做什么</th><th>为什么值得顺着看</th></tr></thead>
+      <tbody>
+        <tr><td><b>系统调用入口</b></td><td>用户态 <code>syscall</code> → 编号查表 → C 函数</td><td>357 个系统调用的入口形态完全一致，学会一个等于学会全部</td></tr>
+        <tr><td><b>VFS 间接层</b></td><td>统一的 <code>file_operations</code> 转发到具体文件系统</td><td>理解"为什么 ext4 / xfs / nfs 用同一套 API"的答案在这里</td></tr>
+        <tr><td><b>页缓存</b></td><td>按 <code>(inode, 页偏移)</code> 在 radix tree 里查页</td><td>命中就是快路径，所有"读文件很快"的说法都落在这张树上</td></tr>
+        <tr><td><b>预读与缺页</b></td><td>未命中时批量提交读请求、进程睡下去等回填</td><td>这是"第一次读慢、第二次读快"的唯一原因</td></tr>
+        <tr><td><b>块层与 IO 调度</b></td><td>bio 合并排序后交给设备</td><td>顺序读为什么能接近带宽、随机读为什么是寻道瓶颈</td></tr>
+        <tr><td><b>进程睡眠与唤醒</b></td><td><code>wait_on_page_bit</code> 睡，IO 完成中断里醒</td><td>这是"阻塞"这个词在源码里的真实形态，不是抽象概念</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:230px">符号</th><th style="width:230px">位置</th><th>在这条链路上负责什么</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">sys_read</td><td><span class="sr" data-anchor="sys_read"></span></td><td><code>read</code> 的系统调用体，参数从用户态寄存器取。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">vfs_read</td><td><span class="sr" data-ref="vfs_read"></span></td><td>VFS 层入口：检查 <code>FMODE_READ</code>、范围合法性，再转给具体实现。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">generic_file_aio_read</td><td><span class="sr" data-ref="generic_file_aio_read"></span></td><td>绝大多数"普通文件"共用的读实现，也是 <code>aio</code> 与同步 <code>read</code> 的汇合点。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">do_generic_file_read</td><td><span class="sr" data-ref="do_generic_file_read"></span></td><td>真正干活的主循环：找页 → 等页 → 拷出，直到凑够 <code>count</code> 字节。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">find_get_page</td><td><span class="sr" data-ref="find_get_page"></span></td><td>在 <code>address_space</code> 的 radix tree 上按页号查页，命中即快路径。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">page_cache_sync_readahead</td><td><span class="sr" data-ref="page_cache_sync_readahead"></span></td><td>未命中时发同步预读：不只读你这一页，按访问模式多读几页。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">add_to_page_cache_lru</td><td><span class="sr" data-ref="add_to_page_cache_lru"></span></td><td>回填的页挂进 radix tree，从此可以被别的进程复用。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">ext4_readpages</td><td><span class="sr" data-ref="ext4_readpages"></span></td><td>把"要读这几页"翻译成磁盘块号，批量提交 bio。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">__schedule</td><td><span class="sr" data-ref="__schedule"></span></td><td>等页没等到时，进程在这里让出 CPU 睡下去。<span class="badge s">源码</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>沿途传递的四个核心数据结构，也是后面各章反复出现的：<span class="sr" data-ref="file"></span>（一次打开的文件，带当前位置 <code>f_pos</code>）→ <span class="sr" data-ref="address_space"></span>（同一 inode 的页缓存（page cache）索引，基数树（radix tree）挂在它身上）→ <code>struct page</code>（一页 4KB 的实际载体）→ <span class="sr" data-ref="inode"></span>（文件元数据，<code>i_size</code> 决定"读到文件尾"的边界）。</p>
+
+    <h3>调用链全貌：一张时序图 <span class="tag">SEQUENCE</span></h3>
+    <p>分步动画适合逐帧看，但要先建立"谁在等谁"的整体感，看这张图更有效。<b>实线</b>是快路径（页缓存命中，全程不碰磁盘），<b>虚线</b>是慢路径（必须读盘，用户进程中途会睡下去）。</p>
+    <div class="seq">
+      <svg viewBox="0 0 680 352" role="img" aria-label="read 系统调用的快慢路径时序图">
+        <defs>
+          <marker id="sq1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+          <marker id="sq2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--warn)"/></marker>
+        </defs>
+        <!-- 参与者 -->
+        <g font-size="11" font-weight="700" text-anchor="middle">
+          <rect x="20" y="12" width="104" height="30" rx="6" fill="var(--bg-sunken)" stroke="var(--border)"/><text x="72" y="31" fill="var(--fg)">用户进程</text>
+          <rect x="176" y="12" width="104" height="30" rx="6" fill="var(--bg-sunken)" stroke="var(--border)"/><text x="228" y="31" fill="var(--fg)">VFS 层</text>
+          <rect x="332" y="12" width="104" height="30" rx="6" fill="var(--bg-sunken)" stroke="var(--border)"/><text x="384" y="31" fill="var(--fg)">页缓存</text>
+          <rect x="488" y="12" width="172" height="30" rx="6" fill="var(--bg-sunken)" stroke="var(--border)"/><text x="574" y="31" fill="var(--fg)">ext4 / 块层 / 磁盘</text>
+        </g>
+        <g stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4">
+          <line x1="72" y1="42" x2="72" y2="336"/><line x1="228" y1="42" x2="228" y2="336"/>
+          <line x1="384" y1="42" x2="384" y2="336"/><line x1="574" y1="42" x2="574" y2="336"/>
+        </g>
+        <!-- 消息 -->
+        <g font-size="10.5" fill="var(--fg-soft)">
+          <line x1="72" y1="74" x2="224" y2="74" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#sq1)"/>
+          <text x="80" y="69" font-family="ui-monospace,monospace">read(fd, buf, count)</text>
+
+          <line x1="228" y1="106" x2="380" y2="106" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#sq1)"/>
+          <text x="240" y="101">find_get_page(按页号查 radix tree)</text>
+
+          <line x1="380" y1="138" x2="232" y2="138" stroke="var(--ok)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sq1)"/>
+          <text x="240" y="133" fill="var(--ok)">命中 → 直接拿到 page</text>
+
+          <line x1="72" y1="170" x2="224" y2="170" stroke="var(--ok)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sq1)"/>
+          <text x="86" y="165" fill="var(--ok)">copy_to_user → 返回到用户态（快路径结束）</text>
+
+          <line x1="384" y1="206" x2="570" y2="206" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sq2)"/>
+          <text x="396" y="201" fill="var(--warn)">未命中 → 预读 + 提交 bio 读盘</text>
+
+          <line x1="574" y1="238" x2="388" y2="238" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sq2)"/>
+          <text x="396" y="233" fill="var(--warn)">IO 完成（中断上下文）→ SetPageUptodate</text>
+
+          <line x1="384" y1="270" x2="232" y2="270" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#sq2)"/>
+          <text x="240" y="265" fill="var(--warn)">唤醒在 wait_on_page_bit 上睡的进程</text>
+        </g>
+        <!-- 睡眠区 -->
+        <rect x="20" y="182" width="104" height="112" rx="5" fill="var(--warn)" opacity=".12" stroke="var(--warn)" stroke-dasharray="3 3"/>
+        <text x="72" y="204" font-size="10" fill="var(--warn)" text-anchor="middle" font-weight="700">进程睡眠</text>
+        <text x="72" y="222" font-size="9.5" fill="var(--fg-mute)" text-anchor="middle">__schedule</text>
+        <text x="72" y="238" font-size="9.5" fill="var(--fg-mute)" text-anchor="middle">不占 CPU</text>
+        <text x="72" y="256" font-size="9" fill="var(--fg-mute)" text-anchor="middle">TASK_</text>
+        <text x="72" y="269" font-size="8.6" fill="var(--fg-mute)" text-anchor="middle">UNINTERRUPTIBLE</text>
+        <text x="72" y="285" font-size="9" fill="var(--fg-mute)" text-anchor="middle">（D 状态）</text>
+        <text x="20" y="330" font-size="10" fill="var(--fg-mute)">关键：慢路径里"等 IO"的这段时间，进程是睡着的——这就是 0% CPU 但 top 里 D 状态的那一格。</text>
+      </svg>
+    </div>
+
+    <h3>分步动画 <span class="tag">可切换快 / 慢路径</span></h3>
+    <p>下面这条链路是<b>真实调用顺序</b>，不是示意。点"快路径"看页缓存命中（不碰磁盘），点"慢路径"看必须读盘时进程如何睡下去又被叫醒。每一步都标了源码位置与"输入 → 处理 → 输出"。</p>
+
+    <div class="player" id="player">
+      <div class="player-head">
+        <span class="ttl">read() 调用链</span>
+        <div class="tabs" id="pathTabs">
+          <button data-path="fast" class="on">快路径 · 缓存命中</button>
+          <button data-path="slow">慢路径 · 真实读盘</button>
+        </div>
+      </div>
+      <div class="player-body">
+        <div class="seq-pane"><div class="step-rail" id="stepRail"></div></div>
+        <div class="detail-pane" id="stepDetail"></div>
+      </div>
+      <div class="player-foot">
+        <button class="btn" id="btnPrev">← 上一步</button>
+        <button class="btn primary" id="btnPlay">▶ 自动播放</button>
+        <button class="btn" id="btnNext">下一步 →</button>
+        <div class="progress"><i id="progBar"></i></div>
+        <span class="pcount" id="stepCount">1 / 1</span>
+      </div>
+    </div>
+
+    <h3>系统调用表 <span class="tag" data-syscount>357 项</span></h3>
+    <p>从 <code>read()</code> 往上追一层：用户态的 <code>read</code> 最终是 <code>syscall</code> 指令带上一个<b>编号</b>。编号到函数的映射由 <code>arch/x86/syscalls/syscall_64.tbl</code> 声明，生成 <span class="sr" data-ref="sys_call_table"></span> 这张函数指针数组。</p>
+    <div class="note">
+      <span class="lbl">关于汇编入口</span>
+      正常情况下这里有一步"汇编入口保存寄存器 → 查表 → 调用"。但本仓库<b>没有 <code>.S</code> 文件</b>，<code>system_call</code> 标签与 <code>do_syscall_64</code>（4.x 才有）都查不到。<code>Documentation/x86/entry_64.txt</code> 的原话是：<i>"system_call: syscall instruction from 64-bit code."</i> <span class="badge c">注释</span> <span class="badge x">实现未确认</span>
+    </div>
+    <div class="filters">
+      <input type="text" id="scq" placeholder="搜索系统调用名，例如 open / mmap / clone">
+      <select id="scAbi"><option value="">全部 ABI</option><option value="common">common</option><option value="64">64</option><option value="x32">x32</option></select>
+    </div>
+    <div class="tbl-wrap" style="max-height:420px;overflow-y:auto"><table class="ptable">
+      <thead><tr><th style="width:80px">nr</th><th style="width:90px">ABI</th><th style="width:200px">名称</th><th>入口符号</th><th style="width:80px">表行</th></tr></thead>
+      <tbody id="scBody"></tbody>
+    </table></div>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:190px">参数</th><th style="width:130px">默认</th><th>与 read() 的关系</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">fs.file-max</td><td class="mono" data-pdef="file-max"></td><td>全系统打开文件上限；撞上后 <code>open()</code> 失败，read 无从谈起。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">fs.nr_open</td><td class="mono" data-pdef="nr_open"></td><td>单进程 fd 表上限，<span class="sr" data-ref="expand_files"></span> 扩表时受它约束。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">vm.dirty_ratio</td><td class="mono" data-pdef="dirty_ratio"></td><td>只影响写路径；读路径只在"脏页涨到上限导致回写抢占 IO"时被间接拖慢。<span class="badge i">推断</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么 read 要先查页缓存，而不是直接问文件系统？</b>因为页缓存（page cache）是所有"按页访问文件"的文件系统共用的，命中时完全不需要进文件系统代码。这让 ext4 / xfs / nfs 共享同一套缓存语义。<span class="badge s">源码</span>：<span class="sr" data-ref="generic_file_aio_read"></span> 是通用实现，ext4 的 <code>aio_read</code> 直接指向它。</li>
+      <li><b>为什么要有 <code>f_op->read</code> 这层函数指针？</b>一个 <code>read()</code> 要同时服务普通文件、管道、终端、socket、<code>/proc</code>。内核不为每种类型写一个 <code>sys_read</code>，而是查 <code>file->f_op</code>。<span class="badge s">源码</span> <span class="sr" data-ref="vfs_read"></span> 第 456 行就在检查 <code>f_op->read</code> 是否为空。</li>
+      <li><b>为什么慢路径要让进程睡眠，而不是自旋等磁盘？</b>磁盘延迟是毫秒级，自旋会白白占住 CPU（还把同核其他进程饿死）。睡眠 + 唤醒把"等待"的成本转移给了调度器。<span class="badge s">源码</span> <span class="sr" data-ref="wait_on_page_bit"></span>。</li>
+      <li><b>为什么预读是"同步触发"的？</b><code>page_cache_sync_readahead</code> 里 "sync" 指的是"这次读必须等它"，不是"同步 IO"。它一次读一批页，用一次寻道换多次命中。<span class="badge i">推断</span>（由 <span class="sr" data-ref="page_cache_sync_readahead"></span> 与 <span class="sr" data-ref="page_cache_async_readahead"></span> 的命名与调用点对比得出）</li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"read 一定会读磁盘。" —— 命中页缓存时完全不碰块层。冷读一次 4KB，内核实际可能读进来 128KB（预读窗口），所以"只读一个字节"也可能触发大量 IO。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"read 返回 0 表示出错。" —— 返回 0 是 EOF；出错返回 -1 并设置 <code>errno</code>。返回小于 <code>count</code> 也不代表出错，管道和 socket 上很常见。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"<code>O_DIRECT</code> 就完全绕过内核。" —— 它绕过的是<b>页缓存</b>，仍然要走 VFS、权限检查、块层、IO 调度器。</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"<code>copy_to_user</code> 很便宜。" —— 它是逐字节/逐块拷贝并做地址校验；大块读的性能上限往往就在这里，这也是 <code>sendfile</code>/<code>splice</code> 存在的原因。</div>
+  </section>
+
+  <!-- ============ 03 持久化 ============ -->
+  <section class="page" id="p3">
+    <h2 class="title"><span class="num">MODULE 03</span>持久化层：VFS、ext4 与回写</h2>
+    <p class="lede">"文件"在内核里不是一个东西，而是<b>四个对象</b>：挂载点、inode、目录项、打开的文件。搞清楚谁缓存谁、谁落盘、谁在什么时候被释放，后面所有"为什么 df 和 du 不一致""为什么删了文件空间没释放"都有答案。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">VFS 是<strong>快递公司的通用面单</strong>：不管底下是顺丰（ext4）、京东（xfs）还是国际件（nfs），面单格式一样，前台只认面单。inode 是<strong>包裹本身的档案</strong>（多重、谁的、放在哪个货架），dentry 是<strong>货架上的标签</strong>（"张三的包裹"→ 哪个档案），file 是<strong>你这次取件的凭条</strong>。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><strong>VFS（Virtual File System）</strong>是内核里的一层抽象接口，用统一的 <code>file_operations</code> / <code>inode_operations</code> 把几十种真实文件系统包起来。<strong>页缓存（page cache）</strong>是以 <code>inode</code> + 偏移为索引的内存页集合，既缓存读，也缓存写（脏页）。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">对象定义在 <span class="sr" data-ref="inode"></span>、<span class="sr" data-ref="dentry"></span>、<span class="sr" data-ref="super_block"></span>、<span class="sr" data-ref="file"></span>；写路径 <span class="sr" data-ref="ext4_file_write"></span>；回写在 <span class="sr" data-ref="wb_writeback"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>把"块设备上的字节"变成"有名字、有权限、有生命周期、能被 mmap 的树"。四层各管一件事：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:150px">对象</th><th style="width:210px">生命周期</th><th>关键点</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">super_block</td><td>挂载 → 卸载</td><td>一个挂载实例一份。同一个块设备挂两次就是两个 sb。<span class="badge s">源码</span> <span class="sr" data-ref="ext4_fill_super"></span> 负责从磁盘读出它</td></tr>
+        <tr><td class="mono">inode</td><td>第一次访问 → 内存回收</td><td>磁盘上有唯一编号；内存里有 <code>i_count</code>（引用）和 <code>i_nlink</code>（硬链接数）。<span class="badge s">源码</span> <span class="sr" data-ref="ext4_iget"></span></td></tr>
+        <tr><td class="mono">dentry</td><td>路径解析时创建 → LRU 回收</td><td><b>纯内存、不落盘</b>。它是"名字 → inode"的缓存，这就是 dcache。<span class="badge s">源码</span> <span class="sr" data-ref="d_alloc"></span></td></tr>
+        <tr><td class="mono">file</td><td>open → close</td><td>一次打开一份，持有当前偏移 <code>f_pos</code> 和 <code>f_op</code>。两次 open 同一个文件 = 两个 file。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:230px">符号</th><th style="width:210px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">link_path_walk</td><td><span class="sr" data-ref="link_path_walk"></span></td><td>逐段解析路径字符串（<code>/a/b/c</code> 按 <code>/</code> 切段）。</td></tr>
+        <tr><td class="mono">walk_component</td><td><span class="sr" data-ref="walk_component"></span></td><td>处理单个路径分量：先查缓存，查不到才问文件系统。</td></tr>
+        <tr><td class="mono">lookup_fast</td><td><span class="sr" data-ref="lookup_fast"></span></td><td>dcache 快查。命中率极高，是"路径解析看起来不要钱"的原因。</td></tr>
+        <tr><td class="mono">__d_lookup</td><td><span class="sr" data-ref="__d_lookup"></span></td><td>dcache 哈希桶查找，用（父 dentry, 名字）算哈希。</td></tr>
+        <tr><td class="mono">inode_permission</td><td><span class="sr" data-ref="inode_permission"></span></td><td>权限检查：属主/属组/other 三段，加 ACL、capability。</td></tr>
+        <tr><td class="mono">ext4_map_blocks</td><td><span class="sr" data-ref="ext4_map_blocks"></span></td><td>逻辑块号 → 物理块号。ext4 用 extent 树而不是块映射表。</td></tr>
+        <tr><td class="mono">ext4_da_write_begin</td><td><span class="sr" data-ref="ext4_da_write_begin"></span></td><td>延迟分配（delay alloc）：先把页标脏，<b>不立刻分配磁盘块</b>。</td></tr>
+        <tr><td class="mono">ext4_writepages</td><td><span class="sr" data-ref="ext4_writepages"></span></td><td>回写时批量把脏页交给块层，这是"一次写很多"的根源。</td></tr>
+        <tr><td class="mono">__block_write_begin</td><td><span class="sr" data-ref="__block_write_begin"></span></td><td>通用"准备一个缓冲区页"的辅助，读-改-写模式的核心。</td></tr>
+        <tr><td class="mono">wb_writeback</td><td><span class="sr" data-ref="wb_writeback"></span></td><td>每个后备设备（bdi）一个回写线程，按阈值把脏页刷下去。</td></tr>
+        <tr><td class="mono">writeback_sb_inodes</td><td><span class="sr" data-ref="writeback_sb_inodes"></span></td><td>遍历该 sb 的脏 inode 链表，挑一批回写。</td></tr>
+        <tr><td class="mono">vfs_fsync_range</td><td><span class="sr" data-ref="vfs_fsync_range"></span></td><td><code>fsync()</code> 的实现，等页回写完成 + 刷日志。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：一次 buffered write 的完整链路 <span class="tag">DATA FLOW</span></h3>
+    <p>写路径比读路径多一层<b>时间解耦</b>：<code>write()</code> 只负责把数据放进页缓存就返回，真正的落盘由后台回写线程在另一个时刻完成。所以这条链路要分"前半段（同步、在你的进程里）"和"后半段（异步、在回写线程里）"来看。</p>
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>输入</b>用户侧</div><div class="v">用户缓冲区指针 <code>buf</code>、字节数 <code>count</code>、文件当前偏移 <code>f_pos</code>，以及目标 inode（由 <span class="sr" data-ref="file"></span> 指向 <span class="sr" data-ref="inode"></span>）。</div></div>
+      <div class="step3"><div class="k"><b>处理</b>内核侧</div><div class="v">先拷进页缓存并标脏（内存操作，快）→ 攒够水位才唤醒回写线程 → 回写时才真正分配磁盘块、写日志、发 bio（磁盘操作，慢）。<b>快的和慢的被彻底拆开了</b>。</div></div>
+      <div class="step3"><div class="k"><b>输出</b>两个不同时刻</div><div class="v"><code>write()</code> 的返回值只代表<b>"已进入页缓存"</b>；"已在磁盘上"是回写线程完成后的事实，用户态只能靠 <span class="sr" data-ref="vfs_fsync_range"></span>（即 <code>fsync()</code>）去等它。</div></div>
+    </div>
+    <ol class="flow">
+      <li><b>vfs_write</b> <span class="sr" data-ref="vfs_write"></span> —— 检查 <code>FMODE_WRITE</code>、参数范围，然后往具体文件系统转。这是所有写操作的统一入口。</li>
+      <li><b>ext4_file_write</b> <span class="sr" data-ref="ext4_file_write"></span> —— ext4 的写实现。注意 3.10 里它叫这个名字，4.x 之后才改成 <code>ext4_file_write_iter</code>（本仓库搜不到后者）。</li>
+      <li><b>ext4_da_write_begin</b> <span class="sr" data-ref="ext4_da_write_begin"></span> —— <b>延迟分配（delayed allocation）的落点</b>：此刻<b>不分配磁盘块</b>，只在页缓存里准备好一页。</li>
+      <li><b>拷数据 + 标脏</b> —— 用户数据 <code>copy_from_user</code> 进页缓存页，再置脏位。到这里 <code>write()</code> 就可以返回了，磁盘完全没参与。</li>
+      <li><b>balance_dirty_pages_ratelimited</b> <span class="sr" data-ref="balance_dirty_pages_ratelimited"></span> —— 每写一点就检查脏页水位。超过 <code>dirty_ratio</code> 时<b>当前进程被限速</b>，这就是"写大文件时周期性卡顿"的来源。</li>
+      <li><b>wb_writeback</b> <span class="sr" data-ref="wb_writeback"></span> —— 后台回写线程按 bdi 逐个醒来。超过 <code>dirty_background_ratio</code> 就启动，这一步开始才真正碰磁盘。</li>
+      <li><b>ext4_writepages</b> <span class="sr" data-ref="ext4_writepages"></span> —— 把一批脏页合并成尽量连续的大 IO 提交，这是"顺序写比随机写快得多"的机制来源。</li>
+      <li><b>ext4_map_blocks</b> <span class="sr" data-ref="ext4_map_blocks"></span> —— <b>到这一步才真正分配 extent</b>。因为攒了一批再分，文件系统能挑连续的空闲块，碎片和 extent 树节点都更少。</li>
+      <li><b>jbd2_journal_commit_transaction</b> <span class="sr" data-anchor="jbd2_commit"></span> —— 元数据变更先写进日志区再写原位。崩溃后重放日志即可恢复一致状态，不用全盘 fsck。</li>
+      <li><b>submit_bh</b> <span class="sr" data-anchor="submit_bh"></span> —— 交给块层，由 IO 调度器合并、排序后发给设备。到这里内核侧的活儿就结束了，剩下等硬件中断。</li>
+    </ol>
+    <div class="note">
+      <span class="lbl">这条链路最重要的边界</span>
+      前半段（第 1–5 步）在<b>你的进程上下文</b>里同步执行，很快；后半段（第 6–10 步）在 <code>wb_writeback</code> 内核线程里异步执行，你完全看不见。所以「<code>write</code> 成功」与「数据安全」之间隔着一整条链路，<code>fsync()</code> 是唯一的桥。
+    </div>
+
+    <h4>写一次文件，页缓存里发生了什么</h4>
+    <div class="seq">
+      <svg viewBox="0 0 680 190" role="img" aria-label="buffered write 到回写的时间线">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <line x1="20" y1="98" x2="660" y2="98" stroke="var(--border)" stroke-width="2"/>
+        <g font-size="11" fill="var(--fg-soft)">
+          <circle cx="70" cy="98" r="5" fill="var(--accent)"/><text x="40" y="80" font-weight="700">write()</text><text x="34" y="122" font-size="10" fill="var(--fg-mute)">只写内存</text>
+          <circle cx="230" cy="98" r="5" fill="var(--warn)"/><text x="196" y="80" font-weight="700">标脏</text><text x="176" y="122" font-size="10" fill="var(--fg-mute)">__set_page_dirty</text>
+          <circle cx="390" cy="98" r="5" fill="var(--accent2)"/><text x="342" y="80" font-weight="700">回写线程醒来</text><text x="330" y="122" font-size="10" fill="var(--fg-mute)">dirty_background_ratio</text>
+          <circle cx="550" cy="98" r="5" fill="var(--ok)"/><text x="520" y="80" font-weight="700">落盘</text><text x="512" y="122" font-size="10" fill="var(--fg-mute)">块层 → 磁盘</text>
+        </g>
+        <g stroke="var(--accent)" stroke-width="1.1" marker-end="url(#ar3)" opacity=".55">
+          <line x1="76" y1="60" x2="224" y2="60"/><line x1="236" y1="50" x2="384" y2="50"/><line x1="396" y1="40" x2="544" y2="40"/>
+        </g>
+        <text x="20" y="160" font-size="11" fill="var(--fg-mute)">关键：write() 返回只代表"数据进了页缓存"，不代表"数据在磁盘上"。fsync() 才把中间两段串起来等完。</text>
+      </svg>
+    </div>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:250px">参数</th><th style="width:110px">默认</th><th>含义与坑</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">vm.dirty_ratio</td><td class="mono" data-pdef="dirty_ratio"></td><td>脏页占可用内存比例上限。超过后<b>写进程自己同步回写</b>，表现为周期性卡顿。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">vm.dirty_background_ratio</td><td class="mono" data-pdef="dirty_background_ratio"></td><td>超过它只唤醒回写线程，不阻塞写进程。和上面太接近会让回写变成同步。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">vm.dirty_expire_centisecs</td><td class="mono" data-pdef="dirty_expire_centisecs"></td><td>脏页最长驻留时间（1/100 秒）。<b>不决定何时开始写</b>，只决定"最晚多久必须写"。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">vm.dirty_writeback_centisecs</td><td class="mono" data-pdef="dirty_writeback_centisecs"></td><td>回写线程的轮询间隔。<span class="badge s">源码</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么要延迟分配（delay alloc）？</b>先攒后分，文件系统能按"连续的大块"分配，减少碎片、减少 extent 树节点。代价是崩溃时可能丢最后几秒数据（已 <code>write</code> 未 <code>fsync</code>）。<span class="badge s">源码</span> <span class="sr" data-ref="ext4_da_write_begin"></span></li>
+      <li><b>为什么要日志（jbd2）？</b>ext4 先写元数据变更到日志区，再写原位。崩溃后重放日志即可得到一致状态，而不是 fsck 全盘。<span class="badge i">推断</span>（由 ext4 挂载选项与 jbd2 调用点推出，本站未展开 jbd2 源码）</li>
+      <li><b>为什么 dcache 独立于 inode 缓存？</b>因为"名字"和"文件"是多对一：硬链接让一个 inode 有多个名字，<code>rename</code> 只改名字不改 inode。分开缓存才能各自淘汰。<span class="badge i">推断</span></li>
+      <li><b>为什么回写要按 bdi 分线程？</b>不同设备的吞吐差几个数量级，共用线程会让慢盘拖住快盘。<span class="badge i">推断</span>（由 <span class="sr" data-ref="wb_writeback"></span> 以 <code>bdi_writeback</code> 为参数看出）</li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"<code>write()</code> 成功就安全了。" —— 数据只在页缓存里。断电 / 内核崩溃会丢。要保证必须 <code>fsync()</code>（且要检查返回值）。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"<code>fsync</code> 会把整个磁盘刷干净。" —— 它只保证<b>这个文件</b>的数据与必要元数据落盘（<span class="sr" data-ref="generic_file_fsync"></span>）。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"删了文件，空间立刻回来。" —— 如果有进程还开着这个 fd，inode 的 <code>i_nlink</code> 为 0 但 <code>i_count</code> 不为 0，空间要等最后一个 fd 关闭才释放。</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"<code>O_SYNC</code> 只是慢一点。" —— 它让每次 <code>write</code> 都等落盘，随机小写上性能会差一到两个数量级，且会放大写放大。</div>
+  </section>
+
+  <!-- ============ 04 协议栈 ============ -->
+  <section class="page" id="p4">
+    <h2 class="title"><span class="num">MODULE 04</span>对外协议栈：从网卡到 socket 缓冲区</h2>
+    <p class="lede">网络栈是内核里"分层最严格、优化最激进"的部分。它的核心技巧只有一句话：<b>把一次中断里能做完的事批量做完，把不能立刻做完的事塞进队列等软中断</b>。看懂 <code>sk_buff</code> 的流转，就看懂了一半。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">快递分拣中心。<strong>网卡</strong>是卸货口，<strong>NAPI</strong> 是"一次推车搬一批"而不是"一件一件跑"，<strong>GRO</strong> 是把同一目的地的多个小包裹捆成一个大包再往上送，<strong>socket 接收队列</strong>是发往某个客户的待取货架。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><code>sk_buff</code>（skb）是网络栈里唯一的数据载体，包含指针 <code>head/data/tail/end</code> 与各层协议头偏移。每层不拷贝数据，只<b>移动指针</b>并 <code>skb_push/skb_pull</code>，这就是"零拷贝"的真实含义（零<b>数据</b>拷贝，不是零开销）。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">接收主干 <span class="sr" data-ref="tcp_v4_rcv"></span> → <span class="sr" data-ref="tcp_rcv_established"></span>；发送主干 <span class="sr" data-ref="tcp_sendmsg"></span> → <span class="sr" data-ref="dev_queue_xmit"></span>；队列在 <span class="sr" data-ref="sk_buff"></span> 里。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>把"网卡收到的一串以太网帧"变成"某个进程 <code>read()</code> 能拿到的字节流"，中间要完成：链路层解封装 → IP 路由判定 → TCP 状态机 → 按序重组 → 放入 socket 队列 → 唤醒等待者。</p>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:230px">符号</th><th style="width:200px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">sk_buff</td><td><span class="sr" data-ref="sk_buff"></span></td><td>41 个字段（脚本解析）：<code>head</code>/<code>data</code>/<code>tail</code>/<code>end</code> 四指针 + 各层头偏移。</td></tr>
+        <tr><td class="mono">sock</td><td><span class="sr" data-ref="sock"></span></td><td>协议无关的套接字基类，54 个字段。TCP 的 <code>tcp_sock</code> 内嵌它。</td></tr>
+        <tr><td class="mono">netif_receive_skb</td><td><span class="sr" data-ref="netif_receive_skb"></span></td><td>驱动把包交给协议栈的统一入口。</td></tr>
+        <tr><td class="mono">__netif_receive_skb_core</td><td><span class="sr" data-ref="__netif_receive_skb_core"></span></td><td>真正干活：pType 链表分发（IP / ARP / VLAN）。</td></tr>
+        <tr><td class="mono">ip_rcv</td><td><span class="sr" data-ref="ip_rcv"></span></td><td>IP 层入口：校验和、长度检查。</td></tr>
+        <tr><td class="mono">ip_local_deliver</td><td><span class="sr" data-ref="ip_local_deliver"></span></td><td>判定是本机后，按协议号往上送（TCP=6）。</td></tr>
+        <tr><td class="mono">tcp_v4_rcv</td><td><span class="sr" data-ref="tcp_v4_rcv"></span></td><td>用四元组查 <code>ehash</code>，找到对应 <code>sock</code>。</td></tr>
+        <tr><td class="mono">tcp_rcv_established</td><td><span class="sr" data-ref="tcp_rcv_established"></span></td><td><b>快慢路径的分叉点</b>，见下方原话。</td></tr>
+        <tr><td class="mono">tcp_ack</td><td><span class="sr" data-ref="tcp_ack"></span></td><td>处理 ACK：更新 <code>snd_una</code>、拥塞窗口、RTT。</td></tr>
+        <tr><td class="mono">tcp_sendmsg</td><td><span class="sr" data-ref="tcp_sendmsg"></span></td><td><code>send()</code> 的实体：把用户数据切段塞进 <code>sk_write_queue</code>。</td></tr>
+        <tr><td class="mono">tcp_write_xmit</td><td><span class="sr" data-ref="tcp_write_xmit"></span></td><td>按拥塞窗口 / 接收窗口决定能发多少。</td></tr>
+        <tr><td class="mono">dev_queue_xmit</td><td><span class="sr" data-ref="dev_queue_xmit"></span></td><td>进 qdisc（排队规则），再由驱动取走。</td></tr>
+        <tr><td class="mono">tcp_recvmsg</td><td><span class="sr" data-ref="tcp_recvmsg"></span></td><td><code>recv()</code> 的实体：从接收队列拷到用户态。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：一个包从网卡到 socket 缓冲区 <span class="tag">DATA FLOW</span></h3>
+    <p>网络接收和 <code>read()</code> 是同一个套路的两个变体：都是"先看缓存里有不有，没有就去拿，拿的过程要睡"。区别只是<b>数据到达是被动的</b>——不是进程去要，而是网卡中断把数据推进来。</p>
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>输入</b>硬件侧</div><div class="v">网卡 DMA 把帧写进预先分配的接收环形缓冲区（ring buffer），然后发一个硬中断。此时数据已经在内存里，但内核还不知道它属于谁。</div></div>
+      <div class="step3"><div class="k"><b>处理</b>三段拆分</div><div class="v"><b>硬中断</b>只做最少的事：关中断、登记 NAPI、触发软中断，然后立刻返回；<b>软中断</b>里批量收包（<span class="sr" data-ref="napi_gro_receive"></span> 合并同流小包）；<b>协议栈</b>逐层剥离 IP 头、TCP 头，最后按四元组找到 socket。</div></div>
+      <div class="step3"><div class="k"><b>输出</b>交给谁</div><div class="v">数据被挂到 socket 的接收队列 <code>sk_receive_queue</code>，并唤醒正阻塞在 <span class="sr" data-ref="tcp_recvmsg"></span> 或 <code>epoll_wait</code> 上的进程。如果没人等，数据就安静地躺在队列里，直到超过接收窗口。</div></div>
+    </div>
+    <h4>接收路径时序（对照 read 路径看）</h4>
+    <div class="seq">
+      <svg viewBox="0 0 680 250" role="img" aria-label="网络接收路径时序">
+        <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent2)"/></marker></defs>
+        <g font-size="10.5" font-family="var(--mono)" fill="var(--fg-soft)">
+          <rect x="18" y="10" width="86" height="24" rx="4" fill="var(--bg-sunken)" stroke="var(--border)"/><text x="26" y="26">网卡 DMA</text>
+          <rect x="124" y="10" width="86" height="24" rx="4" fill="var(--purple-soft)" stroke="var(--purple)"/><text x="132" y="26" fill="var(--purple)">硬中断</text>
+          <rect x="230" y="10" width="100" height="24" rx="4" fill="var(--purple-soft)" stroke="var(--purple)"/><text x="238" y="26" fill="var(--purple)">napi_schedule</text>
+          <rect x="350" y="10" width="120" height="24" rx="4" fill="var(--accent2-soft)" stroke="var(--accent2)"/><text x="358" y="26" fill="var(--accent2)">net_rx_action</text>
+          <rect x="490" y="10" width="172" height="24" rx="4" fill="var(--accent2-soft)" stroke="var(--accent2)"/><text x="498" y="26" fill="var(--accent2)">napi_gro_receive（合并）</text>
+
+          <rect x="18" y="64" width="100" height="24" rx="4" fill="var(--bg-elev)" stroke="var(--border)"/><text x="26" y="80">netif_receive_skb</text>
+          <rect x="138" y="64" width="76" height="24" rx="4" fill="var(--bg-elev)" stroke="var(--border)"/><text x="146" y="80">ip_rcv</text>
+          <rect x="234" y="64" width="112" height="24" rx="4" fill="var(--bg-elev)" stroke="var(--border)"/><text x="242" y="80">ip_local_deliver</text>
+          <rect x="366" y="64" width="86" height="24" rx="4" fill="var(--bg-elev)" stroke="var(--border)"/><text x="374" y="80">tcp_v4_rcv</text>
+          <rect x="472" y="64" width="190" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="480" y="80" fill="var(--accent)">tcp_rcv_established</text>
+
+          <rect x="120" y="118" width="200" height="24" rx="4" fill="var(--ok-soft)" stroke="var(--ok)"/><text x="128" y="134" fill="var(--ok)">头部预测命中 → 直接入队</text>
+          <rect x="340" y="118" width="200" height="24" rx="4" fill="var(--warn-soft)" stroke="var(--warn)"/><text x="348" y="134" fill="var(--warn)">预测失败 → RFC793 慢路径</text>
+
+          <rect x="180" y="172" width="230" height="24" rx="4" fill="var(--bg-elev)" stroke="var(--border)"/><text x="188" y="188">__skb_queue_tail(sk_receive_queue)</text>
+          <rect x="180" y="204" width="230" height="24" rx="4" fill="var(--bg-elev)" stroke="var(--border)"/><text x="188" y="220">sk_data_ready() → 唤醒等待进程</text>
+        </g>
+        <g stroke="var(--accent2)" stroke-width="1.1" marker-end="url(#ar4)" opacity=".8">
+          <line x1="104" y1="22" x2="120" y2="22"/><line x1="210" y1="22" x2="226" y2="22"/>
+          <line x1="330" y1="22" x2="346" y2="22"/><line x1="470" y1="22" x2="486" y2="22"/>
+          <line x1="320" y1="34" x2="300" y2="60"/><line x1="118" y1="76" x2="134" y2="76"/>
+          <line x1="214" y1="76" x2="230" y2="76"/><line x1="346" y1="76" x2="362" y2="76"/>
+          <line x1="452" y1="76" x2="468" y2="76"/>
+          <line x1="220" y1="88" x2="220" y2="114"/><line x1="440" y1="88" x2="440" y2="114"/>
+          <line x1="295" y1="142" x2="295" y2="168"/><line x1="295" y1="196" x2="295" y2="200"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="note">
+      <span class="lbl">源码原话 · 快慢路径的判据</span>
+      <p style="margin:0 0 6px"><span class="sr" data-anchor="fastpath_doc"></span> 处注释写明：</p>
+      <p style="margin:0;font-size:13.4px"><i>"It is split into a fast path and a slow path. The fast path is disabled when: A zero window was announced from us … Out of order segments arrived … There is no buffer space left … Data is sent in both directions. Fast path only supports pure senders or pure receivers."</i> <span class="badge c">注释</span></p>
+      <p style="margin:8px 0 0;font-size:13.4px">判据落在 <span class="sr" data-anchor="pred_flags"></span>：把收到的 TCP 头字与 <code>tp-&gt;pred_flags</code> 比对，再加序号/确认号连续性检查。这段代码自称遵循 Van Jacobson 的 "30 instruction TCP receive"。 <span class="badge c">注释</span></p>
+    </div>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:270px">参数</th><th style="width:110px">默认</th><th>含义与坑</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">net.core.somaxconn</td><td class="mono" data-pdef="somaxconn"></td><td><b>accept 队列</b>上限，与 <code>listen(backlog)</code> 取小值。<span class="badge s">源码</span>（运行时赋值）</td></tr>
+        <tr><td class="mono">net.ipv4.tcp_max_syn_backlog</td><td class="mono" data-pdef="tcp_max_syn_backlog"></td><td><b>SYN 半连接队列</b>上限，只在 syncookies 关闭时才是硬上限。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">net.core.netdev_max_backlog</td><td class="mono">1000 <span class="cite"><span class="sr" data-anchor="netdev_backlog"></span></span></td><td>每 CPU 收包积压队列。NAPI 处理不及就在 <span class="sr" data-ref="enqueue_to_backlog"></span> 丢弃。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">net.core.netdev_budget</td><td class="mono">300 <span class="cite"><span class="sr" data-anchor="netdev_budget"></span></span></td><td>一次 <code>net_rx_action</code> 最多处理多少个包，超出就交给 ksoftirqd。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">net.ipv4.tcp_rmem / wmem</td><td class="mono" data-pdef="tcp_rmem"></td><td>接收/发送缓冲三元组（min/default/max），首项在 <code>tcp_init()</code> 里被赋为 <code>SK_MEM_QUANTUM</code>。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">net.core.rmem_max / wmem_max</td><td class="mono" data-pdef="rmem_max"></td><td>自动调优的封顶值，也是 <code>setsockopt(SO_RCVBUF)</code> 的上限。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">net.ipv4.tcp_tw_reuse</td><td class="mono" data-pdef="tcp_tw_reuse"></td><td>只对<b>主动发起连接</b>且时间戳递增时复用 TIME_WAIT，不动 <code>TCP_TIMEWAIT_LEN</code> = 60s。<span class="badge s">源码</span> <span class="sr" data-anchor="timewait_len"></span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么用 NAPI 而不是纯中断？</b>高速网卡每秒几十万包，每包一次中断会把 CPU 打死。NAPI 改成"第一个包中断 → 关中断 → 轮询一批 → 开中断"，用批量换中断开销。<span class="badge s">源码</span> <span class="sr" data-ref="net_rx_action"></span> + <span class="sr" data-ref="process_backlog"></span></li>
+      <li><b>为什么要 GRO？</b>同一流的小包在进协议栈前合并成大包，减少上层逐包处理次数。<span class="badge s">源码</span> <span class="sr" data-ref="napi_gro_receive"></span></li>
+      <li><b>为什么 skb 用指针移动而不是拷贝？</b>每层加头用 <code>skb_push</code>，去头用 <code>skb_pull</code>，数据本体始终在同一块内存。这是网络栈能做 10Gbps+ 的前提。<span class="badge i">推断</span>（由 <code>sk_buff</code> 的 head/data/tail/end 四指针设计推出）</li>
+      <li><b>为什么要有快慢路径？</b>绝大多数包都是"纯接收、序号连续、窗口正常"，把这些用几十条指令处理掉，异常情况才走完整状态机。<span class="badge c">注释</span> 见上方原话。</li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"<code>somaxconn</code> 就是 SYN 队列。" —— 不是。它是 accept 队列（已完成三次握手的）。半连接队列看 <code>tcp_max_syn_backlog</code>。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"<code>netdev_max_backlog</code> 是全局值。" —— 是<b>每 CPU</b> 的积压队列长度，CPU 多的时候实际总量是 N 倍。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"开 <code>tcp_tw_recycle</code> 能加速回收 TIME_WAIT。" —— 在 NAT 后面会随机丢包（按源 IP 判断，同一 NAT 出口的多个客户端时间戳不同步）。本内核仍有该参数，但不应开启。<span class="badge i">推断</span></div>
+    <div class="note warn"><span class="lbl">误区 4</span>"调到 10Gbps 只要把 <code>rmem_max</code> 调大。" —— 还要看 <code>tcp_rmem[2]</code>、<code>tcp_adv_win_scale</code>、网卡队列数、RPS/RSS 分布，单改一个通常无效。</div>
+  </section>
+
+  <!-- ============ 05 执行引擎 ============ -->
+  <section class="page" id="p5">
+    <h2 class="title"><span class="num">MODULE 05</span>底层执行引擎：CFS 调度与内存管理</h2>
+    <p class="lede">前面所有路径最后都要落到两个问题上：<b>谁现在用 CPU</b>，和<b>要的内存从哪来</b>。这一章把这两个"永远在后台运行"的机制讲清楚，因为几乎所有性能问题最终都归到它们身上。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">CFS 像一个<strong>极其公平的排号系统</strong>：不是每人发固定 10 分钟，而是记录"你已经享受了多少服务"，谁享受得少谁先上。内存管理像<strong>仓库管理员</strong>：常用规格的货位（SLUB）随手可取，整托盘的货（伙伴系统）按 2 的幂拆合，实在没地方了就去清点长期不动的货（回收）。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><strong>CFS（Completely Fair Scheduler）</strong>用 <code>vruntime</code>（虚拟运行时间）排序，选 <code>vruntime</code> 最小的实体运行；权重高的任务 <code>vruntime</code> 增长慢，因此获得更多 CPU。<strong>伙伴系统</strong>按 2 的幂管理物理页，<strong>SLUB</strong> 在其上做小对象缓存。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">调度入口 <span class="sr" data-ref="__schedule"></span>；记账 <span class="sr" data-ref="update_curr"></span>；选核 <span class="sr" data-ref="select_task_rq_fair"></span>；分配页 <span class="sr" data-ref="__alloc_pages_nodemask"></span>；小对象 <span class="sr" data-ref="kmem_cache_alloc"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>调度器解决"多个可运行任务抢少量 CPU"，内存管理解决"有限物理内存服务无限虚拟地址需求"。两者的共同点是：都必须在<b>极热的路径</b>上做到接近零开销，所以都重度依赖 per-CPU 结构。</p>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:220px">符号</th><th style="width:200px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">sched_entity</td><td><span class="sr" data-ref="sched_entity"></span></td><td>调度实体，13 个字段。核心是 <code>vruntime</code> 和 <code>load.weight</code>。</td></tr>
+        <tr><td class="mono">cfs_rq</td><td><span class="sr" data-ref="cfs_rq"></span></td><td>每个 CPU 一个 CFS 运行队列，内部是 <code>vruntime</code> 为键的红黑树。</td></tr>
+        <tr><td class="mono">update_curr</td><td><span class="sr" data-ref="update_curr"></span></td><td>按"实际运行时间 × 权重比"累加 <code>vruntime</code>，调度记账的心脏。</td></tr>
+        <tr><td class="mono">place_entity</td><td><span class="sr" data-ref="place_entity"></span></td><td>新任务 / 唤醒任务的 <code>vruntime</code> 起点，决定"唤醒后能不能抢到 CPU"。</td></tr>
+        <tr><td class="mono">check_preempt_tick</td><td><span class="sr" data-ref="check_preempt_tick"></span></td><td>tick 时判断当前任务是否该让出。CFS 的"抢占"就在这里发生。</td></tr>
+        <tr><td class="mono">sched_slice</td><td><span class="sr" data-ref="sched_slice"></span></td><td>算出某个实体本轮应得的运行时间，<b>不是固定时间片</b>。</td></tr>
+        <tr><td class="mono">load_balance</td><td><span class="sr" data-ref="load_balance"></span></td><td>跨 CPU 搬任务。开销大，所以有 <code>sched_migration_cost_ns</code> 门槛。</td></tr>
+        <tr><td class="mono">context_switch</td><td><span class="sr" data-ref="context_switch"></span></td><td>真正切换：切页表（<code>switch_mm</code>）+ 切寄存器栈（<code>switch_to</code>）。</td></tr>
+        <tr><td class="mono">__alloc_pages_nodemask</td><td><span class="sr" data-ref="__alloc_pages_nodemask"></span></td><td>页分配总入口：快路径直接取，慢路径回收/压缩后再取。</td></tr>
+        <tr><td class="mono">get_page_from_freelist</td><td><span class="sr" data-ref="get_page_from_freelist"></span></td><td>检查水位（watermark）并从 freelist 摘页。</td></tr>
+        <tr><td class="mono">try_to_free_pages</td><td><span class="sr" data-ref="try_to_free_pages"></span></td><td>直接回收：由分配者自己动手，会阻塞。</td></tr>
+        <tr><td class="mono">shrink_zone</td><td><span class="sr" data-ref="shrink_zone"></span></td><td>按 LRU 扫描回收页，匿名页要写 swap，文件页可直接丢。</td></tr>
+        <tr><td class="mono">kmem_cache_alloc</td><td><span class="sr" data-ref="kmem_cache_alloc"></span></td><td>SLUB 分配：优先当前 CPU 的 freelist，空了才取新 slab。</td></tr>
+        <tr><td class="mono">handle_mm_fault</td><td><span class="sr" data-ref="handle_mm_fault"></span></td><td>缺页总入口，按 VMA 类型分发到匿名页 / 文件页 / COW。</td></tr>
+        <tr><td class="mono">do_anonymous_page</td><td><span class="sr" data-ref="do_anonymous_page"></span></td><td>匿名页缺页：分配零页或新页，建立 PTE。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：一次调度切换的内部顺序 <span class="tag">DATA FLOW</span></h3>
+    <p>调度器是内核里最"热"的代码路径——每秒可能跑上万次，所以它每一步都在省：只锁一个 CPU 的运行队列、只在必要时才算负载、把记账推迟到不能推的时候。</p>
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>输入</b>三种触发</div><div class="v">① 时间片用尽（<span class="sr" data-ref="task_tick_fair"></span> 里发现 <code>vruntime</code> 落后太多）；② 进程自己让出（等 IO、<code>sleep</code>、拿不到锁）；③ 被更高优先级抢占（唤醒时 <span class="sr" data-ref="check_preempt_tick"></span> 判定要抢占）。</div></div>
+      <div class="step3"><div class="k"><b>处理</b>关抢占后一次做完</div><div class="v"><code>__schedule</code> 先 <code>preempt_disable()</code>，再拿本 CPU 的 <code>rq-&gt;lock</code>（只锁一个核，这是可扩展性的关键），摘掉旧任务、给旧任务记账、按调度类优先级挑下一个、最后 <code>context_switch</code> 切页表和栈。</div></div>
+      <div class="step3"><div class="k"><b>输出</b>栈已经换了</div><div class="v">函数返回时，CPU 跑在<b>另一个任务的栈上</b>。旧任务的锁不是自己放的——由新任务在 <span class="sr" data-ref="finish_task_switch"></span> 里代放。这就是内核里最反直觉的"跨栈"写法。</div></div>
+    </div>
+    <pre><code><span class="cm">// kernel/sched/core.c:3474  __schedule()</span>
+preempt_disable()                 <span class="cm">// 关抢占，防止中途被切</span>
+raw_spin_lock_irq(&amp;rq-&gt;lock)      <span class="cm">// 拿本 CPU 运行队列锁（只锁一个 CPU）</span>
+deactivate_task(rq, prev, ...)    <span class="cm">// 睡眠态任务：先从队列摘掉</span>
+put_prev_task(rq, prev)           <span class="cm">// 记账：update_curr、更新 vruntime</span>
+next = pick_next_task(rq)         <span class="cm">// 按调度类优先级：stop &gt; dl &gt; rt &gt; fair &gt; idle</span>
+context_switch(rq, prev, next)    <span class="cm">// 切页表 + 切栈；返回时已在另一个任务的栈上</span></code></pre>
+    <p>注意 <span class="sr" data-ref="context_switch"></span> 的注释：<i>"unlocks the rq"</i> —— 锁不是在这里显式释放的，而是在 <span class="sr" data-ref="finish_task_switch"></span> 里由<b>新任务</b>释放上一个任务的锁。这种"跨栈"写法是内核里最容易读错的地方。<span class="badge c">注释</span></p>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:300px">参数</th><th style="width:130px">默认</th><th>含义与坑</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">kernel.sched_latency_ns</td><td class="mono" data-pdef="sched_latency_ns"></td><td>= 6ms。目标调度周期，会随 runnable 数量放大。<b>不是每个任务的时间片</b>。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">kernel.sched_min_granularity_ns</td><td class="mono" data-pdef="sched_min_granularity_ns"></td><td>= 0.75ms。任务最少跑这么久才考虑抢占，是<b>下限</b>不是配额。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">kernel.sched_wakeup_granularity_ns</td><td class="mono" data-pdef="sched_wakeup_granularity_ns"></td><td>= 1ms。唤醒抢占门槛：vruntime 差小于它就不抢，减少抖动。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">kernel.sched_migration_cost_ns</td><td class="mono" data-pdef="sched_migration_cost_ns"></td><td>= 0.5ms。调度器"认为"迁移的代价，用于 load_balance 决策，<b>不是实测值</b>。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">kernel.sched_nr_migrate</td><td class="mono" data-pdef="sched_nr_migrate"></td><td>= 32。一次 load_balance 最多搬几个任务。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">vm.swappiness</td><td class="mono" data-pdef="swappiness"></td><td>= 60。只调"回收匿名页 vs 丢页缓存"的倾向，<b>不控制是否使用 swap</b>。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">vm.min_free_kbytes</td><td class="mono" data-pdef="min_free_kbytes"></td><td>水位基数，调大等于给内核留更多余量、少给应用。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">CONFIG_NR_CPUS</td><td class="mono" data-kdef="CONFIG_NR_CPUS"></td><td>编译期 CPU 上限，影响 per-CPU 区域大小（内存占用随它涨）。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_PREEMPT_NONE</td><td class="mono" data-kdef="CONFIG_PREEMPT_NONE"></td><td>服务器默认：内核态不可抢占，吞吐最好、最坏延迟最大。<span class="badge s">源码</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么用 vruntime 而不是固定时间片？</b>固定时间片在任务数变化时会失真（100 个任务时每个都要等 100 个片）。vruntime 是"欠账"模型，任务数变化只影响欠账累积速度，公平性定义不变。<span class="badge s">源码</span> <span class="sr" data-ref="update_curr"></span> + <span class="sr" data-ref="sched_slice"></span></li>
+      <li><b>为什么每个 CPU 一个 runqueue？</b>全局队列要一把大锁，8 核就互相等。per-CPU 队列让调度决策<b>不加锁</b>（只在本 CPU 加），代价是要专门做负载均衡 <span class="sr" data-ref="load_balance"></span>。<span class="badge i">推断</span></li>
+      <li><b>为什么要 SLUB 的 per-CPU freelist？</b><code>kmalloc</code> 是内核里最频繁的操作之一，走全局锁会成瓶颈。SLUB 让当前 CPU 直接从自己的 freelist 摘对象，无锁。<span class="badge s">源码</span> <span class="sr" data-ref="slab_alloc_node"></span></li>
+      <li><b>为什么先回收再 OOM？</b>页缓存随时可丢，丢它不影响正确性；杀进程会丢用户数据。所以分配慢路径先 <span class="sr" data-ref="try_to_free_pages"></span>，真不行才 OOM。<span class="badge i">推断</span></li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"nice 值是优先级。" —— 在 CFS 里 nice 只映射成<b>权重</b>（每差 1 级约 1.25 倍），没有绝对优先级含义。真正的优先级是 RT 调度类的 <code>0-99</code>。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"CFS 有固定时间片。" —— 没有。<code>sched_slice()</code> 每次按当前负载现算，所以同一个进程两次运行的时间片可能不同。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"<code>free</code> 里的 free 少就是内存不够。" —— Linux 会拿空闲内存做页缓存，<code>available</code> 才是可用估计。看到 free 很少但 cached 很多是正常的。</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"调大 <code>sched_latency_ns</code> 一定提升吞吐。" —— 它降低切换频率，但交互延迟变差；而且超过一定值后 <code>min_granularity</code> 会成为实际约束，调了没用。</div>
+  </section>
+
+  <!-- ============ 06 高性能 ============ -->
+  <section class="page" id="p6">
+    <h2 class="title"><span class="num">MODULE 06</span>高性能路径：中断下半部、NAPI 与 per-CPU</h2>
+    <p class="lede">内核里"快"从来不是形容词，而是几个具体机制：<b>把工作从中断上下文推迟到软中断</b>、<b>批量处理代替逐个处理</b>、<b>用 per-CPU 数据消灭锁竞争</b>、<b>用缓存友好的布局减少 miss</b>。这一章逐条对上源码。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">餐厅后厨。<strong>硬中断</strong>是服务员冲进来说"来客人了"——必须马上应，但不能拉着你聊十分钟；<strong>软中断</strong>是你把单子贴到出餐口，按批处理；如果单子一直贴不完，就交给<strong>专职帮厨</strong>（ksoftirqd 线程）慢慢做，让服务员能继续接客。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v">硬中断（hardirq）关中断运行、不能睡眠；<b>软中断（softirq）</b>在中断返回前或 ksoftirqd 里运行，可被硬中断打断但仍不能睡眠。<b>NAPI</b> 是网卡的"中断 + 轮询"混合模式。<b>per-CPU 变量</b>是每个 CPU 一份副本的数据，读写不需要锁。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">中断返回 <span class="sr" data-ref="irq_exit"></span>；软中断主体 <span class="sr" data-ref="__do_softirq"></span>；超预算后交给 <span class="sr" data-ref="run_ksoftirqd"></span>；收包轮询 <span class="sr" data-ref="net_rx_action"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>硬中断里能做的事极少（不能睡眠、不能长时间占 CPU），但设备又要求快速响应。于是内核把工作切成两半：上半部只做"必须立刻做"的（应答设备、记下状态），下半部做"可以稍后做"的（协议栈处理、数据搬运）。</p>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:220px">符号</th><th style="width:190px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">irq_exit</td><td><span class="sr" data-ref="irq_exit"></span></td><td>硬中断处理完的出口：判断是否有 pending 软中断，有就调 <code>invoke_softirq()</code>。</td></tr>
+        <tr><td class="mono">__do_softirq</td><td><span class="sr" data-ref="__do_softirq"></span></td><td>软中断主循环：按位图依次调用各 <code>softirq_action</code>。</td></tr>
+        <tr><td class="mono">MAX_SOFTIRQ_RESTART</td><td><span class="sr" data-anchor="softirq_restart"></span></td><td>= 10。<b>最多重扫 10 轮</b>，还没做完就唤醒 ksoftirqd，防止饿死用户态。</td></tr>
+        <tr><td class="mono">run_ksoftirqd</td><td><span class="sr" data-ref="run_ksoftirqd"></span></td><td>每个 CPU 一个内核线程，接手"超预算"的软中断。</td></tr>
+        <tr><td class="mono">raise_softirq_irqoff</td><td><span class="sr" data-ref="raise_softirq_irqoff"></span></td><td>置 pending 位。软中断是<b>每 CPU 位图</b>，不是队列。</td></tr>
+        <tr><td class="mono">tasklet_action</td><td><span class="sr" data-ref="tasklet_action"></span></td><td>TASKLET_SOFTIRQ 的处理函数，驱动最常用的下半部形式。</td></tr>
+        <tr><td class="mono">run_timer_softirq</td><td><span class="sr" data-ref="run_timer_softirq"></span></td><td>TIMER_SOFTIRQ：所有 <code>timer_list</code> 到期回调都在这里跑。</td></tr>
+        <tr><td class="mono">net_rx_action</td><td><span class="sr" data-ref="net_rx_action"></span></td><td>NET_RX_SOFTIRQ：轮询 NAPI 实例，受 <code>netdev_budget</code> 限制。</td></tr>
+        <tr><td class="mono">napi_gro_receive</td><td><span class="sr" data-ref="napi_gro_receive"></span></td><td>GRO：在进协议栈前合并同流小包。</td></tr>
+        <tr><td class="mono">process_backlog</td><td><span class="sr" data-ref="process_backlog"></span></td><td>非 NAPI 驱动 / RPS 的兜底队列处理。</td></tr>
+        <tr><td class="mono">enqueue_to_backlog</td><td><span class="sr" data-ref="enqueue_to_backlog"></span></td><td>把包投递到目标 CPU 的 <code>input_pkt_queue</code>（RPS 的实现点）。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：从硬中断到软中断处理完 <span class="tag">DATA FLOW</span></h3>
+    <p>中断处理被刻意切成两半，是为了<b>不让任何一个设备把 CPU 独占太久</b>：上半部（hardirq）只做"必须立刻做"的，下半部（softirq）可延后、可批量、可分给线程。</p>
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>输入</b>一个中断信号</div><div class="v">设备拉中断线 → CPU 停下当前任务，跳到中断描述符表（IDT）里注册的入口 → <span class="sr" data-ref="do_IRQ"></span>。此刻中断是关着的，所以上半部必须短。</div></div>
+      <div class="step3"><div class="k"><b>处理</b>登记而非干活</div><div class="v">上半部只做两件事：清设备的中断标志、把"该干的活"记到位图里（<span class="sr" data-ref="raise_softirq_irqoff"></span>）。真正的处理推迟到中断返回前——<span class="sr" data-ref="irq_exit"></span> 里发现有待处理软中断，才调 <span class="sr" data-ref="invoke_softirq"></span>。</div></div>
+      <div class="step3"><div class="k"><b>输出</b>两种结局</div><div class="v">活少：在中断返回路径上顺手做完，用户完全无感；活多：超过 <code>MAX_SOFTIRQ_RESTART</code>（10 轮）就把剩余工作交给 <span class="sr" data-ref="run_ksoftirqd"></span> 线程排队——这就是 <code>ksoftirqd/N</code> 占满一个核的原因。</div></div>
+    </div>
+    <pre><code><span class="cm">// kernel/softirq.c:205  __do_softirq()</span>
+pending = local_softirq_pending();      <span class="cm">// 读本 CPU 的位图</span>
+restart:
+  set_softirq_pending(0);               <span class="cm">// 先清零，处理期间新来的会重新置位</span>
+  for_each_bit(h, pending) h-&gt;action();  <span class="cm">// 逐位调用：HI / TIMER / NET_TX / NET_RX / TASKLET…</span>
+  pending = local_softirq_pending();
+  if (pending &amp;&amp; --max_restart) goto restart;   <span class="cm">// 最多 10 轮</span>
+  if (pending) wakeup_softirqd();       <span class="cm">// 还有活 → 交给 ksoftirqd 线程</span></code></pre>
+    <p>这三行是理解"软中断把 CPU 打满"的关键：<b>10 轮上限 + 超过就转线程</b>。所以 <code>ksoftirqd/0</code> 吃满 CPU，等价于"这核的软中断一直在超预算"。</p>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:280px">参数</th><th style="width:110px">默认</th><th>含义与坑</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">net.core.netdev_budget</td><td class="mono">300 <span class="cite"><span class="sr" data-anchor="netdev_budget"></span></span></td><td>一次软中断最多处理 300 个包（跨所有 NAPI 实例）。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">net.core.netdev_max_backlog</td><td class="mono">1000 <span class="cite"><span class="sr" data-anchor="netdev_backlog"></span></span></td><td>每 CPU backlog 队列上限，满了在 <span class="sr" data-ref="enqueue_to_backlog"></span> 丢。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_NET_RX_BUSY_POLL</td><td class="mono" data-kdef="CONFIG_NET_RX_BUSY_POLL"></td><td>忙轮询收包：低延迟，但会把 CPU 占住。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_RPS / CONFIG_XPS</td><td class="mono" data-kdef="CONFIG_RPS"></td><td>软件多队列（RPS）与发送队列选择（XPS），用跨核投递换并行度。<span class="badge s">源码</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么软中断用位图而不是队列？</b>同类事件只需要处理一次标志（"有 NET_RX 要处理"），不需要排队 1 万个相同事件。这让 <code>raise_softirq</code> 变成一条原子位操作。<span class="badge s">源码</span> <span class="sr" data-ref="raise_softirq_irqoff"></span></li>
+      <li><b>为什么要有 10 轮上限？</b>没有它，一台被打满的 10G 网卡可以让软中断永久占用 CPU，用户态永远得不到调度（活锁）。<span class="badge i">推断</span>（由 <code>MAX_SOFTIRQ_RESTART</code> 存在 + ksoftirqd 兜底推出）</li>
+      <li><b>为什么 per-CPU 能"消灭"锁？</b>不是消灭，是<b>把共享变私有</b>。计数器、SLUB freelist、页缓存 pagevec 都改成每 CPU 一份，热点路径不再需要原子操作。<span class="badge s">源码</span> <code>this_cpu_ptr()</code>（<code>include/linux/percpu-defs.h</code>）</li>
+      <li><b>为什么 <code>__read_mostly</code> 有用？</b>把"启动后基本不变"的变量聚到单独的 cache line 段，避免和频繁写的变量共享 cache line 造成伪共享（false sharing）。<span class="badge s">源码</span> <code>include/linux/cache.h</code></li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"软中断是内核线程。" —— 软中断默认在<b>中断返回路径</b>上执行，和当前进程共栈；只有超预算才转给 ksoftirqd 线程。两者是两套机制。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"ksoftirqd 高 CPU 是 bug。" —— 通常说明软中断量超过了 10 轮预算，是<b>症状</b>不是原因：要查是谁在产生这么多包/定时器。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"开 RPS 一定更快。" —— RPS 把包投递到别的 CPU，会引入跨核唤醒与 cache 迁移成本；单流小包场景可能更慢。</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"中断亲和性绑得越集中越好。" —— 全绑一个核会把这个核的软中断打满，其他核闲着。</div>
+  </section>
+
+  <!-- ============ 07 资源控制 ============ -->
+  <section class="page" id="p7">
+    <h2 class="title"><span class="num">MODULE 07</span>资源控制：cgroup 如何挂到调度器上</h2>
+    <p class="lede">cgroup 不是"另一套调度器"，它是<b>给调度器加了一层分组</b>：把一组任务看成一个调度实体，先分组的份额，再在组内分。理解这一点，"为什么开了 quota 后延迟变差""为什么 shares 调了没用"就都清楚了。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">公司分预算。<strong>shares</strong> 是"部门之间按比例分"——总盘子不变，你多拿别人就少拿；<strong>quota</strong> 是"这个部门每月最多花这么多"——上限，用不完也不给别人。<strong>blkio</strong> 是"去仓库提货的排队优先级"，<strong>memcg</strong> 是"这个部门的内存额度"。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><strong>cgroup（control group）</strong>把任务组织成树，每个子系统（cpu / blkio / memory / pids…）在树上挂自己的控制器。CPU 控制器的做法是：为每个组创建一个 <code>task_group</code>，它带自己的 <code>cfs_rq</code> 和 <code>sched_entity</code>，于是组本身在父队列里就是一个"任务"。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">挂载/组织结构 <span class="sr" data-ref="cgroup"></span>；迁移任务 <span class="sr" data-ref="cgroup_attach_task"></span>；CPU 组调度 <span class="sr" data-ref="task_group"></span>；内存计费 <span class="sr" data-ref="__mem_cgroup_try_charge"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>没有 cgroup 时，一个进程 fork 出 200 个线程就能抢走整机 CPU。cgroup 提供三种能力：<b>按比例分</b>（shares/weight）、<b>设上限</b>（quota/throttle/limit）、<b>记账</b>（usage/cpuacct）。容器技术（Docker/K8s）本质上就是在配这些文件。</p>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:230px">符号</th><th style="width:200px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">cgroup</td><td><span class="sr" data-ref="cgroup"></span></td><td>一个控制组，22 个字段。核心是 <code>subsys[]</code>（各子系统状态）与 <code>children</code> 树。</td></tr>
+        <tr><td class="mono">css_set</td><td><span class="sr" data-ref="css_set"></span></td><td>"这个任务属于哪些 cgroup"的组合，用于避免每个任务存一长串指针。</td></tr>
+        <tr><td class="mono">task_group</td><td><span class="sr" data-ref="task_group"></span></td><td>CPU 控制器侧的组对象，内含 <code>cfs_rq</code>、<code>shares</code>、<code>quota</code> 等。</td></tr>
+        <tr><td class="mono">cgroup_attach_task</td><td><span class="sr" data-ref="cgroup_attach_task"></span></td><td>把任务迁到新组：改 <code>css_set</code>，再回调各子系统的 <code>attach</code>。</td></tr>
+        <tr><td class="mono">sched_move_task</td><td><span class="sr" data-ref="sched_move_task"></span></td><td>CPU 子系统的 attach 回调：把任务从旧组的 <code>cfs_rq</code> 摘到新组。</td></tr>
+        <tr><td class="mono">cpu_cgroup_can_attach</td><td><span class="sr" data-ref="cpu_cgroup_can_attach"></span></td><td>迁移前检查（RT 任务、throttled 状态等）。</td></tr>
+        <tr><td class="mono">blk_throtl_bio</td><td><span class="sr" data-ref="blk_throtl_bio"></span></td><td>块层限速：在 bio 提交路径上按组记账与限流。</td></tr>
+        <tr><td class="mono">cfq_dispatch_requests</td><td><span class="sr" data-ref="cfq_dispatch_requests"></span></td><td>CFQ 调度器的按组时间片分发（blkio 权重的实现）。</td></tr>
+        <tr><td class="mono">__mem_cgroup_try_charge</td><td><span class="sr" data-ref="__mem_cgroup_try_charge"></span></td><td>内存计费：分配页时先"记账"，超限则触发回收或 OOM。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：把进程挪进一个 cgroup <span class="tag">DATA FLOW</span></h3>
+    <pre><code>echo 1234 &gt; /sys/fs/cgroup/cpu/mygroup/tasks
+  │
+  ├─ cgroup 文件写处理：找到目标任务（task_struct）
+  ├─ cgroup_attach_task(): 计算新的 css_set（它属于哪些 cgroup）
+  │     └─ 若新旧 css_set 相同 → 只是换成员计数；不同 → 新建/复用 css_set
+  ├─ subsys-&gt;attach()：逐个子系统回调
+  │     ├─ cpu：sched_move_task() → 从旧 task_group 的 cfs_rq 摘出、挂到新组
+  │     ├─ blkio：更新 cfq 组 / throttle 组
+  │     └─ memory：迁移 memcg 记账（页不变，charge 转移）
+  └─ 结果：任务下一次被调度时，已经按新组的权重/配额参与竞争</code></pre>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:250px">开关 / 参数</th><th style="width:150px">默认</th><th>含义与坑</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">CONFIG_CGROUPS</td><td class="mono" data-kdef="CONFIG_CGROUPS"></td><td>总开关。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_CFS_BANDWIDTH</td><td class="mono" data-kdef="CONFIG_CFS_BANDWIDTH"></td><td>打开后才有 <code>cpu.cfs_quota_us</code> / <code>cpu.cfs_period_us</code>；不开则只能按 shares 分比例。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">CONFIG_MEMCG</td><td class="mono" data-kdef="CONFIG_MEMCG"></td><td>内存 cgroup 支持。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_BLK_CGROUP</td><td class="mono" data-kdef="CONFIG_BLK_CGROUP"></td><td>块设备 cgroup 支持；限速还需 <code>CONFIG_BLK_DEV_THROTTLING</code>。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">CONFIG_DEFAULT_CFQ</td><td class="mono" data-kdef="CONFIG_DEFAULT_CFQ"></td><td>默认 IO 调度器，blkio 权重只有在 CFQ 下才生效。<span class="badge i">推断</span></td></tr>
+        <tr><td class="mono">cpu.shares</td><td class="mono">权重基准 <code>NICE_0_LOAD</code> <span class="cite"><span class="sr" data-anchor="nice0load"></span></span></td><td><b>不是上限</b>，只在有竞争时才按比例生效；空闲时一个组可以吃满整机。<span class="badge s">源码</span> <span class="badge i">推断</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么组要变成一个"调度实体"？</b>这样调度器不需要写"组调度"的新算法，只要把组的 <code>sched_entity</code> 放进父 <code>cfs_rq</code> 一起排序，天然获得层级公平（父组先分，子组再分）。<span class="badge s">源码</span> <span class="sr" data-ref="task_group"></span> 里带 <code>cfs_rq</code>/<code>se</code> 就是证据。</li>
+      <li><b>为什么 cgroup v1 各子系统可以分开挂载？</b>历史原因：不同子系统出现时间不同。代价是"CPU 在这棵树、内存在那棵树"，任务归属可能不一致，这是 v2 要统一层级的主要动机。<span class="badge i">推断</span></li>
+      <li><b>为什么 quota 会让延迟变差？</b>用超 quota 后整个组被 throttle（不许运行）到下一个 period 开始，期间组内所有任务一起停摆。这是"上限"模型的固有代价。<span class="badge i">推断</span></li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"设了 <code>cpu.shares</code> 就能限制 CPU。" —— 不能。只有在 CPU 争抢时才有比例效果；机器空闲时它照样用满。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"cgroup 里看到的内存用量就是进程 RSS 之和。" —— 含页缓存、含内核记账差异，和 <code>ps</code> 加起来经常对不上，属正常。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"memcg 能限制内核内存。" —— 在本内核（3.10）里内核内存记账默认不开，<code>slab</code> 暴涨不受内存 cgroup 限制。<span class="badge i">推断</span>（需按发行版内核参数核实）</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"容器 = cgroup。" —— 容器还依赖 namespace（隔离视图）与 rootfs。cgroup 只管"用多少"，不管"看得到什么"。</div>
+  </section>
+
+  <!-- ============ 08 运维入口 ============ -->
+  <section class="page" id="p8">
+    <h2 class="title"><span class="num">MODULE 08</span>命令行与运维入口：procfs、sysfs 与 sysctl</h2>
+    <p class="lede">内核没有"配置文件"，它的配置就是<b>内存里的变量</b>，通过一张叫 <code>ctl_table</code> 的描述表暴露成文件。你在命令行 <code>echo 1 &gt; /proc/sys/net/ipv4/ip_forward</code> 时，实际发生的是"VFS 写入 → handler 解析字符串 → 改一个全局变量"。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">设备面板。<code>/proc/sys</code> 是<strong>旋钮面板</strong>（读写都行，改了立即生效）；<code>/proc/&lt;pid&gt;</code> 是<strong>仪表读数</strong>（多数只读，每次读都现算）；<code>/sys</code> 是<strong>设备接线图</strong>（按设备/驱动组织，能改的只是驱动自己声明可写的属性）。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><strong>procfs</strong> 是内存文件系统，不是磁盘上的目录。<code>/proc/sys</code> 下每个文件对应一个 <code>ctl_table</code> 条目：名字、数据指针、最大长度、权限、处理函数。<strong>sysfs</strong> 则是 kobject 模型的视图，一个内核对象一个目录。<strong>sysctl</strong> 是这套机制的统称（也是老的系统调用名）。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">描述表结构 <span class="sr" data-ref="ctl_table"></span>；注册 <span class="sr" data-ref="register_sysctl_table"></span>；读写入口 <span class="sr" data-ref="proc_sys_call_handler"></span>；整型解析 <span class="sr" data-ref="proc_dointvec"></span>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>给运维/开发一个<b>不用重新编译、不用重启</b>就能观测和调整内核的窗口。三类入口分工明确：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:150px">路径</th><th style="width:130px">性质</th><th>典型用途</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">/proc/sys/*</td><td>可读可写</td><td>调参数。本站解析到的 <b data-stat="params">287</b> 个运行期参数就在这三张表里。</td></tr>
+        <tr><td class="mono">/proc/&lt;pid&gt;/*</td><td>多数只读</td><td>进程视图：<code>stat</code>、<code>status</code>、<code>maps</code>、<code>fd/</code>。每次读都<b>现场生成</b>。</td></tr>
+        <tr><td class="mono">/proc/meminfo、/proc/interrupts…</td><td>只读</td><td>全局统计。读一次可能遍历所有 CPU / 所有 zone，高频读本身有成本。</td></tr>
+        <tr><td class="mono">/sys/class、/sys/block…</td><td>部分可写</td><td>设备与驱动属性，如 <code>/sys/block/sda/queue/scheduler</code> 切 IO 调度器。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:230px">符号</th><th style="width:200px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ctl_table</td><td><span class="sr" data-ref="ctl_table"></span></td><td>9 个字段（脚本解析）：<code>procname</code> / <code>data</code> / <code>maxlen</code> / <code>mode</code> / <code>proc_handler</code> / <code>poll</code> / <code>extra1</code> / <code>extra2</code> / <code>child</code>。</td></tr>
+        <tr><td class="mono">register_sysctl_table</td><td><span class="sr" data-ref="register_sysctl_table"></span></td><td>把一张表挂到 <code>/proc/sys</code> 的某个目录下（如 <code>vm_table</code> 挂到 <code>vm/</code>）。</td></tr>
+        <tr><td class="mono">proc_sys_call_handler</td><td><span class="sr" data-ref="proc_sys_call_handler"></span></td><td>读写统一入口：先查权限（<code>mode</code>），再调用该条目的 <code>proc_handler</code>。</td></tr>
+        <tr><td class="mono">proc_dointvec</td><td><span class="sr" data-ref="proc_dointvec"></span></td><td>最常用的 handler：把字符串解析成 int 写进 <code>data</code> 指向的变量。</td></tr>
+        <tr><td class="mono">do_task_stat</td><td><span class="sr" data-ref="do_task_stat"></span></td><td>生成 <code>/proc/&lt;pid&gt;/stat</code> 那一行 52 个字段。</td></tr>
+        <tr><td class="mono">proc_pid_readdir</td><td><span class="sr" data-ref="proc_pid_readdir"></span></td><td>遍历进程，生成 <code>/proc/</code> 下的数字目录列表。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：写一个 sysctl 参数，路径上发生了什么 <span class="tag">DATA FLOW</span></h3>
+    <p>运维最常做的一件事——<code>echo 1 &gt; /proc/sys/...</code>——其实是一次<b>普通的 write 系统调用</b>，只不过目标文件落在内核的伪文件系统（pseudo filesystem）procfs 上。它没有磁盘，读到的是内核变量，写进去的也直接就是内核变量。</p>
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>输入</b>一行字符串</div><div class="v"><code>echo 1 &gt; /proc/sys/net/ipv4/ip_forward</code>。内核收到的只是"文件 + 字符串 <code>"1\n"</code>"，完全不知道这是一个开关。</div></div>
+      <div class="step3"><div class="k"><b>处理</b>查表 + 解析 + 校验</div><div class="v">VFS 按路径找到 procfs 的 inode → <span class="sr" data-ref="proc_sys_call_handler"></span> 检查 <code>mode</code>（0644）与权限 → 调表项里登记的 <code>table-&gt;proc_handler()</code>，通常是 <span class="sr" data-ref="proc_dointvec"></span>：字符串转整数，并用 <code>extra1</code>/<code>extra2</code> 做边界检查，越界返回 <code>EINVAL</code>。</div></div>
+      <div class="step3"><div class="k"><b>输出</b>变量就地被改</div><div class="v">值被写进 <code>table-&gt;data</code> 指向的内核全局变量，<b>对所有后续判断立即生效</b>，不需要重启、不需要重载模块。这就是系统控制接口（sysctl，system control）的全部机制：一张 <span class="sr" data-ref="register_sysctl_table"></span> 注册的表 + 一个统一的写入口。</div></div>
+    </div>
+    <pre><code>echo 1 &gt; /proc/sys/net/ipv4/ip_forward
+  │
+  ├─ VFS: 解析路径 → 找到 procfs 的 inode → file-&gt;f_op-&gt;write
+  ├─ proc_sys_call_handler(): 检查 mode（0644）与权限
+  ├─ table-&gt;proc_handler()  →  proc_dointvec_minmax()
+  │     ├─ 字符串 "1\n" → 整数 1
+  │     └─ 用 extra1/extra2 做边界检查（越界返回 EINVAL）
+  └─ 写入 table-&gt;data 指向的变量 → <span class="cm">立即对所有后续判断生效</span></code></pre>
+    <p><code>extra1</code>/<code>extra2</code> 是很多"范围型"参数的实现方式：它们不是文档里写的 min/max，而是表里两个指针，指向 <code>&amp;zero</code>、<code>&amp;one_hundred</code> 这类常量。<span class="badge s">源码</span>（参数手册里能直接看到 <code>extra1/extra2</code> 字段）</p>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <p>本站能解析的 <b data-stat="params_with_default">160</b> 个默认值全部来自源码里变量的初始化语句。挑三个最常被问的：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:250px">参数</th><th style="width:120px">默认</th><th>为什么常被问</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">net.core.somaxconn</td><td class="mono" data-pdef="somaxconn"></td><td>Nginx/Redis 高并发必调，且要与应用 <code>listen()</code> 的 backlog 一起调。</td></tr>
+        <tr><td class="mono">vm.swappiness</td><td class="mono" data-pdef="swappiness"></td><td>数据库服务器常被建议调低，但它不控制"是否用 swap"。</td></tr>
+        <tr><td class="mono">kernel.pid_max</td><td class="mono" data-pdef="pid_max"></td><td>容器密度高的机器上会先撞这个而不是内存。</td></tr>
+      </tbody>
+    </table></div>
+    <p>完整可搜索/筛选/排序的手册见 <a href="#p11">第 11 章 参数手册</a>。</p>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么用"表 + handler"而不是每个参数写一个文件操作？</b>参数有几百个，如果每个都写 <code>read</code>/<code>write</code> 会有大量重复代码。表驱动后，新增参数只需一行结构体 + 一个通用 handler。<span class="badge i">推断</span>（由 <code>kernel/sysctl.c</code> 里成片的同构条目推出）</li>
+      <li><b>为什么 <code>/proc/&lt;pid&gt;/stat</code> 每次读都现算？</b>进程状态随时在变，缓存反而会骗人。代价是高频采集（如监控 agent 每秒扫全机进程）会消耗可观 CPU。<span class="badge i">推断</span></li>
+      <li><b>为什么 sysfs 和 procfs 并存？</b>procfs 是"按功能"组织（我关心什么指标），sysfs 是"按对象"组织（这个设备有什么属性）。前者适合人读，后者适合程序按设备路径找。<span class="badge i">推断</span></li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"改了 sysctl 立刻对所有对象生效。" —— 不一定。<code>net.ipv4.tcp_rmem</code> 只影响<b>之后新建</b>的连接；已建立的连接沿用旧值。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"<code>/proc</code> 里的数字是缓存值。" —— 基本不是。多数是调用瞬间遍历内核结构算出来的，所以在高负载机器上"看监控"本身也有成本。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"<code>sysctl -w</code> 重启后还在。" —— 不会。要持久化得写 <code>/etc/sysctl.conf</code> 或 <code>/etc/sysctl.d/</code>。</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"<code>/proc/sys</code> 下所有文件都能随便写。" —— 权限由 <code>mode</code> 决定，且有 <code>extra1/extra2</code> 边界检查，越界写入返回 <code>EINVAL</code> 而不是静默截断。</div>
+  </section>
+
+  <!-- ============ 09 构建调试 ============ -->
+  <section class="page" id="p9">
+    <h2 class="title"><span class="num">MODULE 09</span>构建、测试与调试手段</h2>
+    <p class="lede">你不需要改源码，但需要能<b>确认自己读对了</b>。这一章给的是"验证手段"：怎么从源码编出 <code>vmlinux</code>、怎么在不加 printk 的情况下看函数调用、怎么在崩溃后拿到栈。</p>
+
+    <div class="steps3">
+      <div class="step3"><div class="k"><b>类比</b>生活化</div><div class="v">盖房子。<strong>Kconfig</strong> 是选项清单（要不要阳台、几层），<strong>Makefile</strong> 是施工流程（先浇地基再砌墙），<strong>.config</strong> 是这份房子的最终选择。<strong>ftrace</strong> 是装在每个房间的摄像头，<strong>kdump</strong> 是倒塌后的现场保留。</div></div>
+      <div class="step3"><div class="k"><b>定义</b>技术</div><div class="v"><strong>Kbuild</strong> 是内核的构建系统：顶层 <code>Makefile</code> 递归进每个子目录，每个目录的 <code>Makefile</code> 用 <code>obj-y</code>/<code>obj-m</code> 声明编进内核还是编成模块。<strong>Kconfig</strong> 是配置语言，生成 <code>.config</code>。</div></div>
+      <div class="step3"><div class="k"><b>源码</b>落点</div><div class="v">顶层 <code>Makefile</code>（版本号就在这里，本站版本信息即由它解析）；配置系统在 <code>scripts/kconfig/</code>；文档在 <code>Documentation/kbuild/</code>。</div></div>
+    </div>
+
+    <h3>作用是什么 <span class="tag">WHY IT EXISTS</span></h3>
+    <p>内核是一个"配置决定形态"的项目：同一份源码，<code>.config</code> 不同就编出完全不同的内核（有没有 SELinux、用 SLUB 还是 SLAB、HZ 多少）。所以构建系统不只是"编译"，它同时是<b>功能裁剪系统</b>。</p>
+
+    <h3>关键文件 · 结构体 · 函数 <span class="tag">SOURCE MAP</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:250px">文件 / 命令</th><th style="width:180px">位置</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Makefile</td><td><span class="sr" data-anchor="top_version"></span></td><td>版本号（<code>VERSION/PATCHLEVEL/SUBLEVEL</code> + <code>RHEL_*</code>）、编译目标、<code>make help</code> 入口。本站的版本结论就是从这三个变量读出来的。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">Kconfig</td><td><code>Kconfig</code> + 各目录 <code>Kconfig*</code></td><td>声明配置项、依赖、默认值。本站解析的 27 个关键项就来自这些文件。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">make menuconfig</td><td><code>scripts/kconfig/</code> <span class="sr" data-anchor="kconfig_lang"></span></td><td>生成/修改 <code>.config</code>。语法规范见 <code>Documentation/kbuild/kconfig-language.txt</code>（配置语言，Kconfig language）。<span class="badge c">文档</span></td></tr>
+        <tr><td class="mono">make -jN</td><td><code>Documentation/kbuild/makefiles.txt</code></td><td>递归构建，产物：<code>vmlinux</code>（未压缩）、<code>arch/x86/boot/bzImage</code>、<code>.ko</code> 模块。</td></tr>
+        <tr><td class="mono">System.map</td><td>构建产物</td><td>符号 → 地址映射。用于把 oops 里的地址翻译成函数名。</td></tr>
+        <tr><td class="mono">ftrace</td><td><span class="sr" data-anchor="ftrace_doc"></span></td><td>函数级追踪（function tracer）：<code>function</code>、<code>function_graph</code>。开销低到可以在生产短时开启。<span class="badge c">文档</span></td></tr>
+        <tr><td class="mono">kprobe</td><td><code>Documentation/trace/kprobetrace.txt</code></td><td>在任意函数/偏移插探针，取寄存器与局部变量。</td></tr>
+        <tr><td class="mono">kdump / crash</td><td><code>Documentation/kdump/kdump.txt</code></td><td>崩溃时用第二个内核（capture kernel）把内存 dump 出来，事后用 <code>crash</code> 分析。</td></tr>
+        <tr><td class="mono">sysrq</td><td><code>Documentation/sysrq.txt</code></td><td><code>echo t &gt; /proc/sysrq-trigger</code> 打印所有任务栈；<code>c</code> 触发 crash。</td></tr>
+        <tr><td class="mono">oops 解析</td><td><code>Documentation/oops-tracing.txt</code></td><td>看懂 Call Trace 的格式与寄存器含义。</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>数据流：从 .config 到 bzImage <span class="tag">BUILD FLOW</span></h3>
+    <pre><code>make menuconfig
+  ├─ scripts/kconfig/ 读所有 Kconfig → 生成 .config（纯文本 KEY=value）
+make -j$(nproc)
+  ├─ 顶层 Makefile 递归进每个子目录，按 obj-y / obj-m 收集目标
+  ├─ 编译 + 链接 → vmlinux（未压缩 ELF，带符号，调试就用它）
+  ├─ objcopy → arch/x86/boot/compressed/vmlinux.bin → 加解压头 → bzImage
+  └─ 生成 System.map（符号 → 地址）、.config、Module.symvers
+开机
+  ├─ bootloader 加载 bzImage → 自解压 → start_kernel
+  └─ 运行期：/proc/kallsyms 提供符号表（需 CONFIG_KALLSYMS）</code></pre>
+
+    <h3>关键参数与默认值 <span class="tag">TUNABLES</span></h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:260px">配置</th><th style="width:130px">默认</th><th>影响</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">CONFIG_HZ</td><td class="mono" data-kdef="CONFIG_HZ"></td><td>时钟频率。选择项在 <span class="sr" data-anchor="hz_choice"></span> 处 <code>default HZ_250</code>，故默认 250Hz。直接影响调度粒度与定时器精度。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_SLUB</td><td class="mono" data-kdef="CONFIG_SLUB"></td><td>分配器实现选择；SLUB 是默认，SLAB 是传统实现。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_SMP / CONFIG_NUMA</td><td class="mono" data-kdef="CONFIG_SMP"></td><td>是否多核 / 是否 NUMA 感知。影响 per-CPU 与调度域代码是否编译进去。<span class="badge s">源码</span></td></tr>
+        <tr><td class="mono">CONFIG_TRANSPARENT_HUGEPAGE</td><td class="mono" data-kdef="CONFIG_TRANSPARENT_HUGEPAGE"></td><td>2MB 大页支持，减少 TLB miss，代价是内存碎片与分配抖动。<span class="badge s">源码</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>为什么这样设计 <span class="tag">RATIONALE</span></h3>
+    <ul>
+      <li><b>为什么 Kconfig 要单独一门语言？</b>因为配置项之间有依赖（选 A 才能选 B）、有互斥（A 与 C 不能同时）、有默认推导。用 Makefile 表达不了这些约束。语言规范见 <code>Documentation/kbuild/kconfig-language.txt</code>。<span class="badge c">文档</span></li>
+      <li><b>为什么 ftrace 比 printk 更适合排查线上问题？</b>printk 要改代码重编，且写日志本身有锁与 IO 成本；ftrace 是编译期插桩 + ring buffer，开销可控、可动态开关。<span class="badge i">推断</span></li>
+      <li><b>为什么要 kdump 而不是直接看 dmesg？</b>panic 后内存内容会随重启丢失；capture kernel 先把内存拷到预留区域，重启后还能分析完整现场。<span class="badge c">文档</span> <code>Documentation/kdump/kdump.txt</code></li>
+    </ul>
+
+    <h3>常见误区 <span class="tag">TRAPS</span></h3>
+    <div class="note warn"><span class="lbl">误区 1</span>"<code>System.map</code> 里有行号。" —— 只有<b>符号地址</b>。要行号得开 <code>CONFIG_DEBUG_INFO</code> 并用 <code>gdb</code>/<code>addr2line</code> 对 <code>vmlinux</code>。</div>
+    <div class="note warn"><span class="lbl">误区 2</span>"改了 <code>.config</code> 直接 make 就行。" —— 依赖关系可能失效，标准做法是 <code>make oldconfig</code> 让 Kconfig 重新推导。</div>
+    <div class="note warn"><span class="lbl">误区 3</span>"ftrace 完全无开销。" —— 有，只是小。全量 <code>function</code> 追踪在高频函数上仍会明显拖慢，生产上要限时/限函数。</div>
+    <div class="note warn"><span class="lbl">误区 4</span>"编出的内核能跑在这台机器上。" —— 发行版内核带大量第三方驱动与签名（kABI），自己编的往往缺驱动或无法加载签名模块。</div>
+  </section>
+
+  <!-- ============ 10 数据结构浏览器 ============ -->
+  <section class="page" id="p10">
+    <h2 class="title"><span class="num">TOOL 10</span>数据结构浏览器</h2>
+    <p class="lede">下面 <b data-stat="structs">19</b> 个结构体、<b data-stat="fields">611</b> 个字段，全部由脚本从源码解析（含行号）。字段顺序就是内存里的声明顺序，但<b>不代表内存布局</b>——编译器会对齐填充，顺序也可能因 <code>#ifdef</code> 变化。</p>
+
+    <div class="note">
+      <span class="lbl">怎么用</span>
+      左边选结构体，右边搜字段。看到 <code>struct xxx *</code> 就往那个结构体跳——内核的数据结构是靠指针串起来的图，不是树。
+    </div>
+
+    <div class="split">
+      <div class="struct-list" id="structList"></div>
+      <div>
+        <div class="struct-hdr" id="structHdr"></div>
+        <input class="field-search" id="fieldQ" placeholder="搜索字段名或类型，例如 mm / rbtree / list_head">
+        <div class="tbl-wrap" style="max-height:60vh;overflow-y:auto">
+          <table class="ftable"><thead><tr><th style="width:200px">字段</th><th style="width:210px">类型</th><th style="width:70px">行号</th><th>声明</th></tr></thead>
+          <tbody id="fieldBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11 参数手册 ============ -->
+  <section class="page" id="p11">
+    <h2 class="title"><span class="num">TOOL 11</span>参数手册</h2>
+    <p class="lede">共 <b data-stat="params">287</b> 个运行期参数 + <b data-stat="kparams">27</b> 个编译期配置。默认值来自源码变量初始化语句，行号由脚本定位；找不到的一律显示"未确认"，不猜。</p>
+
+    <h3 style="margin-top:20px">筛选标准 <span class="tag">为什么只有 <span data-stat="params_tagged">31</span> 个标了重点</span></h3>
+    <p>全量 <b data-stat="params">276</b> 个参数里，大多数一年也不会改一次。<b>只挑同时满足下面至少一条</b>的进"重点"：</p>
+    <div class="grid c3">
+      <div class="card tight"><h4>影响大</h4><p style="font-size:13px;margin:0">改错会让整机行为质变（如 <code>overcommit_memory</code>、<code>dirty_ratio</code>、<code>netdev_budget</code>）。</p></div>
+      <div class="card tight"><h4>常调</h4><p style="font-size:13px;margin:0">排障/上线流程里反复出现（如 <code>somaxconn</code>、<code>pid_max</code>、<code>max_map_count</code>）。</p></div>
+      <div class="card tight"><h4>易误解</h4><p style="font-size:13px;margin:0">名字和行为不一致、被广泛误传（如 <code>swappiness</code>、<code>tcp_tw_reuse</code>、<code>sched_min_granularity_ns</code>）。</p></div>
+    </div>
+
+    <div class="filters">
+      <div class="tabs" id="scopeTabs">
+        <button data-scope="runtime" class="on">运行期 sysctl（<span data-stat="params">287</span>）</button>
+        <button data-scope="build">编译期 Kconfig（<span data-stat="kparams">27</span>）</button>
+      </div>
+      <input type="text" id="pq" placeholder="搜索参数名 / 说明">
+      <select id="pTag">
+        <option value="">全部标记</option>
+        <option value="big">影响大</option>
+        <option value="often">常调</option>
+        <option value="trap">易误解</option>
+        <option value="none">未标注</option>
+      </select>
+      <select id="pDef">
+        <option value="">默认值：不限</option>
+        <option value="yes">仅已确认</option>
+        <option value="no">仅未确认</option>
+      </select>
+      <span class="pcount" id="pCount"></span>
+    </div>
+
+    <div class="tbl-wrap" style="max-height:66vh;overflow-y:auto">
+      <table class="ptable" id="pTable">
+        <thead><tr>
+          <th data-sort="name" style="width:230px">参数 <span class="ar">↕</span></th>
+          <th data-sort="default" style="width:150px">默认值 <span class="ar">↕</span></th>
+          <th data-sort="tag" style="width:90px">标记 <span class="ar">↕</span></th>
+          <th>说明（<span style="text-transform:none">释</span> = 讲解，非源码字面）</th>
+          <th data-sort="loc" style="width:190px">来源 <span class="ar">↕</span></th>
+        </tr></thead>
+        <tbody id="pBody"></tbody>
+      </table>
+    </div>
+    <p style="font-size:12.5px;color:var(--fg-mute);margin-top:10px">※ 运行期参数的"来源"是变量定义处；标 <span class="badge i">运行时</span> 的表示默认值由 init 代码在启动时赋值，不是静态初始化。</p>
+  </section>
+
+  <!-- ============ 12 术语表 ============ -->
+  <section class="page" id="p12">
+    <h2 class="title"><span class="num">TOOL 12</span>术语表</h2>
+    <p class="lede">按首次出现顺序排列。中文译名不统一时，以英文为准——查资料、搜代码都用英文。</p>
+    <input class="field-search" id="glossQ" placeholder="搜索术语（中英文均可）" style="max-width:420px">
+    <dl class="gloss" id="gloss"></dl>
+  </section>
+
+  <!-- ============ 13 自检清单 ============ -->
+  <section class="page" id="p13">
+    <h2 class="title"><span class="num">TOOL 13</span>自检清单</h2>
+    <p class="lede">逐条标注本报告的关键结论是否站得住。规则：<span class="badge s">源码</span> 能在仓库里指到具体行；<span class="badge c">注释</span> 有原话；<span class="badge i">推断</span> 是我的推理；<span class="badge x">未确认</span> 本仓库没有依据。</p>
+    <div class="chk" id="selfCheck"></div>
+
+    <h3>自动化校验 <span class="tag">脚本产出</span></h3>
+    <p>下列数字与"缺失项"由构建脚本统计，不是人工声明：</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th style="width:260px">检查项</th><th style="width:150px">结果</th><th>说明</th></tr></thead>
+      <tbody id="verifyBody"></tbody>
+    </table></div>
+
+    <h3>已知局限 <span class="tag">坦白讲</span></h3>
+    <ul>
+      <li><b>没有汇编层。</b>仓库 0 个 <code>.S</code> 文件，系统调用/中断入口的寄存器保存、栈切换、<code>iretq</code> 返回，全部缺席。本报告只讲了 C 层可见的部分。</li>
+      <li><b>没有展开 jbd2、块层调度算法、拥塞控制细节。</b>这三块各自都够一本书，本站只在调用链上标了"在这里进入"。</li>
+      <li><b>字段表不含位域与匿名 union 内部字段</b>（解析器只取第一层），<code>task_struct</code> 实际字段数比显示的更多。</li>
+      <li><b>少数参数默认值未解析</b>（约 40 个）。多为 per-netns 成员、数组元素或运行时才计算的值；手册里一律显示"未确认"，不用猜测值填充。</li>
+      <li><b>行号绑定当前 commit <code id="verCommit2">4952a507</code>。</b>换分支/打补丁后会漂移，请以函数名检索为准。</li>
+    </ul>
+  </section>
+
+  <!-- PAGES-END -->
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

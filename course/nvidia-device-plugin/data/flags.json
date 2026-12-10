@@ -1,0 +1,538 @@
+{
+ "nvidia-device-plugin": [
+  {
+   "name": "mig-strategy",
+   "type": "string",
+   "default": "none",
+   "env": [
+    "MIG_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the desired strategy for exposing MIG devices on GPUs that support it:   [none | single | mixed]",
+   "ref": "cmd/nvidia-device-plugin/main.go:62"
+  },
+  {
+   "name": "fail-on-init-error",
+   "type": "bool",
+   "default": true,
+   "env": [
+    "FAIL_ON_INIT_ERROR"
+   ],
+   "aliases": [],
+   "usage": "fail the plugin if an error is encountered during initialization, otherwise block indefinitely",
+   "ref": "cmd/nvidia-device-plugin/main.go:68"
+  },
+  {
+   "name": "driver-root",
+   "type": "string",
+   "default": "/",
+   "env": [
+    "NVIDIA_DRIVER_ROOT"
+   ],
+   "aliases": [
+    "nvidia-driver-root"
+   ],
+   "usage": "the root path for the NVIDIA driver installation on the host (typical values are '/' or '/run/nvidia/driver')",
+   "ref": "cmd/nvidia-device-plugin/main.go:74"
+  },
+  {
+   "name": "dev-root",
+   "type": "string",
+   "default": null,
+   "env": [
+    "NVIDIA_DEV_ROOT"
+   ],
+   "aliases": [
+    "nvidia-dev-root"
+   ],
+   "usage": "the root path for the NVIDIA device nodes on the host (typical values are '/' or '/run/nvidia/driver')",
+   "ref": "cmd/nvidia-device-plugin/main.go:81"
+  },
+  {
+   "name": "pass-device-specs",
+   "type": "bool",
+   "default": false,
+   "env": [
+    "PASS_DEVICE_SPECS"
+   ],
+   "aliases": [],
+   "usage": "pass the list of DeviceSpecs to the kubelet on Allocate()",
+   "ref": "cmd/nvidia-device-plugin/main.go:87"
+  },
+  {
+   "name": "device-list-strategy",
+   "type": "stringslice",
+   "default": [
+    "envvar"
+   ],
+   "env": [
+    "DEVICE_LIST_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the desired strategy for passing the device list to the underlying runtime:   [envvar | volume-mounts | cdi-annotations]",
+   "ref": "cmd/nvidia-device-plugin/main.go:93"
+  },
+  {
+   "name": "device-id-strategy",
+   "type": "string",
+   "default": "uuid",
+   "env": [
+    "DEVICE_ID_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the desired strategy for passing device IDs to the underlying runtime:   [uuid | index]",
+   "ref": "cmd/nvidia-device-plugin/main.go:99"
+  },
+  {
+   "name": "gdrcopy-enabled",
+   "type": "bool",
+   "default": null,
+   "env": [
+    "GDRCOPY_ENABLED"
+   ],
+   "aliases": [],
+   "usage": "ensure that containers that request NVIDIA GPU resources are started with GDRCopy support",
+   "ref": "cmd/nvidia-device-plugin/main.go:105"
+  },
+  {
+   "name": "gds-enabled",
+   "type": "bool",
+   "default": null,
+   "env": [
+    "GDS_ENABLED"
+   ],
+   "aliases": [],
+   "usage": "ensure that containers that request NVIDIA GPU resources are started with GPUDirect Storage support",
+   "ref": "cmd/nvidia-device-plugin/main.go:110"
+  },
+  {
+   "name": "mofed-enabled",
+   "type": "bool",
+   "default": null,
+   "env": [
+    "MOFED_ENABLED"
+   ],
+   "aliases": [],
+   "usage": "ensure that containers that request NVIDIA GPU resources are started with MOFED support",
+   "ref": "cmd/nvidia-device-plugin/main.go:115"
+  },
+  {
+   "name": "cdi-annotation-prefix",
+   "type": "string",
+   "default": "cdi.k8s.io/",
+   "env": [
+    "CDI_ANNOTATION_PREFIX"
+   ],
+   "aliases": [],
+   "usage": "the prefix to use for CDI container annotation keys",
+   "ref": "cmd/nvidia-device-plugin/main.go:120"
+  },
+  {
+   "name": "nvidia-cdi-hook-path",
+   "type": "string",
+   "default": "/usr/bin/nvidia-ctk",
+   "env": [
+    "NVIDIA_CDI_HOOK_PATH",
+    "NVIDIA_CTK_PATH"
+   ],
+   "aliases": [
+    "nvidia-ctk-path"
+   ],
+   "usage": "the path to use for NVIDIA CDI hooks in the generated CDI specification",
+   "ref": "cmd/nvidia-device-plugin/main.go:126"
+  },
+  {
+   "name": "driver-root-ctr-path",
+   "type": "string",
+   "default": "/driver-root",
+   "env": [
+    "DRIVER_ROOT_CTR_PATH",
+    "CONTAINER_DRIVER_ROOT"
+   ],
+   "aliases": [
+    "container-driver-root"
+   ],
+   "usage": "the path where the NVIDIA driver root is mounted in the container; used for generating CDI specifications",
+   "ref": "cmd/nvidia-device-plugin/main.go:133"
+  },
+  {
+   "name": "mps-root",
+   "type": "string",
+   "default": null,
+   "env": [
+    "MPS_ROOT"
+   ],
+   "aliases": [],
+   "usage": "the path on the host where MPS-specific mounts and files are created by the MPS control daemon manager",
+   "ref": "cmd/nvidia-device-plugin/main.go:140"
+  },
+  {
+   "name": "shared-devices-allocation-policy",
+   "type": "string",
+   "default": "distributed",
+   "env": [
+    "SHARED_DEVICES_ALLOCATION_POLICY"
+   ],
+   "aliases": [],
+   "usage": "the allocation policy for replicated and MIG resources:   [distributed | packed | spread]",
+   "ref": "cmd/nvidia-device-plugin/main.go:145"
+  },
+  {
+   "name": "device-discovery-strategy",
+   "type": "string",
+   "default": "auto",
+   "env": [
+    "DEVICE_DISCOVERY_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the strategy to use to discover devices: 'auto', 'nvml', or 'tegra'",
+   "ref": "cmd/nvidia-device-plugin/main.go:151"
+  },
+  {
+   "name": "imex-channel-ids",
+   "type": "intslice",
+   "default": null,
+   "env": [
+    "IMEX_CHANNEL_IDS"
+   ],
+   "aliases": [],
+   "usage": "A list of IMEX channels to inject.",
+   "ref": "cmd/nvidia-device-plugin/main.go:157"
+  },
+  {
+   "name": "imex-required",
+   "type": "bool",
+   "default": null,
+   "env": [
+    "IMEX_REQUIRED"
+   ],
+   "aliases": [],
+   "usage": "The specified IMEX channels are required",
+   "ref": "cmd/nvidia-device-plugin/main.go:162"
+  },
+  {
+   "name": "kubelet-socket",
+   "type": "string",
+   "default": "/var/lib/kubelet/device-plugins/kubelet.sock",
+   "env": [
+    "KUBELET_SOCKET"
+   ],
+   "aliases": [],
+   "usage": "specify the socket for communicating with the kubelet; if this is empty, no connection with the kubelet is attempted",
+   "ref": "cmd/nvidia-device-plugin/main.go:168"
+  },
+  {
+   "name": "config-file",
+   "type": "string",
+   "default": null,
+   "env": [
+    "CONFIG_FILE"
+   ],
+   "aliases": [],
+   "usage": "the path to a config file as an alternative to command line options or environment variables",
+   "ref": "cmd/nvidia-device-plugin/main.go:175"
+  },
+  {
+   "name": "cdi-feature-flags",
+   "type": "stringslice",
+   "default": null,
+   "env": [
+    "CDI_FEATURE_FLAGS"
+   ],
+   "aliases": [],
+   "usage": "A set of feature flags to be passed to the CDI spec generation logic",
+   "ref": "cmd/nvidia-device-plugin/main.go:181"
+  },
+  {
+   "name": "cdi-disable-hooks",
+   "type": "stringslice",
+   "default": null,
+   "env": [
+    "CDI_DISABLE_HOOKS"
+   ],
+   "aliases": [],
+   "usage": "A set of OCI hooks to disable when generating CDI specifications; if the value 'all' is specified, then the CDI specification will exclude all OCI hooks.",
+   "ref": "cmd/nvidia-device-plugin/main.go:187"
+  }
+ ],
+ "gpu-feature-discovery": [
+  {
+   "name": "mig-strategy",
+   "type": "string",
+   "default": "none",
+   "env": [
+    "GFD_MIG_STRATEGY",
+    "MIG_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the desired strategy for exposing MIG devices on GPUs that support it:   [none | single | mixed]",
+   "ref": "cmd/gpu-feature-discovery/main.go:52"
+  },
+  {
+   "name": "fail-on-init-error",
+   "type": "bool",
+   "default": true,
+   "env": [
+    "GFD_FAIL_ON_INIT_ERROR",
+    "FAIL_ON_INIT_ERROR"
+   ],
+   "aliases": [],
+   "usage": "fail the plugin if an error is encountered during initialization, otherwise block indefinitely",
+   "ref": "cmd/gpu-feature-discovery/main.go:58"
+  },
+  {
+   "name": "oneshot",
+   "type": "bool",
+   "default": false,
+   "env": [
+    "GFD_ONESHOT"
+   ],
+   "aliases": [],
+   "usage": "Label once and exit",
+   "ref": "cmd/gpu-feature-discovery/main.go:64"
+  },
+  {
+   "name": "no-timestamp",
+   "type": "bool",
+   "default": false,
+   "env": [
+    "GFD_NO_TIMESTAMP"
+   ],
+   "aliases": [],
+   "usage": "Do not add the timestamp to the labels",
+   "ref": "cmd/gpu-feature-discovery/main.go:70"
+  },
+  {
+   "name": "sleep-interval",
+   "type": "generic",
+   "default": "60s",
+   "env": [
+    "GFD_SLEEP_INTERVAL"
+   ],
+   "aliases": [],
+   "usage": "Time to sleep between labeling. Use 'infinite' to sleep indefinitely after the first labeling",
+   "ref": "cmd/gpu-feature-discovery/main.go:76"
+  },
+  {
+   "name": "output-file",
+   "type": "string",
+   "default": "/etc/kubernetes/node-feature-discovery/features.d/gfd",
+   "env": [
+    "GFD_OUTPUT_FILE"
+   ],
+   "aliases": [
+    "output",
+    "o"
+   ],
+   "usage": "",
+   "ref": "cmd/gpu-feature-discovery/main.go:82"
+  },
+  {
+   "name": "machine-type-file",
+   "type": "string",
+   "default": "/sys/class/dmi/id/product_name",
+   "env": [
+    "GFD_MACHINE_TYPE_FILE"
+   ],
+   "aliases": [],
+   "usage": "a path to a file that contains the DMI (SMBIOS) information for the node",
+   "ref": "cmd/gpu-feature-discovery/main.go:88"
+  },
+  {
+   "name": "config-file",
+   "type": "string",
+   "default": null,
+   "env": [
+    "GFD_CONFIG_FILE",
+    "CONFIG_FILE"
+   ],
+   "aliases": [],
+   "usage": "the path to a config file as an alternative to command line options or environment variables",
+   "ref": "cmd/gpu-feature-discovery/main.go:94"
+  },
+  {
+   "name": "use-node-feature-api",
+   "type": "bool",
+   "default": true,
+   "env": [
+    "GFD_USE_NODE_FEATURE_API",
+    "USE_NODE_FEATURE_API"
+   ],
+   "aliases": [],
+   "usage": "Use NFD NodeFeature API to publish labels",
+   "ref": "cmd/gpu-feature-discovery/main.go:100"
+  },
+  {
+   "name": "device-discovery-strategy",
+   "type": "string",
+   "default": "auto",
+   "env": [
+    "DEVICE_DISCOVERY_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the strategy to use to discover devices: 'auto', 'nvml', 'tegra' or 'vfio'",
+   "ref": "cmd/gpu-feature-discovery/main.go:106"
+  },
+  {
+   "name": "driver-root-ctr-path",
+   "type": "string",
+   "default": "/driver-root",
+   "env": [
+    "DRIVER_ROOT_CTR_PATH",
+    "CONTAINER_DRIVER_ROOT"
+   ],
+   "aliases": [
+    "container-driver-root"
+   ],
+   "usage": "the path where the NVIDIA driver root is mounted in the container",
+   "ref": "cmd/gpu-feature-discovery/main.go:112"
+  }
+ ],
+ "mps-control-daemon": [
+  {
+   "name": "config-file",
+   "type": "string",
+   "default": null,
+   "env": [
+    "CONFIG_FILE"
+   ],
+   "aliases": [],
+   "usage": "the path to a config file as an alternative to command line options or environment variables",
+   "ref": "cmd/mps-control-daemon/main.go:65"
+  },
+  {
+   "name": "mig-strategy",
+   "type": "string",
+   "default": "none",
+   "env": [
+    "MIG_STRATEGY"
+   ],
+   "aliases": [],
+   "usage": "the desired strategy for exposing MIG devices on GPUs that support it:   [none | single | mixed]",
+   "ref": "cmd/mps-control-daemon/main.go:71"
+  }
+ ],
+ "config-manager": [
+  {
+   "name": "oneshot",
+   "type": "bool",
+   "default": "false",
+   "env": [
+    "ONESHOT"
+   ],
+   "aliases": [],
+   "usage": "check and update the config only once and then exit",
+   "ref": "cmd/config-manager/main.go:130"
+  },
+  {
+   "name": "kubeconfig",
+   "type": "string",
+   "default": "",
+   "env": [
+    "KUBECONFIG"
+   ],
+   "aliases": [],
+   "usage": "absolute path to the kubeconfig file",
+   "ref": "cmd/config-manager/main.go:137"
+  },
+  {
+   "name": "node-name",
+   "type": "string",
+   "default": "",
+   "env": [
+    "NODE_NAME"
+   ],
+   "aliases": [],
+   "usage": "the name of the node to watch for label changes on",
+   "ref": "cmd/config-manager/main.go:144"
+  },
+  {
+   "name": "node-label",
+   "type": "string",
+   "default": "nvidia.com/device-plugin.config",
+   "env": [
+    "NODE_LABEL"
+   ],
+   "aliases": [],
+   "usage": "the name of the node label to use for selecting a config",
+   "ref": "cmd/config-manager/main.go:151"
+  },
+  {
+   "name": "config-file-srcdir",
+   "type": "string",
+   "default": "",
+   "env": [
+    "CONFIG_FILE_SRCDIR"
+   ],
+   "aliases": [],
+   "usage": "the path to the directory containing available device configuration files",
+   "ref": "cmd/config-manager/main.go:158"
+  },
+  {
+   "name": "config-file-dst",
+   "type": "string",
+   "default": "",
+   "env": [
+    "CONFIG_FILE_DST"
+   ],
+   "aliases": [],
+   "usage": "the path to destination device configuration file",
+   "ref": "cmd/config-manager/main.go:165"
+  },
+  {
+   "name": "default-config",
+   "type": "string",
+   "default": "",
+   "env": [
+    "DEFAULT_CONFIG"
+   ],
+   "aliases": [],
+   "usage": "the default config to use if no label is set",
+   "ref": "cmd/config-manager/main.go:172"
+  },
+  {
+   "name": "fallback-strategies",
+   "type": "stringslice",
+   "default": null,
+   "env": [
+    "FALLBACK_STRATEGIES"
+   ],
+   "aliases": [],
+   "usage": "ordered list of fallback strategies to use to set a default config when none is provided",
+   "ref": "cmd/config-manager/main.go:179"
+  },
+  {
+   "name": "send-signal",
+   "type": "bool",
+   "default": "true",
+   "env": [
+    "SEND_SIGNAL"
+   ],
+   "aliases": [],
+   "usage": "send a signal to <process-to-signal> once a config change is made",
+   "ref": "cmd/config-manager/main.go:185"
+  },
+  {
+   "name": "signal",
+   "type": "int",
+   "default": "SIGHUP (1)",
+   "env": [
+    "SIGNAL"
+   ],
+   "aliases": [],
+   "usage": "the signal to sent to <process-to-signal> if <send-signal> is set",
+   "ref": "cmd/config-manager/main.go:192"
+  },
+  {
+   "name": "process-to-signal",
+   "type": "string",
+   "default": "nvidia-device-plugin",
+   "env": [
+    "PROCESS_TO_SIGNAL"
+   ],
+   "aliases": [],
+   "usage": "the name of the process to signal if <send-signal> is set",
+   "ref": "cmd/config-manager/main.go:199"
+  }
+ ]
+}

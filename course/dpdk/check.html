@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 自检清单</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / check</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>自检清单：每条结论的可信度</h1>
+  <p class="lead">按大纲要求，对报告全部关键结论逐条标注：<span class="badge src">源码支撑</span>（在基线 commit 中逐行核对）/ <span class="badge">注释说明</span>（引源码注释原话）/ <span class="badge inf">推断</span>（机制推理或经验归因）/ <span class="badge unk">未确认</span>（明确说明查不到或未核验）。基线：<code>80ecef6d1f71fcebc0a51d7cabc51f73ee142ff2</code>（v24.03.0-rc3）。</p>
+
+  <div class="toolbar">
+    <input type="search" id="cq" placeholder="搜索结论…">
+    <select id="cf">
+      <option value="">全部可信度</option>
+      <option value="src">源码支撑</option>
+      <option value="note">注释说明</option>
+      <option value="inf">推断</option>
+      <option value="unk">未确认</option>
+    </select>
+    <span class="count" id="ccount"></span>
+  </div>
+  <div class="table-wrap"><table id="ctable">
+    <thead><tr><th>结论</th><th>可信度</th><th>依据</th></tr></thead>
+    <tbody id="cbody"></tbody>
+  </table></div>
+
+  <h2>结构性事实的生成方式</h2>
+  <div class="note ok"><b>脚本生成，非手抄：</b>结构体字段表（rte_mbuf 27 项 / rte_ring 11 项 / headtail 3 项 / mempool_cache 6 项）、23 个宏默认值、7 个 meson 选项、37 个 EAL 长选项、45 个函数行号映射，全部由 <a href="assets/gen_facts.py">assets/gen_facts.py</a> 解析源码生成 <code>assets/data.js</code>。重跑脚本即可对任意 DPDK 版本重新生成。生成时校验：45 个函数行号全部命中，无缺失。</div>
+
+  <h2>已知局限（诚实声明）</h2>
+  <ul>
+    <li>驱动专题只逐行核验了 <b>ixgbe 标量路径</b>；向量路径核验了入口与 shuffle 关键段，<b>未逐行核验全部 SIMD 代码</b>。</li>
+    <li>RTS/HTS ring 变体、lib/meter、lib/sched、lib/distributor 仅确认目录与 API 存在，<b>未逐行核验</b>。</li>
+    <li>igb_uio 内核模块不在本仓库（dpdk-kmods 独立仓库），位置为经验陈述。</li>
+    <li>无网卡 vdev 实验命令为组合推断，<b>未在报告环境实测</b>（macOS 无法跑 DPDK Linux 数据面）。</li>
+    <li>性能数量级估算（14.88Mpps、~200 cycles/包预算等）为算术推断，非实测。</li>
+    <li>testpmd 交互命令行为为通用知识，未逐条对照 cmdline.c 核验。</li>
+  </ul>
+
+  <div class="footer">基线 commit 80ecef6d1f71 · <a href="index.html">返回全景</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = [
+    ['l2fwd 主流程调用链：eal_init→pool_create→dev_configure→queue_setup→dev_start→mp_remote_launch', 'src', 'examples/l2fwd/main.c:663/771/806/831/844/876/907'],
+    ['rte_eal_init 初始化顺序（cpu→args→config→bus_scan→hugepage→vfio→memory→threads→bus_probe）', 'src', 'lib/eal/linux/eal.c:967-1281'],
+    ['bus_scan 在内存初始化前、probe 在后的动机是 probe 需要 DMA 内存', 'inf', '顺序为源码事实；因果为推断'],
+    ['lcore worker 线程入口 eal_thread_loop，管道等命令→执行 f(arg)', 'src', 'lib/eal/common/eal_common_thread.c:169-215'],
+    ['主核默认取核列表第一个', 'note', 'eal_common_options.c:2032 注释 "default main lcore is the first one"'],
+    ['--no-huge 时默认内存 64MB', 'src', 'lib/eal/linux/eal.c:58 MEMSIZE_IF_NO_HUGE_PAGE；1133-1136 生效'],
+    ['VFIO 通过 ioctl(VFIO_IOMMU_MAP_DMA) 注册大页 DMA 映射', 'src', 'lib/eal/linux/eal_vfio.c:1433'],
+    ['大页信息扫描 /sys/.../hugepages-*，写共享文件供 secondary 读', 'src', 'eal_hugepage_info.c:483/610-648'],
+    ['rte_mbuf 两 cacheline 布局，第二行仅慢路径/TX 使用', 'note', 'rte_mbuf_core.h:598 注释 "second cache line - fields only used in slow path or on TX"'],
+    ['mbuf 默认 data room 2048、headroom 128、BUF_SIZE 2176', 'src', 'rte_mbuf_core.h:405-407；meson_options.txt:53'],
+    ['buf_iova 与首行 next 按 RTE_IOVA_IN_MBUF 互斥', 'src', 'rte_mbuf_core.h:471-488；config/meson.build:371'],
+    ['refcnt 16 位为支持零拷贝广播', 'note', 'rte_mbuf_core.h:494-496 注释原话'],
+    ['mempool 默认 ops 为 ring_mp_mc（底座是无锁 ring）', 'src', 'lib/mempool/rte_mempool.c:931；drivers/mempool/ring/rte_mempool_ring.c:146'],
+    ['per-lcore cache 是本地指针栈，get/put 优先走本地', 'src', 'rte_mempool.h:1507-1560/1378-1412'],
+    ['cache objs 数组按 MAX_SIZE*2 分配允许受控溢出', 'note', 'rte_mempool.h:108-113 注释 "allow it to overflow…"'],
+    ['cache_size 上限 512 且建议 ≤ n/1.5', 'src', 'config/rte_config.h:59；rte_mempool.h:1033 注释'],
+    ['l2fwd 池容量公式 max(ports*(rxd+txd+burst+lcores*cache), 8192)', 'src', 'examples/l2fwd/main.c:767-768'],
+    ['free 链：free→free_seg→prefree_seg(refcnt 判断)→raw_free→mempool_put', 'src', 'rte_mbuf.h:1409/1393/1341/621'],
+    ['ring 四指针 uint32 永不回绕，无符号减法模 2^32 恒正确', 'note', 'rte_ring_c11_pvt.h:78-83 注释原话'],
+    ['MP 入队 CAS 抢 head，搬运并行，tail 等前序按序 release', 'src', 'rte_ring_c11_pvt.h:55-105/15-29；elem_pvt.h:321-341'],
+    ['SP 模式 head 普通写（无 CAS）——SP 标志是正确性约束', 'src', 'rte_ring_c11_pvt.h:95-97 is_sp 分支'],
+    ['ring 默认 capacity=size-1；EXACT_SZ 可精确容量', 'src', 'rte_ring_core.h:126-128/161'],
+    ['RTE_CACHE_GUARD 防相邻行预取伪共享', 'note', 'rte_common.h:562-566 注释原话'],
+    ['ring 四种同步模式 MT/ST/RTS/HTS 枚举存在', 'src', 'rte_ring_core.h:57-62'],
+    ['RTS/HTS 具体算法细节', 'unk', '未在本报告逐行核验'],
+    ['rx_burst 热路径=fp_ops 索引+一次函数指针调用', 'src', 'rte_ethdev.h:6097-6110；tx 对称 6419-6467'],
+    ['RTE_ETHDEV_DEBUG_RX 默认构建未定义（热路径零校验）', 'src', '全仓库构建脚本无定义语句；ethdev/meson.build:62 debug 仅加 RTE_FLOW_DEBUG'],
+    ['fp_ops RX/TX 各占一条 cacheline', 'note', 'rte_ethdev_core.h:90-92/108-110 注释 "occupies first/second 64B line"'],
+    ['ixgbe 收包：DD 检查→acquire fence→raw_alloc→IOVA 回填→元数据填充', 'src', 'ixgbe_rxtx.c:1824-1957'],
+    ['DD 必须先于其它字段读（volatile+fence 双保险）', 'note', 'ixgbe_rxtx.c:1813-1823 注释原话'],
+    ['mbuf 分配失败不丢包，下轮重收；副作用环可能占满', 'note', 'ixgbe_rxtx.c:1846-1860 注释 "This policy do not drop the packet…"'],
+    ['RDT 写 rx_id-1 防硬件误判环满', 'note', 'ixgbe_rxtx.c:1962-1968 注释原话'],
+    ['RDT 批量写阈值 rx_free_thresh=32', 'src', 'ixgbe_rxtx.c:1971-1981；ixgbe_ethdev.c:81'],
+    ['ixgbe 发包先回收（tx_free_bufs 查 DD）再填描述符，RS 位周期插入', 'src', 'ixgbe_rxtx.c:101/623/276；ethdev.c:86-90'],
+    ['收发函数在 dev_start 由 ixgbe_set_rx_function 按 LRO/scatter/向量条件挑选', 'src', 'ixgbe_rxtx.c:4851-4931；rte_ethdev.c:1780 fp_ops_setup'],
+    ['向量收包用 _mm_shuffle_epi8 批量重排描述符字段到 mbuf', 'src', 'ixgbe_rxtx_vec_sse.c:503-508'],
+    ['向量启用条件：SIMD≥128 + bulk alloc + conf 检查', 'src', 'ixgbe_rxtx.c:4860-4868/6090'],
+    ['MBUF_FAST_FREE 契约：同队列同池且 refcnt=1', 'note', 'rte_ethdev.h:1591-1595 注释原话'],
+    ['l2fwd 探测能力后自动开启 FAST_FREE', 'src', 'examples/l2fwd/main.c:802-804'],
+    ['l2fwd TX 攒批 32 + 100µs TSC 兜底 flush', 'src', 'main.c:51-52/244-255；rte_ethdev.h:6667/6614'],
+    ['l2fwd MAC 更新：dst=02:00:00:00:00:port（64 位写），src=出口 MAC', 'src', 'main.c:164-177'],
+    ['RSS 哈希由网卡硬件计算，驱动抄进 mbuf->hash.rss', 'src', 'ixgbe_rxtx.c:1943-1945；l3fwd/main.c:130 rss_hf'],
+    ['l3fwd LPM：tbl24+tbl8 两级结构，lookupx4 SIMD 版存在', 'src', 'lib/lpm/rte_lpm.c:59/108；rte_lpm.h:394；l3fwd_lpm.c:46-57'],
+    ['l2fwd 无 QoS/限速逻辑；meter/sched/distributor 为可选库', 'src', 'main.c:201-299 无相关调用；lib/meter 等目录存在'],
+    ['lib/meter、lib/sched、lib/distributor 内部实现', 'unk', '未在本报告逐行核验'],
+    ['testpmd fwd_engine 可插拔（io 引擎不访问包数据）', 'src', 'app/test-pmd/iofwd.c:45-66 及注释原话'],
+    ['testpmd 交互命令具体行为', 'unk', '通用知识，未逐条对照 cmdline.c'],
+    ['telemetry 默认开启', 'src', 'lib/eal/linux/eal.c:1316 !no_telemetry 分支'],
+    ['构建 meson+ninja；-Dexamples=l2fwd,l3fwd', 'src', 'doc/guides/linux_gsg/build_dpdk.rst:56-71/143'],
+    ['devbind/hugepages/telemetry 工具存在与用途', 'src', 'usertools/ 目录；linux_drivers.rst:41-75'],
+    ['igb_uio 在独立 dpdk-kmods 仓库', 'unk', '本仓库无该模块源码，位置为经验陈述'],
+    ['无网卡 vdev 实验命令可跑通', 'unk', '组合推断，未实测（报告环境 macOS）'],
+    ['小包线速 14.88Mpps@10G、每包 ~200 cycles 预算', 'inf', '算术估算：10e9/(64+20)*8 bit；3e9/14.88e6'],
+    ['轮询/大页/零拷贝/攒批的性能归因', 'inf', '机制为源码事实，收益归因为体系结构推理'],
+    ['超线程兄弟核跑数据面互相抢执行单元', 'inf', '通用微架构经验，非源码内容'],
+    ['RSS 单一巨流恒压一个队列', 'inf', '由哈希仅依赖头字段推出']
+  ];
+  var NAME = { src: '源码支撑', note: '注释说明', inf: '推断', unk: '未确认' };
+  var CLS = { src: 'src', note: '', inf: 'inf', unk: 'unk' };
+  var q = '', f = '';
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function render() {
+    var rows = C.filter(function (r) {
+      if (f && r[1] !== f) return false;
+      if (q && r.join(' ').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    document.getElementById('cbody').innerHTML = rows.map(function (r) {
+      return '<tr><td>' + esc(r[0]) + '</td><td><span class="badge ' + CLS[r[1]] + '">' + NAME[r[1]] + '</span></td><td class="mono" style="font-size:11.5px">' + esc(r[2]) + '</td></tr>';
+    }).join('');
+    document.getElementById('ccount').textContent = rows.length + ' / ' + C.length + ' 条';
+  }
+  document.getElementById('cq').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); render(); });
+  document.getElementById('cf').addEventListener('change', function (e) { f = e.target.value; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

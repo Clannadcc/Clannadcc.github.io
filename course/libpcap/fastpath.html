@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · 高性能路径 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 6</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>6 · 高性能路径</h1>
+  <p class="lead">这一章不谈「性能好」，只谈<b>具体哪个机制省掉了哪一步开销</b>。libpcap 的快不是靠算法聪明，而是靠四件很土的事：不拷贝、少系统调用、内核先筛、批量交付。</p>
+
+  <div class="analogy">
+    想象收费站。<b>慢速方案</b>是每辆车都停下来、收费员把货物搬进办公室登记（<code>read()</code> 逐包拷贝）。<b>ETC 方案</b>是车不停、栏杆自动抬（mmap 共享内存）。libpcap 的 Linux 后端做的是 ETC，但它<b>不是</b>「货物根本没卸下来」——内核仍会把包从 skb 复制进环形缓冲一次。真正「不卸货」的只有 netmap/DPDK 这类绕过内核的后端。
+  </div>
+
+  <h2>机制一：mmap 共享环形缓冲</h2>
+  <p>传统 <code>read()</code> 路径每个包要经历：内核缓冲 → 系统调用 → 用户缓冲，两次上下文切换加一次拷贝。libpcap 的 mmap 方案把内核的环形缓冲直接映射进用户地址空间：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:3419 映射环形缓冲</span></div>
+    <pre><span class="ln">3419</span>	handlep-&gt;mmapbuf = mmap(0, handlep-&gt;mmapbuflen, PROT_READ | PROT_WRITE, flags, handle-&gt;fd, 0);</pre>
+  </div>
+  <p>之后读包不再有 <code>read()</code> 系统调用，只是读指针 + 边界判断。省掉的是<b>每包一次系统调用</b>，不是「内核到用户的那次拷贝」——那次拷贝仍然发生在 <code>tpacket_rcv()</code> 里（内核把 skb 内容写进环）。</p>
+
+  <div class="note warn">
+    <b>准确说法：</b>Linux 后端是「一次拷贝 + 零系统调用」，不是教科书意义的零拷贝。用户态拿到的指针直接指向内核写的环，所以回调结束后内容随时可能被覆盖 <span class="cite">flow.html 已述</span>。
+  </div>
+
+  <h2>机制二：TPACKET_V3 的块式批量交付</h2>
+  <p>V2 的环是「每帧一个包」，V3 改成了「每块多个包」，内核可以攒满一块或等到超时再一次性交给用户态。这带来两个效果：用户态一次醒来能处理一批包；<code>poll()</code> 的唤醒次数大幅下降。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:3365-3384 块退休超时</span></div>
+    <pre><span class="ln">3366</span>	<span class="kw">if</span> (handlep-&gt;timeout &gt; 0) {
+<span class="ln">3367</span>		req.tp_retire_blk_tov = handlep-&gt;timeout;
+<span class="ln">3376</span>	} <span class="kw">else if</span> (handlep-&gt;timeout == 0) {
+<span class="ln">3377</span>		req.tp_retire_blk_tov = UINT_MAX;</pre>
+  </div>
+  <p>注意 <code>timeout == 0</code> 时填的是 <code>UINT_MAX</code> 而不是 0，注释解释了原因：pcap 语义里 0 表示「无限等」，而内核的 0 表示「用默认值」，两者含义不同 <span class="cite note">pcap-linux.c:3368-3375</span>。</p>
+
+  <p>批量处理体现在读取循环里：一次拿到块，算出块内包数，再按 <code>max_packets</code> 截断：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:4512-4531 块内批量</span></div>
+    <pre><span class="ln">4517</span>			handlep-&gt;current_packet = h.raw + h.h3-&gt;hdr.bh1.offset_to_first_pkt;
+<span class="ln">4518</span>			handlep-&gt;packets_left = h.h3-&gt;hdr.bh1.num_pkts;
+<span class="ln">4520</span>		packets_to_read = handlep-&gt;packets_left;
+<span class="ln">4522</span>		<span class="kw">if</span> (packets_to_read &gt; (max_packets - pkts)) {
+<span class="ln">4530</span>			packets_to_read = max_packets - pkts;</pre>
+  </div>
+  <p>这个 <code>packets_left</code> 字段让「处理到一半返回」成为可能：调用方只要 10 个包，剩下的留在块里下次继续，不必重新 poll。<span class="conf src">源码明确</span></p>
+
+  <h2>机制三：把过滤器下推到内核</h2>
+  <p>这是四个机制里对 CPU 影响最大的一条。内核过滤发生在包进入环形缓冲之前——<b>不匹配的包连拷贝都省了</b>。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-linux.c:5819-5820 下推</span></div>
+    <pre><span class="ln">5819</span>	ret = setsockopt(handle-&gt;fd, SOL_SOCKET, SO_ATTACH_FILTER,
+<span class="ln">5820</span>			 fcode, <span class="kw">sizeof</span>(*fcode));</pre>
+  </div>
+  <p>失败时不会报错，而是把 <code>filter_in_userland</code> 置 1 逐包在用户态跑 <span class="cite">pcap-linux.c:4631</span>。这条静默降级的代价是：<b>所有包都要进环、进回调前再筛一遍</b>，CPU 与内存带宽都会显著上升。</p>
+  <p>什么时候会降级？源码给的判据是<b>指令数超过内核 <code>sock_fprog.len</code> 的 16 位上限</b> <span class="cite">pcap-linux.c:4635</span>，以及 <code>fix_program()</code> 发现「这个检查内核里做不了」（返回 0）<span class="cite">pcap-linux.c:4672-4678</span>。后者通常与 cooked 模式的偏移改写有关。</p>
+
+  <h2>机制四：绕过内核的后端（以及它们到底绕过了什么）</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:130px">后端</th><th style="width:90px">行数</th><th>机制</th><th style="width:150px">是否零拷贝</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">pcap-netmap.c</td><td>—</td><td>通过 libnetmap 打开网卡的 netmap 环，<code>nm_open()</code> + <code>nm_dispatch()</code> <span class="cite">pcap-netmap.c:228</span><span class="cite">pcap-netmap.c:105</span></td><td><b>接近</b>：环是 mmap 的，libpcap 不做拷贝</td></tr>
+        <tr><td class="mono">pcap-dpdk.c</td><td>1,084</td><td>DPDK 轮询取 mbuf：<code>rte_eth_rx_burst()</code> <span class="cite">pcap-dpdk.c:293</span></td><td><b>不是</b>：mbuf 链会被 <code>rte_memcpy</code> 拼成连续内存 <span class="cite">pcap-dpdk.c:274-283</span></td></tr>
+        <tr><td class="mono">pcap-snf.c</td><td>615</td><td>Myricom 网卡驱动库 <code>snf_open()</code> <span class="cite">pcap-snf.c:270</span></td><td>由厂商库决定，libpcap 不保证</td></tr>
+        <tr><td class="mono">pcap-linux.c</td><td>5,898</td><td>AF_PACKET + 环形缓冲</td><td>一次内核内拷贝</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>DPDK 那条要特别指出，因为很多资料笼统说「DPDK 零拷贝」：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-dpdk.c:274-283 dpdk_gather_data()</span></div>
+    <pre><span class="ln">274</span><span class="kw">static</span> uint32_t dpdk_gather_data(<span class="kw">unsigned char</span> *data, uint32_t len, <span class="kw">struct</span> rte_mbuf *mbuf)
+<span class="ln">275</span>{
+<span class="ln">276</span>	uint32_t total_len = 0;
+<span class="ln">277</span>	<span class="kw">while</span> (mbuf &amp;&amp; (total_len+mbuf-&gt;data_len) &lt; len ){
+<span class="ln">278</span>		rte_memcpy(data+total_len, rte_pktmbuf_mtod(mbuf,<span class="kw">void</span> *),mbuf-&gt;data_len);
+<span class="ln">279</span>		total_len+=mbuf-&gt;data_len;
+<span class="ln">280</span>		mbuf=mbuf-&gt;next;</pre>
+  </div>
+  <p>为什么必须拷：libpcap 的回调契约是「一个包 = 一段连续内存 + 一个 <code>caplen</code>」，而 DPDK 的包天生是 mbuf 链（分散在多个 segment）。要满足契约，除了线性化没有别的办法。这是<b>接口契约与零拷贝的矛盾</b>，不是实现偷懒。<span class="conf inf">推断（依据：回调签名 <code>pcap_handler</code> 只给一个指针 + caplen）</span></p>
+
+  <h2>性能路径的四层开销账</h2>
+  <div class="stack">
+    <div class="layer"><div class="n">① 驱动 → 内核</div><div class="d">DMA 写 skb。libpcap 无法影响，除非用 netmap/DPDK 这类独占网卡的后端。</div></div>
+    <div class="layer"><div class="n">② 内核内过滤</div><div class="d">BPF 在 <code>tpacket_rcv()</code> 之前跑；不匹配的包在这里被丢弃，<b>省掉后面所有步骤</b>。</div></div>
+    <div class="layer"><div class="n">③ 内核 → 环</div><div class="d">一次拷贝。环大小由 <code>buffer_size</code> 决定（默认 2 MiB）。这里满了就 <code>ps_drop++</code>。</div></div>
+    <div class="layer"><div class="n">④ 环 → 回调</div><div class="d">零拷贝（指针传递）。真正的成本是<b>你的回调干了什么</b>——往往这才是瓶颈。</div></div>
+  </div>
+
+  <div class="note ok">
+    <b>结论式建议（基于上述机制，不是拍脑袋）：</b>如果 <code>ps_drop</code> 不为零，先加 <code>buffer_size</code>；如果 CPU 高但丢包为零，先检查过滤器是否真的下推到了内核（对比设过滤器前后 CPU）；如果两者都正常但仍不够快，才需要考虑 immediate mode 之外的方案（因为它会牺牲 V3 批量）。
+  </div>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>在不能改内核、不能独占网卡的前提下，把抓包开销压到「一次拷贝 + 零系统调用」。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>pcap-linux.c</code>（mmap/环/过滤下推）、<code>pcap-netmap.c</code>、<code>pcap-dpdk.c</code>。</p></div>
+    <div class="c"><h4>关键参数</h4><p><code>buffer_size</code>（默认 2 MiB）、<code>timeout</code>（→ <code>tp_retire_blk_tov</code>）、<code>immediate_mode</code>（强制 V2）、<code>snaplen</code>（影响每帧上限 262144）。</p></div>
+    <div class="c"><h4>数据流</h4><p>NIC → skb → 内核 BPF → 环（一次拷贝）→ 用户指针 → 回调 → 归还块。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>共享内存消除系统调用；块批量摊薄唤醒成本；内核过滤提前丢弃；多后端让用户按场景在「通用性」与「极限性能」之间选。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 说 Linux 后端「零拷贝」；② 说 DPDK 后端「零拷贝」；③ 以为 immediate mode 更快（它牺牲批量）；④ 以为加 buffer 能解决 CPU 瓶颈。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="engine.html">5 · BPF 执行引擎</a> · 下一章：<a href="resource.html">7 · 资源控制</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

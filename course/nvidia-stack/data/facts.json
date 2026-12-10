@@ -1,0 +1,6657 @@
+{
+ "meta": {
+  "nccl": {
+   "head": "351f33f 2026-11-23",
+   "version": "2.32.7",
+   "files": 544,
+   "loc": 173573
+  },
+  "driver": {
+   "head": "f691356 2026-12-01",
+   "version": "620.85.02",
+   "rm": {
+    "files": 1955,
+    "loc": 1589625
+   },
+   "uvm": {
+    "files": 225,
+    "loc": 155618
+   },
+   "os": {
+    "files": 106,
+    "loc": 53079
+   }
+  },
+  "gdrcopy": {
+   "head": "0d85ee3 2026-11-17"
+  }
+ },
+ "ncclParams": [
+  {
+   "fn": "ncclParamShadowMempoolMaxSize",
+   "env": "NCCL_SHADOW_MEMPOOL_MAX_SIZE",
+   "default": "1LL << 30",
+   "loc": "src/allocator.cc:14"
+  },
+  {
+   "fn": "ncclParamBootstrapNetEnable",
+   "env": "NCCL_OOB_NET_ENABLE",
+   "default": "0",
+   "loc": "src/bootstrap.cc:106"
+  },
+  {
+   "fn": "ncclParamStaggerRate",
+   "env": "NCCL_UID_STAGGER_RATE",
+   "default": "7000",
+   "loc": "src/bootstrap.cc:750"
+  },
+  {
+   "fn": "ncclParamStaggerThreshold",
+   "env": "NCCL_UID_STAGGER_THRESHOLD",
+   "default": "256",
+   "loc": "src/bootstrap.cc:751"
+  },
+  {
+   "fn": "ncclParamCeCollAgMulticastThreshold",
+   "env": "NCCL_CE_COLL_AG_MULTICAST_THRESHOLD",
+   "default": "-1",
+   "loc": "src/ce_coll.cc:19"
+  },
+  {
+   "fn": "ncclParamCeBatchCaptureEnable",
+   "env": "NCCL_CE_BATCH_CAPTURE_ENABLE",
+   "default": "0",
+   "loc": "src/ce_coll.cc:22"
+  },
+  {
+   "fn": "ncclParamCeChunkSize",
+   "env": "NCCL_CE_CHUNK_SIZE",
+   "default": "8 * 1024 * 1024",
+   "loc": "src/ce_coll.cc:26"
+  },
+  {
+   "fn": "ncclParamCeMemcpyOverlapEnable",
+   "env": "NCCL_CE_INTRA_GPU_MEMCPY_ENABLE",
+   "default": "1",
+   "loc": "src/ce_coll.cc:31"
+  },
+  {
+   "fn": "ncclParamHierCeCollAgRailRingEnable",
+   "env": "NCCL_HIER_CE_COLL_AG_RAIL_RING_ENABLE",
+   "default": "-1",
+   "loc": "src/ce_coll.cc:65"
+  },
+  {
+   "fn": "ncclParamRmaMultiCtxThreshold",
+   "env": "NCCL_RMA_MULTI_CTX_THRESHOLD",
+   "default": "-1",
+   "loc": "src/ce_coll.cc:74"
+  },
+  {
+   "fn": "ncclParamHierCeCollNumCtx",
+   "env": "NCCL_HIER_CE_COLL_NUM_CTX",
+   "default": "-1",
+   "loc": "src/ce_coll.cc:78"
+  },
+  {
+   "fn": "ncclParamCftEnable",
+   "env": "NCCL_CFT_ENABLE",
+   "default": "1",
+   "loc": "src/cft_dev_runtime.cc:18"
+  },
+  {
+   "fn": "ncclParamCftUcTeamSize",
+   "env": "NCCL_CFT_UC_TEAM_SIZE",
+   "default": "0",
+   "loc": "src/cft_dev_runtime.cc:19"
+  },
+  {
+   "fn": "ncclParamCftMcTeamSize",
+   "env": "NCCL_CFT_MC_TEAM_SIZE",
+   "default": "0",
+   "loc": "src/cft_dev_runtime.cc:20"
+  },
+  {
+   "fn": "ncclParamWinStride",
+   "env": "NCCL_WIN_STRIDE",
+   "default": "-1",
+   "loc": "src/dev_runtime.cc:32"
+  },
+  {
+   "fn": "ncclParamEnableVersionCheck",
+   "env": "NCCL_ENABLE_VERSION_CHECK",
+   "default": "1",
+   "loc": "src/dev_runtime.cc:33"
+  },
+  {
+   "fn": "ncclParamElasticBufferRegister",
+   "env": "NCCL_ELASTIC_BUFFER_REGISTER",
+   "default": "1",
+   "loc": "src/dev_runtime.cc:34"
+  },
+  {
+   "fn": "ncclParamSymReuseSysmemHandles",
+   "env": "NCCL_SYM_REUSE_SYSMEM_HANDLES",
+   "default": "0",
+   "loc": "src/dev_runtime.cc:35"
+  },
+  {
+   "fn": "ncclParamDevApiJit",
+   "env": "NCCL_DEV_API_JIT",
+   "default": "0",
+   "loc": "src/dev_runtime.cc:36"
+  },
+  {
+   "fn": "ncclParamDiagnostics",
+   "env": "NCCL_RUN_DIAGNOSTICS",
+   "default": "0",
+   "loc": "src/diagnostics.cc:31"
+  },
+  {
+   "fn": "ncclParamSingleProcMemRegEnable",
+   "env": "NCCL_SINGLE_PROC_MEM_REG_ENABLE",
+   "default": "0",
+   "loc": "src/group.cc:680"
+  },
+  {
+   "fn": "ncclParamGroupCudaStream",
+   "env": "NCCL_GROUP_CUDA_STREAM",
+   "default": "NCCL_GROUP_CUDA_STREAM",
+   "loc": "src/init.cc:61"
+  },
+  {
+   "fn": "ncclParamCheckPointers",
+   "env": "NCCL_CHECK_POINTERS",
+   "default": "0",
+   "loc": "src/init.cc:63"
+  },
+  {
+   "fn": "ncclParamCommBlocking",
+   "env": "NCCL_COMM_BLOCKING",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:64"
+  },
+  {
+   "fn": "ncclParamRuntimeConnect",
+   "env": "NCCL_RUNTIME_CONNECT",
+   "default": "1",
+   "loc": "src/init.cc:65"
+  },
+  {
+   "fn": "ncclParamWinEnable",
+   "env": "NCCL_WIN_ENABLE",
+   "default": "1",
+   "loc": "src/init.cc:66"
+  },
+  {
+   "fn": "ncclParamCollnetEnable",
+   "env": "NCCL_COLLNET_ENABLE",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:67"
+  },
+  {
+   "fn": "ncclParamNvlsChannels",
+   "env": "NCCL_NVLS_NCHANNELS",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:68"
+  },
+  {
+   "fn": "ncclParamNumRmaCtx",
+   "env": "NCCL_NUM_RMA_CTX",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:69"
+  },
+  {
+   "fn": "ncclParamRmaEagerInit",
+   "env": "NCCL_RMA_EAGER_INIT",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:70"
+  },
+  {
+   "fn": "ncclParamRmaRankStride",
+   "env": "NCCL_RMA_RANK_STRIDE",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:72"
+  },
+  {
+   "fn": "ncclParamMaxP2pPeers",
+   "env": "NCCL_P2P_MAX_PEERS",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:73"
+  },
+  {
+   "fn": "ncclParamSetCpuStackSize",
+   "env": "NCCL_SET_CPU_STACK_SIZE",
+   "default": "1",
+   "loc": "src/init.cc:74"
+  },
+  {
+   "fn": "ncclParamMultiRankGpuEnable",
+   "env": "NCCL_MULTI_RANK_GPU_ENABLE",
+   "default": "0",
+   "loc": "src/init.cc:75"
+  },
+  {
+   "fn": "ncclParamLaunchOrderImplicit",
+   "env": "NCCL_LAUNCH_ORDER_IMPLICIT",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:76"
+  },
+  {
+   "fn": "ncclParamProgressCountersEnable",
+   "env": "NCCL_PROGRESS_COUNTERS",
+   "default": "0",
+   "loc": "src/init.cc:79"
+  },
+  {
+   "fn": "ncclParamGdrCopyEnable",
+   "env": "NCCL_GDRCOPY_ENABLE",
+   "default": "0",
+   "loc": "src/init.cc:153"
+  },
+  {
+   "fn": "ncclParamIgnoreNetMismatch",
+   "env": "NCCL_IGNORE_NET_MISMATCH",
+   "default": "1",
+   "loc": "src/init.cc:154"
+  },
+  {
+   "fn": "ncclParamIgnoreCollNetMismatch",
+   "env": "NCCL_IGNORE_COLLNET_MISMATCH",
+   "default": "0",
+   "loc": "src/init.cc:155"
+  },
+  {
+   "fn": "ncclParamDisableGraphHelper",
+   "env": "NCCL_GRAPH_HELPER_DISABLE",
+   "default": "0",
+   "loc": "src/init.cc:463"
+  },
+  {
+   "fn": "ncclParamGdrCopyFifoEnable",
+   "env": "NCCL_GDRCOPY_FIFO_ENABLE",
+   "default": "1",
+   "loc": "src/init.cc:465"
+  },
+  {
+   "fn": "ncclParamWorkFifoBytes",
+   "env": "NCCL_WORK_FIFO_BYTES",
+   "default": "NCCL_WORK_FIFO_BYTES_DEFAULT",
+   "loc": "src/init.cc:467"
+  },
+  {
+   "fn": "ncclParamWorkArgsBytes",
+   "env": "NCCL_WORK_ARGS_BYTES",
+   "default": "INT64_MAX",
+   "loc": "src/init.cc:468"
+  },
+  {
+   "fn": "ncclParamDmaBufEnable",
+   "env": "NCCL_DMABUF_ENABLE",
+   "default": "1",
+   "loc": "src/init.cc:471"
+  },
+  {
+   "fn": "ncclParamMNNVLUUID",
+   "env": "NCCL_MNNVL_UUID",
+   "default": "-1",
+   "loc": "src/init.cc:873"
+  },
+  {
+   "fn": "ncclParamMNNVLCliqueId",
+   "env": "NCCL_MNNVL_CLIQUE_ID",
+   "default": "-1",
+   "loc": "src/init.cc:874"
+  },
+  {
+   "fn": "ncclParamMNNVLCrossClique",
+   "env": "NCCL_MNNVL_CROSS_CLIQUE",
+   "default": "0",
+   "loc": "src/init.cc:875"
+  },
+  {
+   "fn": "ncclParamBuffSize",
+   "env": "NCCL_BUFFSIZE",
+   "default": "-2",
+   "loc": "src/init.cc:1012"
+  },
+  {
+   "fn": "ncclParamLlBuffSize",
+   "env": "NCCL_LL_BUFFSIZE",
+   "default": "-2",
+   "loc": "src/init.cc:1013"
+  },
+  {
+   "fn": "ncclParamLl128BuffSize",
+   "env": "NCCL_LL128_BUFFSIZE",
+   "default": "-2",
+   "loc": "src/init.cc:1014"
+  },
+  {
+   "fn": "ncclParamP2pNetChunkSize",
+   "env": "NCCL_P2P_NET_CHUNKSIZE",
+   "default": "-2",
+   "loc": "src/init.cc:1020"
+  },
+  {
+   "fn": "ncclParamP2pPciChunkSize",
+   "env": "NCCL_P2P_PCI_CHUNKSIZE",
+   "default": "-2",
+   "loc": "src/init.cc:1021"
+  },
+  {
+   "fn": "ncclParamP2pNvlChunkSize",
+   "env": "NCCL_P2P_NVL_CHUNKSIZE",
+   "default": "-2",
+   "loc": "src/init.cc:1022"
+  },
+  {
+   "fn": "ncclParamGraphDumpFileRank",
+   "env": "NCCL_GRAPH_DUMP_FILE_RANK",
+   "default": "0",
+   "loc": "src/init.cc:1068"
+  },
+  {
+   "fn": "ncclParamCollNetNodeThreshold",
+   "env": "NCCL_COLLNET_NODE_THRESHOLD",
+   "default": "2",
+   "loc": "src/init.cc:1069"
+  },
+  {
+   "fn": "ncclParamNvbPreconnect",
+   "env": "NCCL_NVB_PRECONNECT",
+   "default": "1",
+   "loc": "src/init.cc:1070"
+  },
+  {
+   "fn": "ncclParamAllocP2pNetLLBuffers",
+   "env": "NCCL_ALLOC_P2P_NET_LL_BUFFERS",
+   "default": "0",
+   "loc": "src/init.cc:1071"
+  },
+  {
+   "fn": "ncclParamMNNVLEnable",
+   "env": "NCCL_MNNVL_ENABLE",
+   "default": "2",
+   "loc": "src/init.cc:1074"
+  },
+  {
+   "fn": "ncclParamGroupSize",
+   "env": "NCCL_P2P_SCHEDULE_GROUP_SIZE",
+   "default": "NCCL_MAX_DEV_WORK_P2P_PER_BATCH",
+   "loc": "src/init.cc:1100"
+  },
+  {
+   "fn": "ncclParamSetStackSize",
+   "env": "NCCL_SET_STACK_SIZE",
+   "default": "0",
+   "loc": "src/init.cc:2121"
+  },
+  {
+   "fn": "ncclParamCGAClusterSize",
+   "env": "NCCL_CGA_CLUSTER_SIZE",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2122"
+  },
+  {
+   "fn": "ncclParamMaxCTAs",
+   "env": "NCCL_MAX_CTAS",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2124"
+  },
+  {
+   "fn": "ncclParamMinCTAs",
+   "env": "NCCL_MIN_CTAS",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2125"
+  },
+  {
+   "fn": "ncclParamNChannelsPerNetPeer",
+   "env": "NCCL_NCHANNELS_PER_NET_PEER",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2127"
+  },
+  {
+   "fn": "ncclParamNvlinkUtilCentricSchedEnable",
+   "env": "NCCL_NVLINK_UTIL_CENTRIC_SCHED_ENABLE",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2128"
+  },
+  {
+   "fn": "ncclParamCommSplitShareResources",
+   "env": "NCCL_COMM_SPLIT_SHARE_RESOURCES",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2163"
+  },
+  {
+   "fn": "ncclParamCommShrinkShareResources",
+   "env": "NCCL_COMM_SHRINK_SHARE_RESOURCES",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/init.cc:2164"
+  },
+  {
+   "fn": "ncclParamNvtxDisable",
+   "env": "NCCL_NVTX_DISABLE",
+   "default": "0",
+   "loc": "src/init_nvtx.cc:16"
+  },
+  {
+   "fn": "ncclParamMemManagerDisable",
+   "env": "NCCL_DISABLE_MEM_MANAGER",
+   "default": "0",
+   "loc": "src/mem_manager.cc:29"
+  },
+  {
+   "fn": "ncclParamProxyAppendBatchSize",
+   "env": "NCCL_PROXY_APPEND_BATCH_SIZE",
+   "default": "16",
+   "loc": "src/proxy.cc:833"
+  },
+  {
+   "fn": "ncclParamProxyDumpSignal",
+   "env": "NCCL_PROXY_DUMP_SIGNAL",
+   "default": "-1",
+   "loc": "src/proxy.cc:927"
+  },
+  {
+   "fn": "ncclParamProgressAppendOpFreq",
+   "env": "NCCL_PROGRESS_APPENDOP_FREQ",
+   "default": "8",
+   "loc": "src/proxy.cc:928"
+  },
+  {
+   "fn": "ncclParamConnectRoundMaxPeers",
+   "env": "NCCL_CONNECT_ROUND_MAX_PEERS",
+   "default": "128",
+   "loc": "src/transport.cc:77"
+  },
+  {
+   "fn": "ncclParamReportConnectProgress",
+   "env": "NCCL_REPORT_CONNECT_PROGRESS",
+   "default": "0",
+   "loc": "src/transport.cc:78"
+  },
+  {
+   "fn": "ncclParamCuMemEnable",
+   "env": "NCCL_CUMEM_ENABLE",
+   "default": "-2",
+   "loc": "src/misc/cudawrap.cc:19"
+  },
+  {
+   "fn": "ncclParamCuMemHostEnable",
+   "env": "NCCL_CUMEM_HOST_ENABLE",
+   "default": "-1",
+   "loc": "src/misc/cudawrap.cc:20"
+  },
+  {
+   "fn": "ncclParamGdrCopyUseInternalDmaBuf",
+   "env": "NCCL_GDRCOPY_USE_INTERNAL_DMABUF",
+   "default": "0",
+   "loc": "src/misc/gdrwrap.cc:21"
+  },
+  {
+   "fn": "ncclParamIbMQpRetryAll",
+   "env": "NCCL_IB_MQP_RETRY_ALL",
+   "default": "0",
+   "loc": "src/misc/ibvwrap.cc:98"
+  },
+  {
+   "fn": "ncclParamIbMQpRetryCnt",
+   "env": "NCCL_IB_MQP_RETRY_CNT",
+   "default": "34",
+   "loc": "src/misc/ibvwrap.cc:99"
+  },
+  {
+   "fn": "ncclParamIbMQpRetryTimeout",
+   "env": "NCCL_IB_MQP_RETRY_SLEEP_MSEC",
+   "default": "100",
+   "loc": "src/misc/ibvwrap.cc:100"
+  },
+  {
+   "fn": "ncclParamIbQueryPortSpeed",
+   "env": "NCCL_IB_QUERY_PORT_SPEED",
+   "default": "1",
+   "loc": "src/misc/ibvwrap.cc:101"
+  },
+  {
+   "fn": "ncclParamRetryCnt",
+   "env": "NCCL_SOCKET_RETRY_CNT",
+   "default": "34",
+   "loc": "src/misc/socket.cc:19"
+  },
+  {
+   "fn": "ncclParamRetryTimeOut",
+   "env": "NCCL_SOCKET_RETRY_SLEEP_MSEC",
+   "default": "100",
+   "loc": "src/misc/socket.cc:20"
+  },
+  {
+   "fn": "ncclParamPollTimeOut",
+   "env": "NCCL_SOCKET_POLL_TIMEOUT_MSEC",
+   "default": "0",
+   "loc": "src/misc/socket.cc:21"
+  },
+  {
+   "fn": "ncclParamSocketMaxRecvBuff",
+   "env": "NCCL_SOCKET_RCVBUF",
+   "default": "-1",
+   "loc": "src/misc/socket.cc:22"
+  },
+  {
+   "fn": "ncclParamSocketMaxSendBuff",
+   "env": "NCCL_SOCKET_SNDBUF",
+   "default": "-1",
+   "loc": "src/misc/socket.cc:23"
+  },
+  {
+   "fn": "ncclParamLaunchRaceFatal",
+   "env": "NCCL_LAUNCH_RACE_FATAL",
+   "default": "1",
+   "loc": "src/misc/strongstream.cc:171"
+  },
+  {
+   "fn": "ncclParamMultiSegmentRegister",
+   "env": "NCCL_MULTI_SEGMENT_REGISTER",
+   "default": "1",
+   "loc": "src/transport/generic.cc:12"
+  },
+  {
+   "fn": "ncclParamNetSharedBuffers",
+   "env": "NCCL_NET_SHARED_BUFFERS",
+   "default": "-2",
+   "loc": "src/transport/net.cc:170"
+  },
+  {
+   "fn": "ncclParamNetSharedComms",
+   "env": "NCCL_NET_SHARED_COMMS",
+   "default": "1",
+   "loc": "src/transport/net.cc:171"
+  },
+  {
+   "fn": "ncclParamNetOptionalRecvCompletion",
+   "env": "NCCL_NET_OPTIONAL_RECV_COMPLETION",
+   "default": "1",
+   "loc": "src/transport/net.cc:186"
+  },
+  {
+   "fn": "ncclParamGdrCopySyncEnable",
+   "env": "NCCL_GDRCOPY_SYNC_ENABLE",
+   "default": "1",
+   "loc": "src/transport/net.cc:338"
+  },
+  {
+   "fn": "ncclParamGdrCopyFlushEnable",
+   "env": "NCCL_GDRCOPY_FLUSH_ENABLE",
+   "default": "0",
+   "loc": "src/transport/net.cc:340"
+  },
+  {
+   "fn": "ncclParamSocketInlineSize",
+   "env": "NCCL_SOCKET_INLINE",
+   "default": "/*128 B=*/1 << 7",
+   "loc": "src/transport/net_socket.cc:83"
+  },
+  {
+   "fn": "ncclParamSocketMinTaskSize",
+   "env": "NCCL_SOCKET_MIN_TASKSIZE",
+   "default": "/*64 kiB=*/1 << 16",
+   "loc": "src/transport/net_socket.cc:84"
+  },
+  {
+   "fn": "ncclParamSocketNsocksPerThread",
+   "env": "NCCL_NSOCKS_PERTHREAD",
+   "default": "-2",
+   "loc": "src/transport/net_socket.cc:85"
+  },
+  {
+   "fn": "ncclParamSocketNthreads",
+   "env": "NCCL_SOCKET_NTHREADS",
+   "default": "-2",
+   "loc": "src/transport/net_socket.cc:86"
+  },
+  {
+   "fn": "ncclParamNvlsEnable",
+   "env": "NCCL_NVLS_ENABLE",
+   "default": "2",
+   "loc": "src/transport/nvls.cc:59"
+  },
+  {
+   "fn": "ncclParamNvlsChunkSize",
+   "env": "NCCL_NVLS_CHUNKSIZE",
+   "default": "128 * 1024",
+   "loc": "src/transport/nvls.cc:60"
+  },
+  {
+   "fn": "ncclParamNvlsTreeMaxChunkSize",
+   "env": "NCCL_NVLSTREE_MAX_CHUNKSIZE",
+   "default": "-2",
+   "loc": "src/transport/nvls.cc:61"
+  },
+  {
+   "fn": "ncclParamNvlsFifoLayout",
+   "env": "NCCL_NVLS_FIFO_LAYOUT",
+   "default": "-1",
+   "loc": "src/transport/nvls.cc:68"
+  },
+  {
+   "fn": "ncclParamNvlsUbSize",
+   "env": "NCCL_NVLS_UB_SIZE",
+   "default": "-1",
+   "loc": "src/transport/nvls_ub.cc:22"
+  },
+  {
+   "fn": "ncclParamLegacyCudaRegister",
+   "env": "NCCL_LEGACY_CUDA_REGISTER",
+   "default": "0",
+   "loc": "src/transport/p2p.cc:104"
+  },
+  {
+   "fn": "ncclParamP2pUseCudaMemcpy",
+   "env": "NCCL_P2P_USE_CUDA_MEMCPY",
+   "default": "0",
+   "loc": "src/transport/p2p.cc:123"
+  },
+  {
+   "fn": "ncclParamP2pReadEnable",
+   "env": "NCCL_P2P_READ_ENABLE",
+   "default": "-2",
+   "loc": "src/transport/p2p.cc:340"
+  },
+  {
+   "fn": "ncclParamP2pDirectDisable",
+   "env": "NCCL_P2P_DIRECT_DISABLE",
+   "default": "0",
+   "loc": "src/transport/p2p.cc:341"
+  },
+  {
+   "fn": "ncclParamShmDisable",
+   "env": "NCCL_SHM_DISABLE",
+   "default": "0",
+   "loc": "src/transport/shm.cc:55"
+  },
+  {
+   "fn": "ncclParamShmLocality",
+   "env": "NCCL_SHM_LOCALITY",
+   "default": "SHM_RECV_SIDE",
+   "loc": "src/transport/shm.cc:56"
+  },
+  {
+   "fn": "ncclParamIbSplitDataOnQps",
+   "env": "NCCL_IB_SPLIT_DATA_ON_QPS",
+   "default": "0",
+   "loc": "src/transport/net_ib/common.cc:23"
+  },
+  {
+   "fn": "ncclParamIbPrepostReceiveWorkRequests",
+   "env": "NCCL_IB_PREPOST_RECEIVE_WORK_REQUESTS",
+   "default": "-2",
+   "loc": "src/transport/net_ib/common.cc:24"
+  },
+  {
+   "fn": "ncclParamIbAsyncEvents",
+   "env": "NCCL_IB_RETURN_ASYNC_EVENTS",
+   "default": "1",
+   "loc": "src/transport/net_ib/common.cc:25"
+  },
+  {
+   "fn": "ncclParamIbEventBasedLb",
+   "env": "NCCL_IB_EVENT_BASED_LB",
+   "default": "0",
+   "loc": "src/transport/net_ib/common.cc:26"
+  },
+  {
+   "fn": "ncclParamIbEventBasedLbRemote",
+   "env": "NCCL_IB_EVENT_BASED_LB_REMOTE",
+   "default": "1",
+   "loc": "src/transport/net_ib/common.cc:27"
+  },
+  {
+   "fn": "ncclParamIbPkeyValue",
+   "env": "NCCL_IB_PKEY_VALUE",
+   "default": "-1",
+   "loc": "src/transport/net_ib/connect.cc:37"
+  },
+  {
+   "fn": "ncclParamIbSubnetAwareRouting",
+   "env": "NCCL_IB_SUBNET_AWARE_ROUTING",
+   "default": "0",
+   "loc": "src/transport/net_ib/connect.cc:110"
+  },
+  {
+   "fn": "ncclParamIbSubnetPrefixLen",
+   "env": "NCCL_IB_SUBNET_PREFIX_LEN",
+   "default": "24",
+   "loc": "src/transport/net_ib/connect.cc:111"
+  },
+  {
+   "fn": "ncclParamGinType",
+   "env": "NCCL_GIN_TYPE",
+   "default": "-1",
+   "loc": "src/transport/net_ib/gin.cc:47"
+  },
+  {
+   "fn": "ncclParamGinIbTc",
+   "env": "NCCL_GIN_IB_TC",
+   "default": "-1",
+   "loc": "src/transport/net_ib/gin.cc:48"
+  },
+  {
+   "fn": "ncclParamRmaIbWrBatchsize",
+   "env": "NCCL_RMA_IB_WR_BATCHSIZE",
+   "default": "NCCL_RMA_IB_WR_BATCHSIZE",
+   "loc": "src/transport/net_ib/gin.cc:456"
+  },
+  {
+   "fn": "ncclParamIbPciRelaxedOrdering",
+   "env": "NCCL_IB_PCI_RELAXED_ORDERING",
+   "default": "2",
+   "loc": "src/transport/net_ib/init.cc:11"
+  },
+  {
+   "fn": "ncclParamIbAdaptiveRouting",
+   "env": "NCCL_IB_ADAPTIVE_ROUTING",
+   "default": "-2",
+   "loc": "src/transport/net_ib/init.cc:12"
+  },
+  {
+   "fn": "ncclParamIbDataDirect",
+   "env": "NCCL_IB_DATA_DIRECT",
+   "default": "1",
+   "loc": "src/transport/net_ib/init.cc:13"
+  },
+  {
+   "fn": "ncclParamIbDisable",
+   "env": "NCCL_IB_DISABLE",
+   "default": "0",
+   "loc": "src/transport/net_ib/init.cc:27"
+  },
+  {
+   "fn": "ncclParamIbMergeVfs",
+   "env": "NCCL_IB_MERGE_VFS",
+   "default": "1",
+   "loc": "src/transport/net_ib/init.cc:28"
+  },
+  {
+   "fn": "ncclParamIbMergeNics",
+   "env": "NCCL_IB_MERGE_NICS",
+   "default": "1",
+   "loc": "src/transport/net_ib/init.cc:29"
+  },
+  {
+   "fn": "ncclParamIbDevicePciOrder",
+   "env": "NCCL_IB_DEVICE_PCI_ORDER",
+   "default": "1",
+   "loc": "src/transport/net_ib/init.cc:30"
+  },
+  {
+   "fn": "ncclParamIbSortMergeNics",
+   "env": "NCCL_IB_SORT_MERGE_NICS",
+   "default": "1",
+   "loc": "src/transport/net_ib/init.cc:31"
+  },
+  {
+   "fn": "ncclParamIbArThreshold",
+   "env": "NCCL_IB_AR_THRESHOLD",
+   "default": "-2",
+   "loc": "src/transport/net_ib/p2p.cc:13"
+  },
+  {
+   "fn": "ncclParamIbReceiverSideMatchingScheme",
+   "env": "NCCL_IB_RECEIVER_SIDE_MATCHING_SCHEME",
+   "default": "-2",
+   "loc": "src/transport/net_ib/p2p.cc:17"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortFailover",
+   "env": "NCCL_IB_RESILIENCY_PORT_FAILOVER",
+   "default": "0",
+   "loc": "src/transport/net_ib/p2p_resiliency.cc:13"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortFailoverMaxAttempts",
+   "env": "NCCL_IB_RESILIENCY_PORT_FAILOVER_MAX_ATTEMPTS",
+   "default": "1",
+   "loc": "src/transport/net_ib/p2p_resiliency.cc:14"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortFailoverProbeDelay",
+   "env": "NCCL_IB_RESILIENCY_PORT_FAILOVER_PROBE_DELAY",
+   "default": "10",
+   "loc": "src/transport/net_ib/p2p_resiliency.cc:15"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecovery",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY",
+   "default": "0",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:10"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryStartDelay",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_START_DELAY",
+   "default": "200",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:11"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryAliveMsgBatchInterval",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_ALIVE_MSG_BATCH_INTERVAL",
+   "default": "500",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:13"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryAliveMsgBatchSize",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_ALIVE_MSG_BATCH_SIZE",
+   "default": "5",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:14"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryAliveMsgSequenceSize",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_ALIVE_MSG_SEQUENCE_SIZE",
+   "default": "5",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:15"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryAliveMsgTimeout",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_ALIVE_MSG_TIMEOUT",
+   "default": "4000",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:17"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryAckTimeout",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_ACK_TIMEOUT",
+   "default": "5000",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:18"
+  },
+  {
+   "fn": "ncclParamIbResiliencyPortRecoveryAttemptsMax",
+   "env": "NCCL_IB_RESILIENCY_PORT_RECOVERY_ATTEMPTS_MAX",
+   "default": "20",
+   "loc": "src/transport/net_ib/p2p_resiliency_recovery.cc:19"
+  },
+  {
+   "fn": "ncclParamIbWqeLatencyThresholdNs",
+   "env": "NCCL_IB_WQE_LATENCY_THRESHOLD_NS",
+   "default": "0",
+   "loc": "src/transport/net_ib/wqe_lat_mon.cc:17"
+  },
+  {
+   "fn": "ncclParamIbWqeLatencyReport",
+   "env": "NCCL_IB_WQE_LATENCY_REPORT",
+   "default": "1",
+   "loc": "src/transport/net_ib/wqe_lat_mon.cc:18"
+  },
+  {
+   "fn": "ncclParamGinGdakiNicHandler",
+   "env": "NCCL_GIN_GDAKI_NIC_HANDLER",
+   "default": "0",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:58"
+  },
+  {
+   "fn": "ncclParamGinGdakiQpDepth",
+   "env": "NCCL_GIN_GDAKI_QP_DEPTH",
+   "default": "128",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:59"
+  },
+  {
+   "fn": "ncclParamGinGdakiMaxDestRdAtomic",
+   "env": "NCCL_GIN_GDAKI_MAX_DEST_RD_ATOMIC",
+   "default": "-2",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:60"
+  },
+  {
+   "fn": "ncclParamGinGdakiMaxQpRdAtomic",
+   "env": "NCCL_GIN_GDAKI_MAX_QP_RD_ATOMIC",
+   "default": "-2",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:61"
+  },
+  {
+   "fn": "ncclParamGinGdakiLAGAwareDisable",
+   "env": "NCCL_GIN_GDAKI_LAG_AWARE_DISABLE",
+   "default": "0",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:62"
+  },
+  {
+   "fn": "ncclParamGinGdakiCqType",
+   "env": "NCCL_GIN_GDAKI_CQ_TYPE",
+   "default": "0",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:63"
+  },
+  {
+   "fn": "ncclParamGinErrorQuerySec",
+   "env": "NCCL_GIN_ERROR_QUERY_SEC",
+   "default": "10",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:64"
+  },
+  {
+   "fn": "ncclParamGinIbOooAll",
+   "env": "NCCL_GIN_IB_OOO_OPT",
+   "default": "0",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:65"
+  },
+  {
+   "fn": "ncclParamGinGdakiQCounter",
+   "env": "NCCL_GIN_GDAKI_Q_COUNTER",
+   "default": "1",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:68"
+  },
+  {
+   "fn": "ncclParamGinGdakiUseReliableDB",
+   "env": "NCCL_GDAKI_USE_RELIABLE_DB",
+   "default": "0",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:673"
+  },
+  {
+   "fn": "ncclParamGinGdakiForceMcst",
+   "env": "NCCL_GDAKI_FORCE_MCST",
+   "default": "0",
+   "loc": "src/transport/net_ib/gdaki/gin_host_gdaki.cc:674"
+  },
+  {
+   "fn": "ncclParamNdDisable",
+   "env": "NCCL_IB_DISABLE",
+   "default": "0",
+   "loc": "src/transport/net_nd/common.cc:13"
+  },
+  {
+   "fn": "ncclParamNdUseInline",
+   "env": "NCCL_IB_USE_INLINE",
+   "default": "0",
+   "loc": "src/transport/net_nd/common.cc:14"
+  },
+  {
+   "fn": "ncclParamNdQpsPerConnection",
+   "env": "NCCL_IB_QPS_PER_CONNECTION",
+   "default": "1",
+   "loc": "src/transport/net_nd/common.cc:15"
+  },
+  {
+   "fn": "ncclParamNdResiliencyPortFailover",
+   "env": "NCCL_IB_RESILIENCY_PORT_FAILOVER",
+   "default": "0",
+   "loc": "src/transport/net_nd/common.cc:16"
+  },
+  {
+   "fn": "ncclParamL1SharedMemoryCarveout",
+   "env": "NCCL_L1_SHARED_MEMORY_CARVEOUT",
+   "default": "0",
+   "loc": "src/enqueue/enqueue.cc:33"
+  },
+  {
+   "fn": "ncclParamAllgathervEnable",
+   "env": "NCCL_ALLGATHERV_ENABLE",
+   "default": "1",
+   "loc": "src/enqueue/enqueue.cc:34"
+  },
+  {
+   "fn": "ncclParamEnqueueRearchEnable",
+   "env": "NCCL_ENQUEUE_REARCH_ENABLE",
+   "default": "0",
+   "loc": "src/enqueue/enqueue.cc:35"
+  },
+  {
+   "fn": "ncclParamSymCeThreshold",
+   "env": "NCCL_SYM_CE_THRESHOLD",
+   "default": "8 * 1024 * 1024",
+   "loc": "src/enqueue/enqueue.cc:36"
+  },
+  {
+   "fn": "ncclParamP2pPerChannelRegNetBw",
+   "env": "NCCL_P2P_PER_CHANNEL_REG_NET_BW",
+   "default": "/*GB/s*/ -1",
+   "loc": "src/enqueue/enqueue.cc:37"
+  },
+  {
+   "fn": "ncclParamP2pEpochEnable",
+   "env": "NCCL_P2P_EPOCH_ENABLE",
+   "default": "1",
+   "loc": "src/enqueue/enqueue.cc:160"
+  },
+  {
+   "fn": "ncclParamGraphRegister",
+   "env": "NCCL_GRAPH_REGISTER",
+   "default": "1",
+   "loc": "src/enqueue/enqueue.cc:343"
+  },
+  {
+   "fn": "ncclParamP2pLLThreshold",
+   "env": "NCCL_P2P_LL_THRESHOLD",
+   "default": "16384",
+   "loc": "src/enqueue/enqueue.cc:939"
+  },
+  {
+   "fn": "ncclParamChunkSize",
+   "env": "NCCL_CHUNK_SIZE",
+   "default": "0",
+   "loc": "src/enqueue/enqueue.cc:940"
+  },
+  {
+   "fn": "ncclParamGraphStreamOrdering",
+   "env": "NCCL_GRAPH_STREAM_ORDERING",
+   "default": "NCCL_CONFIG_UNDEF_INT",
+   "loc": "src/enqueue/enqueue.cc:1709"
+  },
+  {
+   "fn": "ncclParamMemSyncDomain",
+   "env": "NCCL_MEM_SYNC_DOMAIN",
+   "default": "cudaLaunchMemSyncDomainRemote",
+   "loc": "src/enqueue/enqueue.cc:1953"
+  },
+  {
+   "fn": "ncclParamMinNrings",
+   "env": "NCCL_MIN_NRINGS",
+   "default": "-2",
+   "loc": "src/graph/connect.cc:342"
+  },
+  {
+   "fn": "ncclParamMaxNrings",
+   "env": "NCCL_MAX_NRINGS",
+   "default": "-2",
+   "loc": "src/graph/connect.cc:343"
+  },
+  {
+   "fn": "ncclParamMinNchannels",
+   "env": "NCCL_MIN_NCHANNELS",
+   "default": "-2",
+   "loc": "src/graph/connect.cc:345"
+  },
+  {
+   "fn": "ncclParamMaxNchannels",
+   "env": "NCCL_MAX_NCHANNELS",
+   "default": "-2",
+   "loc": "src/graph/connect.cc:346"
+  },
+  {
+   "fn": "ncclParamUnpackDoubleNChannels",
+   "env": "NCCL_UNPACK_DOUBLE_NCHANNELS",
+   "default": "1",
+   "loc": "src/graph/connect.cc:392"
+  },
+  {
+   "fn": "ncclParamRubinSmBw",
+   "env": "NCCL_RUBIN_SM_BW",
+   "default": "24",
+   "loc": "src/graph/connect.cc:393"
+  },
+  {
+   "fn": "ncclParamNvbDisable",
+   "env": "NCCL_NVB_DISABLE",
+   "default": "0",
+   "loc": "src/graph/paths.cc:36"
+  },
+  {
+   "fn": "ncclParamIgnoreDisabledP2p",
+   "env": "NCCL_IGNORE_DISABLED_P2P",
+   "default": "0",
+   "loc": "src/graph/paths.cc:303"
+  },
+  {
+   "fn": "ncclParamNetGdrRead",
+   "env": "NCCL_NET_GDR_READ",
+   "default": "-2",
+   "loc": "src/graph/paths.cc:487"
+  },
+  {
+   "fn": "ncclParamNetGdrC2c",
+   "env": "NCCL_NET_GDR_C2C",
+   "default": "1",
+   "loc": "src/graph/paths.cc:492"
+  },
+  {
+   "fn": "ncclParamNetForceFlush",
+   "env": "NCCL_NET_FORCE_FLUSH",
+   "default": "0",
+   "loc": "src/graph/paths.cc:582"
+  },
+  {
+   "fn": "ncclParamNetDisableIntra",
+   "env": "NCCL_NET_DISABLE_INTRA",
+   "default": "0",
+   "loc": "src/graph/paths.cc:612"
+  },
+  {
+   "fn": "ncclParamPxnDisable",
+   "env": "NCCL_PXN_DISABLE",
+   "default": "0",
+   "loc": "src/graph/paths.cc:681"
+  },
+  {
+   "fn": "ncclParamPxnC2c",
+   "env": "NCCL_PXN_C2C",
+   "default": "1",
+   "loc": "src/graph/paths.cc:732"
+  },
+  {
+   "fn": "ncclParamP2pPerChannelNetBw",
+   "env": "NCCL_P2P_PER_CHANNEL_NET_BW",
+   "default": "/*GB/s*/ 14",
+   "loc": "src/graph/paths.cc:932"
+  },
+  {
+   "fn": "ncclParamMinP2pNChannels",
+   "env": "NCCL_MIN_P2P_NCHANNELS",
+   "default": "1",
+   "loc": "src/graph/paths.cc:971"
+  },
+  {
+   "fn": "ncclParamMaxP2pNChannels",
+   "env": "NCCL_MAX_P2P_NCHANNELS",
+   "default": "MAXCHANNELS",
+   "loc": "src/graph/paths.cc:972"
+  },
+  {
+   "fn": "ncclParamCrossNic",
+   "env": "NCCL_CROSS_NIC",
+   "default": "2",
+   "loc": "src/graph/search.cc:16"
+  },
+  {
+   "fn": "ncclParamScatterEnable",
+   "env": "NCCL_MNNVL_SCATTER_NETS_ENABLE",
+   "default": "1",
+   "loc": "src/graph/search.cc:555"
+  },
+  {
+   "fn": "ncclParamMnnvlRailPerHost",
+   "env": "NCCL_MNNVL_RAIL_PER_HOST",
+   "default": "-1",
+   "loc": "src/graph/search.cc:657"
+  },
+  {
+   "fn": "ncclParamP2pPxnLevel",
+   "env": "NCCL_P2P_PXN_LEVEL",
+   "default": "2",
+   "loc": "src/graph/search.cc:1574"
+  },
+  {
+   "fn": "ncclParamTopoSplitMlopart",
+   "env": "NCCL_TOPO_SPLIT_MLOPART",
+   "default": "1",
+   "loc": "src/graph/topo.cc:680"
+  },
+  {
+   "fn": "ncclParamTopoDumpFileRank",
+   "env": "NCCL_TOPO_DUMP_FILE_RANK",
+   "default": "0",
+   "loc": "src/graph/topo.cc:1106"
+  },
+  {
+   "fn": "ncclParamIgnoreCpuAffinity",
+   "env": "NCCL_IGNORE_CPU_AFFINITY",
+   "default": "0",
+   "loc": "src/graph/topo.cc:2456"
+  },
+  {
+   "fn": "ncclParamGinPluginRefCount",
+   "env": "NCCL_GIN_PLUGIN_REF_COUNT",
+   "default": "0",
+   "loc": "src/plugin/gin.cc:24"
+  },
+  {
+   "fn": "ncclParamNetPluginRefCount",
+   "env": "NCCL_NET_PLUGIN_REF_COUNT",
+   "default": "0",
+   "loc": "src/plugin/net.cc:39"
+  },
+  {
+   "fn": "ncclParamRmaPluginRefCount",
+   "env": "NCCL_RMA_PLUGIN_REF_COUNT",
+   "default": "0",
+   "loc": "src/plugin/rma.cc:26"
+  },
+  {
+   "fn": "ncclParamDiagnosticsEccThreshold",
+   "env": "NCCL_DIAGNOSTICS_ECC_THRESHOLD",
+   "default": "0",
+   "loc": "src/ras/diagnostics_gpu.cc:367"
+  },
+  {
+   "fn": "ncclParamProgressCounterMonitorPollMs",
+   "env": "NCCL_PROGRESS_COUNTER_MONITOR_POLL_MS",
+   "default": "1000",
+   "loc": "src/ras/progress_monitor.cc:25"
+  },
+  {
+   "fn": "ncclParamProgressCounterMonitorStaleMs",
+   "env": "NCCL_PROGRESS_COUNTER_MONITOR_STALE_MS",
+   "default": "5000",
+   "loc": "src/ras/progress_monitor.cc:26"
+  },
+  {
+   "fn": "ncclParamProgressCounterMonitorStaleWarnSec",
+   "env": "NCCL_PROGRESS_COUNTER_MONITOR_STALE_WARN_SEC",
+   "default": "600",
+   "loc": "src/ras/progress_monitor.cc:27"
+  },
+  {
+   "fn": "ncclParamRasDiagnostics",
+   "env": "NCCL_RUN_RAS_DIAGNOSTICS",
+   "default": "0",
+   "loc": "src/ras/ras.cc:90"
+  },
+  {
+   "fn": "ncclParamRasEnable",
+   "env": "NCCL_RAS_ENABLE",
+   "default": "1",
+   "loc": "src/ras/ras.cc:91"
+  },
+  {
+   "fn": "ncclParamLocalRegister",
+   "env": "NCCL_LOCAL_REGISTER",
+   "default": "1",
+   "loc": "src/register/register.cc:16"
+  },
+  {
+   "fn": "ncclParamDiagIbBwTimeout",
+   "env": "NCCL_DIAGNOSTICS_IB_BW_TIMEOUT",
+   "default": "5",
+   "loc": "src/diagnostics/ib_write_bw.cc:36"
+  },
+  {
+   "fn": "ncclParamLl128C2c",
+   "env": "NCCL_LL128_C2C",
+   "default": "1",
+   "loc": "src/tuning/cost_model.cc:123"
+  },
+  {
+   "fn": "ncclParamPatEnable",
+   "env": "NCCL_PAT_ENABLE",
+   "default": "2",
+   "loc": "src/tuning/pat.cc:14"
+  },
+  {
+   "fn": "ncclParamNetOverhead",
+   "env": "NCCL_NET_OVERHEAD",
+   "default": "-2",
+   "loc": "src/tuning/ring.cc:12"
+  },
+  {
+   "fn": "ncclParamSymNoWinEnable",
+   "env": "NCCL_SYM_NOWIN_ENABLE",
+   "default": "0",
+   "loc": "src/tuning/tuning.cc:18"
+  },
+  {
+   "fn": "ncclParamNthreads",
+   "env": "NCCL_NTHREADS",
+   "default": "-2",
+   "loc": "src/tuning/tuning_general.cc:15"
+  },
+  {
+   "fn": "ncclParamLl128Nthreads",
+   "env": "NCCL_LL128_NTHREADS",
+   "default": "-2",
+   "loc": "src/tuning/tuning_general.cc:16"
+  },
+  {
+   "fn": "ncclParamIpcUseAbstractSocket",
+   "env": "NCCL_IPC_USE_ABSTRACT_SOCKET",
+   "default": "1",
+   "loc": "src/os/linux_ipcsocket.cc:21"
+  },
+  {
+   "fn": "ncclParamGinEnable",
+   "env": "NCCL_GIN_ENABLE",
+   "default": "1",
+   "loc": "src/gin/gin_host.cc:20"
+  },
+  {
+   "fn": "ncclParamGinNconnections",
+   "env": "NCCL_GIN_NCONNECTIONS",
+   "default": "-2",
+   "loc": "src/gin/gin_host.cc:90"
+  },
+  {
+   "fn": "ncclParamGinProxyNthreads",
+   "env": "NCCL_GIN_PROXY_NTHREADS",
+   "default": "1",
+   "loc": "src/gin/gin_host.cc:91"
+  },
+  {
+   "fn": "ncclParamGinProxyQueueSize",
+   "env": "NCCL_GIN_PROXY_QUEUE_SIZE",
+   "default": "-1",
+   "loc": "src/gin/gin_host_proxy.cc:20"
+  },
+  {
+   "fn": "ncclParamGinProxyPollBatch",
+   "env": "NCCL_GIN_PROXY_POLL_BATCH",
+   "default": "32",
+   "loc": "src/gin/gin_host_proxy.cc:21"
+  },
+  {
+   "fn": "ncclParamRMADisable",
+   "env": "NCCL_RMA_DISABLE",
+   "default": "0",
+   "loc": "src/rma/rma.cc:17"
+  },
+  {
+   "fn": "ncclParamRmaProxyDumpSignal",
+   "env": "NCCL_RMA_PROXY_DUMP_SIGNAL",
+   "default": "-1",
+   "loc": "src/rma/rma_proxy.cc:26"
+  },
+  {
+   "fn": "ncclParamRmaProxyQueueSize",
+   "env": "NCCL_RMA_PROXY_QUEUE_SIZE",
+   "default": "-1",
+   "loc": "src/rma/rma_proxy.cc:27"
+  },
+  {
+   "fn": "ncclParamNumRmaIntCtx",
+   "env": "NCCL_NUM_RMA_INT_CTX",
+   "default": "-1",
+   "loc": "src/rma/rma_proxy.cc:63"
+  }
+ ],
+ "ncclDefineParams": [
+  {
+   "fn": "ncclParamDebugLevel",
+   "type": "ncclDebugLogLevel",
+   "env": "NCCL_DEBUG",
+   "default": "NCCL_LOG_NONE",
+   "desc": "Set the debug output level. Each level includes less-verbose levels.",
+   "loc": "src/debug.cc:43"
+  },
+  {
+   "fn": "ncclParamDebugLevels",
+   "type": "uint32_t",
+   "env": "NCCL_DEBUG_LEVELS",
+   "default": "0",
+   "desc": "Add comma-separated debug levels to NCCL_DEBUG.",
+   "loc": "src/debug.cc:54"
+  },
+  {
+   "fn": "ncclParamDebugSubsys",
+   "type": "uint64_t",
+   "env": "NCCL_DEBUG_SUBSYS",
+   "default": "NCCL_INIT | NCCL_BOOTSTRAP | NCCL_ENV",
+   "desc": "Filter debug output by (comma-separated)",
+   "loc": "src/debug.cc:68"
+  },
+  {
+   "fn": "ncclParamWarnEnableDebugInfo",
+   "type": "bool",
+   "env": "NCCL_WARN_ENABLE_DEBUG_INFO",
+   "default": "false",
+   "desc": "If enabled, the debug level will be set to INFO after a WARN level debug message is logged.",
+   "loc": "src/debug.cc:94"
+  },
+  {
+   "fn": "ncclParamDebugTimestampLevel",
+   "type": "uint32_t",
+   "env": "NCCL_DEBUG_TIMESTAMP_LEVELS",
+   "default": "(1u << NCCL_LOG_WARN) | (1u << NCCL_LOG_ATTN)",
+   "desc": "Set the log levels that include timestamps.",
+   "loc": "src/debug.cc:98"
+  },
+  {
+   "fn": "ncclParamSetThreadName",
+   "type": "bool",
+   "env": "NCCL_SET_THREAD_NAME",
+   "default": "false",
+   "desc": "Allow NCCL to give meaningful names to NCCL CPU threads via pthread_setname_np",
+   "loc": "src/debug.cc:480"
+  },
+  {
+   "fn": "ncclParamIbGidIndex",
+   "type": "int32_t",
+   "env": "NCCL_IB_GID_INDEX",
+   "default": "NCCL_PARAM_VAL_AUTO",
+   "desc": "determine the GID.",
+   "loc": "src/transport/net_ib/connect.cc:13"
+  },
+  {
+   "fn": "ncclParamIbRoutableFlidIbGidIndex",
+   "type": "int32_t",
+   "env": "NCCL_IB_ROUTABLE_FLID_GID_INDEX",
+   "default": "1",
+   "desc": "GID index for routable FLID",
+   "loc": "src/transport/net_ib/connect.cc:21"
+  },
+  {
+   "fn": "ncclParamIbRoceVersionNum",
+   "type": "int32_t",
+   "env": "NCCL_IB_ROCE_VERSION_NUM",
+   "default": "2",
+   "desc": "RoCE version for GID dynamically selected by NCCL when IB_GID_INDEX is unset.",
+   "loc": "src/transport/net_ib/connect.cc:23"
+  },
+  {
+   "fn": "ncclParamIbTimeout",
+   "type": "uint8_t",
+   "env": "NCCL_IB_TIMEOUT",
+   "default": "20",
+   "desc": "4.096 * 2^20 = 4,294,967.296us (or ~4.3s).",
+   "loc": "src/transport/net_ib/connect.cc:26"
+  },
+  {
+   "fn": "ncclParamIbRetryCnt",
+   "type": "uint8_t",
+   "env": "NCCL_IB_RETRY_CNT",
+   "default": "7",
+   "desc": "InfiniBand retry count. Valid values 0-7.",
+   "loc": "src/transport/net_ib/connect.cc:32"
+  },
+  {
+   "fn": "ncclParamIbPkey",
+   "type": "uint16_t",
+   "env": "NCCL_IB_PKEY",
+   "default": "0",
+   "desc": "InfiniBand partition key",
+   "loc": "src/transport/net_ib/connect.cc:35"
+  },
+  {
+   "fn": "ncclParamIbUseInline",
+   "type": "bool",
+   "env": "NCCL_IB_USE_INLINE",
+   "default": "false",
+   "desc": "Use inline data for IB sends",
+   "loc": "src/transport/net_ib/connect.cc:38"
+  },
+  {
+   "fn": "ncclParamIbSl",
+   "type": "int32_t",
+   "env": "NCCL_IB_SL",
+   "default": "NCCL_PARAM_VAL_AUTO",
+   "desc": "If set to AUTO, NCCL will use comm's Traffic Class or 0 as the Service Level.",
+   "loc": "src/transport/net_ib/connect.cc:41"
+  },
+  {
+   "fn": "ncclParamIbTc",
+   "type": "int32_t",
+   "env": "NCCL_IB_TC",
+   "default": "NCCL_PARAM_VAL_AUTO",
+   "desc": "If set to AUTO, NCCL will use comm's Traffic Class or 0.",
+   "loc": "src/transport/net_ib/connect.cc:49"
+  },
+  {
+   "fn": "ncclParamIbFifoTc",
+   "type": "int32_t",
+   "env": "NCCL_IB_FIFO_TC",
+   "default": "NCCL_PARAM_VAL_AUTO",
+   "desc": "NCCL_IB_TC.",
+   "loc": "src/transport/net_ib/connect.cc:57"
+  },
+  {
+   "fn": "ncclParamIbEceEnable",
+   "type": "bool",
+   "env": "NCCL_IB_ECE_ENABLE",
+   "default": "true",
+   "desc": "and initialize ECE metadata to send to the remote.",
+   "loc": "src/transport/net_ib/connect.cc:65"
+  },
+  {
+   "fn": "ncclParamIbQpsPerConn",
+   "type": "int32_t",
+   "env": "NCCL_IB_QPS_PER_CONNECTION",
+   "default": "1",
+   "desc": "routing entropy.",
+   "loc": "src/transport/net_ib/connect.cc:106"
+  },
+  {
+   "fn": "ncclParamIbWarnRailLocal",
+   "type": "bool",
+   "env": "NCCL_IB_WARN_RAIL_LOCAL",
+   "default": "false",
+   "desc": "Warn when using local rail for IB",
+   "loc": "src/transport/net_ib/connect.cc:1185"
+  },
+  {
+   "fn": "ncclParamIbGdrFlushDisable",
+   "type": "bool",
+   "env": "NCCL_GDR_FLUSH_DISABLE",
+   "default": "false",
+   "desc": "If set, disables GPU Direct RDMA flush",
+   "loc": "src/transport/net_ib/connect.cc:1463"
+  },
+  {
+   "fn": "ncclParamDumpAllFlag",
+   "type": "bool",
+   "env": "NCCL_PARAM_DUMP_ALL",
+   "default": "false",
+   "desc": "Print all parameters including private ones",
+   "loc": "src/param/param.cc:16"
+  }
+ ],
+ "ncclGetenv": [
+  {
+   "env": "NCCL_COMM_ID",
+   "loc": "src/bootstrap.cc:112"
+  },
+  {
+   "env": "NCCL_OOB_NET_IFNAME",
+   "loc": "src/bootstrap.cc:570"
+  },
+  {
+   "env": "NCCL_CTA_POLICY",
+   "loc": "src/init.cc:97"
+  },
+  {
+   "env": "NCCL_TOPO_DUMP_FILE",
+   "loc": "src/init.cc:1445"
+  },
+  {
+   "env": "NCCL_LAUNCH_MODE",
+   "loc": "src/init.cc:1973"
+  },
+  {
+   "env": "NCCL_NET",
+   "loc": "src/init.cc:2550"
+  },
+  {
+   "env": "NCCL_COLLNET_ENABLE",
+   "loc": "src/init.cc:2581"
+  },
+  {
+   "env": "NCCL_CHECK_MODE",
+   "loc": "src/init.cc:2664"
+  },
+  {
+   "env": "NCCL_PROXY_CPUSET",
+   "loc": "src/proxy.cc:933"
+  },
+  {
+   "env": "NCCL_IBVERBS_LIB",
+   "loc": "src/misc/ibvsymbols.cc:79"
+  },
+  {
+   "env": "NCCL_SOCKET_MAGIC",
+   "loc": "src/misc/socket.cc:30"
+  },
+  {
+   "env": "NCCL_SOCKET_FAMILY",
+   "loc": "src/misc/socket.cc:201"
+  },
+  {
+   "env": "NCCL_SOCKET_IFNAME",
+   "loc": "src/misc/socket.cc:217"
+  },
+  {
+   "env": "NCCL_HOSTID",
+   "loc": "src/misc/utils.cc:125"
+  },
+  {
+   "env": "NCCL_NVLS_CHUNKSIZE",
+   "loc": "src/transport/nvls.cc:218"
+  },
+  {
+   "env": "NCCL_IB_ADDR_FAMILY",
+   "loc": "src/transport/net_ib/connect.cc:145"
+  },
+  {
+   "env": "NCCL_IB_ADDR_RANGE",
+   "loc": "src/transport/net_ib/connect.cc:167"
+  },
+  {
+   "env": "NCCL_IB_RAIL_POLICY",
+   "loc": "src/transport/net_ib/init.cc:349"
+  },
+  {
+   "env": "NCCL_IB_HCA",
+   "loc": "src/transport/net_ib/init.cc:464"
+  },
+  {
+   "env": "NCCL_SYM_CE_THRESHOLD",
+   "loc": "src/enqueue/enqueue.cc:48"
+  },
+  {
+   "env": "NCCL_GRAPH_FILE",
+   "loc": "src/graph/search.cc:1293"
+  },
+  {
+   "env": "NCCL_GRAPH_DUMP_FILE",
+   "loc": "src/graph/search.cc:1531"
+  },
+  {
+   "env": "NCCL_NET_FORCE_MERGE",
+   "loc": "src/graph/topo.cc:1907"
+  },
+  {
+   "env": "NCCL_NET_MERGE_LEVEL",
+   "loc": "src/graph/topo.cc:1908"
+  },
+  {
+   "env": "NCCL_NET_MERGE_POLICY",
+   "loc": "src/graph/topo.cc:1919"
+  },
+  {
+   "env": "NCCL_TOPO_FILE",
+   "loc": "src/graph/topo.cc:2006"
+  },
+  {
+   "env": "NCCL_NETDEVS_POLICY",
+   "loc": "src/graph/topo.cc:2253"
+  },
+  {
+   "env": "NCCL_GIN_PLUGIN",
+   "loc": "src/plugin/gin.cc:209"
+  },
+  {
+   "env": "NCCL_NET_PLUGIN",
+   "loc": "src/plugin/net.cc:116"
+  },
+  {
+   "env": "NCCL_PROFILER_PLUGIN",
+   "loc": "src/plugin/profiler.cc:477"
+  },
+  {
+   "env": "NCCL_RMA_PLUGIN",
+   "loc": "src/plugin/rma.cc:179"
+  },
+  {
+   "env": "NCCL_TUNER_PLUGIN",
+   "loc": "src/plugin/tuner.cc:60"
+  },
+  {
+   "env": "NCCL_RAS_ADDR",
+   "loc": "src/ras/client_support.cc:172"
+  },
+  {
+   "env": "NCCL_RAS_TIMEOUT_FACTOR",
+   "loc": "src/ras/ras_param.cc:28"
+  },
+  {
+   "env": "NCCL_PROTO",
+   "loc": "src/tuning/cost_model.cc:365"
+  },
+  {
+   "env": "NCCL_ALGO",
+   "loc": "src/tuning/cost_model.cc:366"
+  },
+  {
+   "env": "NCCL_SYM_KERNEL",
+   "loc": "src/tuning/cost_model.cc:367"
+  },
+  {
+   "env": "NCCL_THREAD_THRESHOLDS",
+   "loc": "src/tuning/tuning_general.cc:125"
+  }
+ ],
+ "ncclSymbols": {
+  "ncclAllReduce": {
+   "loc": "src/collectives.cc:206",
+   "line": 206,
+   "text": "ncclResult_t ncclAllReduce(const void* sendbuff, void* recvbuff, size_t count, ncclDataType_t datatype, ncclRedOp_t op,"
+  },
+  "ncclCommInitRank": {
+   "loc": "src/init.cc:3071",
+   "line": 3071,
+   "text": "ncclResult_t ncclCommInitRank(ncclComm_t* newcomm, int nranks, ncclUniqueId commId, int myrank) {"
+  },
+  "runRing": {
+   "loc": "src/device/all_reduce.h:14",
+   "line": 14,
+   "text": "__device__ __forceinline__ void runRing(int tid, int nthreads, struct ncclDevWorkColl* work) {"
+  },
+  "runTreeUpDown": {
+   "loc": "src/device/all_reduce.h:86",
+   "line": 86,
+   "text": "__device__ __forceinline__ void runTreeUpDown(int tid, int nthreads, struct ncclDevWorkColl* work) {"
+  },
+  "runTreeSplit": {
+   "loc": "src/device/all_reduce.h:146",
+   "line": 146,
+   "text": "__device__ __forceinline__ void runTreeSplit(int tid, int nthreads, struct ncclDevWorkColl* work) {"
+  },
+  "ncclProxyService": {
+   "loc": "src/proxy.cc:1793",
+   "line": 1793,
+   "text": "void* ncclProxyService(void* _args) {"
+  },
+  "ncclProxyProgressCreate": {
+   "loc": "src/proxy.cc:1035",
+   "line": 1035,
+   "text": "static ncclResult_t ncclProxyProgressCreate(struct ncclProxyState* proxyState) {"
+  },
+  "NCCL_PARAM_macro": {
+   "loc": "src/include/param.h:22",
+   "line": 22,
+   "text": "#define NCCL_PARAM(name, env, deftVal) \\"
+  },
+  "ncclLoadParam_macro_body": {
+   "loc": "src/include/param.h:29",
+   "line": 29,
+   "text": "return ncclLoadParam(\"NCCL_\" env, deftVal, uninitialized, &cache, &noCache); \\"
+  },
+  "ncclGetUniqueId": {
+   "loc": "src/init.cc:210",
+   "line": 210,
+   "text": "ncclResult_t ncclGetUniqueId(ncclUniqueId* out) {"
+  },
+  "ncclCommInitRankDev": {
+   "loc": "src/init.cc:2975",
+   "line": 2975,
+   "text": "static ncclResult_t ncclCommInitRankDev(ncclComm_t* newcomm, int nranks, int nId, ncclUniqueId* commId, int myrank,"
+  },
+  "ncclCommInitRankFunc": {
+   "loc": "src/init.cc:2229",
+   "line": 2229,
+   "text": "static ncclResult_t ncclCommInitRankFunc(struct ncclAsyncJob* job_) {"
+  },
+  "initTransportsRank": {
+   "loc": "src/init.cc:1219",
+   "line": 1219,
+   "text": "static ncclResult_t initTransportsRank(struct ncclComm* comm, struct ncclComm* parent,"
+  },
+  "devCommSetup": {
+   "loc": "src/init.cc:714",
+   "line": 714,
+   "text": "static ncclResult_t devCommSetup(ncclComm_t comm) {"
+  },
+  "allGather1": {
+   "loc": "src/init.cc:1296",
+   "line": 1296,
+   "text": "NCCLCHECKGOTO(bootstrapAllGather(comm->bootstrap, comm->peerInfo, sizeof(struct ncclPeerInfo)), ret, fail);"
+  },
+  "allGather3": {
+   "loc": "src/init.cc:1598",
+   "line": 1598,
+   "text": "NCCLCHECKGOTO(bootstrapAllGather(comm->bootstrap, allGather3Data, sizeof(*allGather3Data)), ret, fail);"
+  },
+  "launchModeEnv": {
+   "loc": "src/init.cc:1973",
+   "line": 1973,
+   "text": "const char* str = ncclGetEnv(\"NCCL_LAUNCH_MODE\");"
+  },
+  "DEFAULT_BUFFSIZE": {
+   "loc": "src/init.cc:1011",
+   "line": 1011,
+   "text": "#define DEFAULT_BUFFSIZE (1 << 22) /* 4MiB */"
+  },
+  "DEFAULT_P2P_CHUNK": {
+   "loc": "src/init.cc:1016",
+   "line": 1016,
+   "text": "#define DEFAULT_P2P_NET_CHUNKSIZE (1 << 17) /* 128 kB */"
+  },
+  "bootstrapCreateRoot": {
+   "loc": "src/bootstrap.cc:408",
+   "line": 408,
+   "text": "ncclResult_t bootstrapCreateRoot(struct ncclBootstrapHandle* handle, bool idFromEnv) {"
+  },
+  "bootstrapRoot": {
+   "loc": "src/bootstrap.cc:291",
+   "line": 291,
+   "text": "static void* bootstrapRoot(void* rargs) {"
+  },
+  "bootstrapInit": {
+   "loc": "src/bootstrap.cc:754",
+   "line": 754,
+   "text": "ncclResult_t bootstrapInit(int nHandles, void* handles, struct ncclComm* comm, struct ncclComm* parent) {"
+  },
+  "bootstrapAllGather": {
+   "loc": "src/bootstrap.cc:1413",
+   "line": 1413,
+   "text": "ncclResult_t bootstrapAllGather(void* commState, void* allData, int size) {"
+  },
+  "bootstrapState": {
+   "loc": "src/bootstrap.cc:527",
+   "line": 527,
+   "text": "struct bootstrapState {"
+  },
+  "ncclTopoGetSystem": {
+   "loc": "src/graph/topo.cc:1994",
+   "line": 1994,
+   "text": "ncclResult_t ncclTopoGetSystem(struct ncclComm* comm, struct ncclTopoSystem** system, const char* dumpXmlFile) {"
+  },
+  "ncclTopoGetSystemFromXml": {
+   "loc": "src/graph/topo.cc:1072",
+   "line": 1072,
+   "text": "ncclResult_t ncclTopoGetSystemFromXml(struct ncclXml* xml, struct ncclTopoSystem** topoSystem,"
+  },
+  "topoPathTypeStr": {
+   "loc": "src/graph/topo.cc:36",
+   "line": 36,
+   "text": "const char* topoPathTypeStr[] = {\"LOC\", \"NVL\", \"NVB\", \"C2C\", \"PIX\", \"PXB\", \"P2C\", \"PXN\", \"PHB\", \"SYS\", \"NET\", \"DIS\"};"
+  },
+  "ncclTopoFillGpu": {
+   "loc": "src/graph/xml.cc:1086",
+   "line": 1086,
+   "text": "ncclResult_t ncclTopoFillGpu(struct ncclXml* xml, const char* busId, struct ncclXmlNode** gpuNode) {"
+  },
+  "nvlinkDetect": {
+   "loc": "src/graph/xml.cc:956",
+   "line": 956,
+   "text": "// NVML NVLink detection"
+  },
+  "ncclTopoComputePaths": {
+   "loc": "src/graph/paths.cc:734",
+   "line": 734,
+   "text": "ncclResult_t ncclTopoComputePaths(struct ncclTopoSystem* system, struct ncclComm* comm) {"
+  },
+  "ncclTopoTrimSystem": {
+   "loc": "src/graph/paths.cc:880",
+   "line": 880,
+   "text": "ncclResult_t ncclTopoTrimSystem(struct ncclTopoSystem* system, struct ncclComm* comm) {"
+  },
+  "ncclGetLevel": {
+   "loc": "src/graph/paths.cc:265",
+   "line": 265,
+   "text": "ncclResult_t ncclGetLevel(int* level, const char* disableEnv, const char* levelEnv) {"
+  },
+  "ncclTopoCheckP2p": {
+   "loc": "src/graph/paths.cc:320",
+   "line": 320,
+   "text": "ncclResult_t ncclTopoCheckP2p(struct ncclComm* comm, struct ncclTopoSystem* system, int rank1, int rank2, int* p2p,"
+  },
+  "ncclTopoCheckGdr": {
+   "loc": "src/graph/paths.cc:494",
+   "line": 494,
+   "text": "ncclResult_t ncclTopoCheckGdr(struct ncclTopoSystem* system, int rank, int64_t netId, int read,"
+  },
+  "gdrReadPreAmpere": {
+   "loc": "src/graph/paths.cc:518",
+   "line": 518,
+   "text": "// Disable GDR Reads pre-Ampere when we have other PCI flows"
+  },
+  "ncclTopoCheckNet": {
+   "loc": "src/graph/paths.cc:615",
+   "line": 615,
+   "text": "ncclResult_t ncclTopoCheckNet(struct ncclTopoSystem* system, int rank1, int rank2, int* net) {"
+  },
+  "pathTypes": {
+   "loc": "src/include/graph.h:120",
+   "line": 120,
+   "text": "#define PATH_LOC 0"
+  },
+  "pathPXNd": {
+   "loc": "src/include/graph.h:142",
+   "line": 142,
+   "text": "#define PATH_PXN 7"
+  },
+  "ncclTopoCompute": {
+   "loc": "src/graph/search.cc:1245",
+   "line": 1245,
+   "text": "ncclResult_t ncclTopoCompute(ncclTopoSystem* system, struct ncclTopoGraph* graph) {"
+  },
+  "ncclTopoSearchRec": {
+   "loc": "src/graph/search.cc:331",
+   "line": 331,
+   "text": "ncclResult_t ncclTopoSearchRec(struct ncclTopoSystem* system, struct ncclTopoGraph* graph,"
+  },
+  "ncclTopoFollowPath": {
+   "loc": "src/graph/search.cc:127",
+   "line": 127,
+   "text": "static ncclResult_t ncclTopoFollowPath(struct ncclTopoSystem* system, struct ncclTopoGraph* graph, int type1,"
+  },
+  "ncclTopoPreset": {
+   "loc": "src/graph/connect.cc:22",
+   "line": 22,
+   "text": "ncclResult_t ncclTopoPreset(struct ncclComm* comm, struct ncclTopoGraph** graphs, struct ncclTopoRanks* topoRanks) {"
+  },
+  "ncclTopoPostset": {
+   "loc": "src/graph/connect.cc:395",
+   "line": 395,
+   "text": "ncclResult_t ncclTopoPostset(struct ncclComm* comm, int* firstRanks, int* treePatterns,"
+  },
+  "ncclTransports": {
+   "loc": "src/transport.cc:15",
+   "line": 15,
+   "text": "struct ncclTransport* ncclTransports[NTRANSPORTS] = {"
+  },
+  "selectTransport": {
+   "loc": "src/transport.cc:23",
+   "line": 23,
+   "text": "static ncclResult_t selectTransport(struct ncclComm* comm, struct ncclTopoGraph* graph, struct ncclConnect* connect,"
+  },
+  "ncclTransportP2pSetup": {
+   "loc": "src/transport.cc:125",
+   "line": 125,
+   "text": "ncclResult_t ncclTransportP2pSetup(struct ncclComm* comm, struct ncclTopoGraph* graph, int connIndex) {"
+  },
+  "p2pCanConnect": {
+   "loc": "src/transport/p2p.cc:130",
+   "line": 130,
+   "text": "ncclResult_t p2pCanConnect(int* ret, struct ncclComm* comm, struct ncclTopoGraph* graph, struct ncclPeerInfo* info1,"
+  },
+  "p2pSendSetup": {
+   "loc": "src/transport/p2p.cc:403",
+   "line": 403,
+   "text": "ncclResult_t p2pSendSetup(struct ncclComm* comm, struct ncclTopoGraph* graph, struct ncclPeerInfo* myInfo,"
+  },
+  "shmCanConnect": {
+   "loc": "src/transport/shm.cc:61",
+   "line": 61,
+   "text": "static ncclResult_t shmCanConnect(int* ret, struct ncclComm* comm, struct ncclTopoGraph* graph,"
+  },
+  "netUseGdr": {
+   "loc": "src/transport/net.cc:310",
+   "line": 310,
+   "text": "NCCLCHECK(ncclTopoCheckGdr(comm->topo, myInfo->rank, netId, 1, &req.useGdr));"
+  },
+  "sendProxyProgress": {
+   "loc": "src/transport/net.cc:1327",
+   "line": 1327,
+   "text": "static ncclResult_t sendProxyProgress(struct ncclProxyState* proxyState, struct ncclProxyArgs* args) {"
+  },
+  "recvProxyProgress": {
+   "loc": "src/transport/net.cc:1496",
+   "line": 1496,
+   "text": "static ncclResult_t recvProxyProgress(struct ncclProxyState* proxyState, struct ncclProxyArgs* args) {"
+  },
+  "netIsendCall": {
+   "loc": "src/transport/net.cc:1440",
+   "line": 1440,
+   "text": "NCCLCHECK(proxyState->ncclNet->isend(resources->netSendComm, buff, size, resources->tpRank,"
+  },
+  "netIrecvCall": {
+   "loc": "src/transport/net.cc:1622",
+   "line": 1622,
+   "text": "NCCLCHECK(proxyState->ncclNet->irecv(resources->netRecvComm, subCount, ptrs, sizes, tags, mhandles, phandles,"
+  },
+  "ncclIbIsend": {
+   "loc": "src/transport/net_ib/p2p.cc:275",
+   "line": 275,
+   "text": "ncclResult_t ncclIbIsend(void* sendComm, void* data, size_t size, int tag, void* mhandle, void* phandle,"
+  },
+  "ncclIbIrecv": {
+   "loc": "src/transport/net_ib/p2p.cc:459",
+   "line": 459,
+   "text": "ncclResult_t ncclIbIrecv(void* recvComm, int n, void** data, size_t* sizes, int* tags, void** mhandles, void** phandles,"
+  },
+  "ncclIbMultiSend": {
+   "loc": "src/transport/net_ib/p2p.cc:83",
+   "line": 83,
+   "text": "ncclResult_t ncclIbMultiSend(struct ncclIbSendComm* comm, int slot) {"
+  },
+  "ncclIbPostFifo": {
+   "loc": "src/transport/net_ib/p2p.cc:393",
+   "line": 393,
+   "text": "ncclResult_t ncclIbPostFifo(struct ncclIbRecvComm* comm, struct ncclIbRequest* req, int slot) {"
+  },
+  "ncclIbConnect": {
+   "loc": "src/transport/net_ib/connect.cc:1180",
+   "line": 1180,
+   "text": "ncclResult_t ncclIbConnect(void* ctx, int dev, void* opaqueHandle, void** sendComm,"
+  },
+  "ncclIbAccept": {
+   "loc": "src/transport/net_ib/connect.cc:1763",
+   "line": 1763,
+   "text": "ncclResult_t ncclIbAccept(void* listenComm, void** recvComm, ncclNetDeviceHandle_t** recvDevComm) {"
+  },
+  "ibGdrSupport": {
+   "loc": "src/transport/net_ib/gdr.cc:24",
+   "line": 24,
+   "text": "ncclResult_t ncclIbGdrSupport() {"
+  },
+  "ibPeerMemSupport": {
+   "loc": "src/transport/net_ib/gdr.cc:38",
+   "line": 38,
+   "text": "ncclResult_t ncclIbPeerMemSupport() {"
+  },
+  "ibDmaBufProbe": {
+   "loc": "src/transport/net_ib/gdr.cc:56",
+   "line": 56,
+   "text": "// Test kernel DMA-BUF support with a dummy call (fd=-1)"
+  },
+  "ibRegMrDmaBuf": {
+   "loc": "src/transport/net_ib/reg.cc:71",
+   "line": 71,
+   "text": "ncclResult_t ncclIbRegMrDmaBufInternal(void* comm, void* data, size_t size, int type, uint64_t offset, int fd,"
+  },
+  "ibHcaEnv": {
+   "loc": "src/transport/net_ib/init.cc:464",
+   "line": 464,
+   "text": "const char* userIbEnv = ncclGetEnv(\"NCCL_IB_HCA\");"
+  },
+  "ncclEnqueueCheck": {
+   "loc": "src/enqueue/enqueue.cc:3597",
+   "line": 3597,
+   "text": "ncclResult_t ncclEnqueueCheck(struct ncclInfo* info) {"
+  },
+  "taskAppend": {
+   "loc": "src/enqueue/enqueue.cc:3444",
+   "line": 3444,
+   "text": "static ncclResult_t taskAppend(struct ncclComm* comm, struct ncclInfo* info) {"
+  },
+  "ncclPrepareTasks": {
+   "loc": "src/enqueue/enqueue.cc:434",
+   "line": 434,
+   "text": "ncclResult_t ncclPrepareTasks(struct ncclComm* comm, bool* algoNeedConnect, bool* needConnect, bool* needGenkDevComm,"
+  },
+  "scheduleCollTasksToPlan": {
+   "loc": "src/enqueue/enqueue.cc:660",
+   "line": 660,
+   "text": "static ncclResult_t scheduleCollTasksToPlan(struct ncclComm* comm, struct ncclKernelPlan* plan,"
+  },
+  "ncclLaunchPrepare": {
+   "loc": "src/enqueue/enqueue.cc:1764",
+   "line": 1764,
+   "text": "ncclResult_t ncclLaunchPrepare(struct ncclComm* comm) {"
+  },
+  "ncclLaunchKernel": {
+   "loc": "src/enqueue/enqueue.cc:1956",
+   "line": 1956,
+   "text": "ncclResult_t ncclLaunchKernel(struct ncclComm* comm, struct ncclKernelPlan* plan) {"
+  },
+  "cuLaunchKernelEx": {
+   "loc": "src/enqueue/enqueue.cc:2062",
+   "line": 2062,
+   "text": "CUCHECKGOTO(cuLaunchKernelEx(&launchConfig, fn, nullptr, extra), ret, do_return);"
+  },
+  "ncclGroupEnd": {
+   "loc": "src/group.cc:175",
+   "line": 175,
+   "text": "ncclResult_t ncclGroupEnd() {"
+  },
+  "ncclAsyncJobMain": {
+   "loc": "src/group.cc:34",
+   "line": 34,
+   "text": "void* ncclAsyncJobMain(void* arg);"
+  },
+  "ncclProxyProgress": {
+   "loc": "src/proxy.cc:956",
+   "line": 956,
+   "text": "void* ncclProxyProgress(void* proxyState_) {"
+  },
+  "ncclProxyCreate": {
+   "loc": "src/proxy.cc:2134",
+   "line": 2134,
+   "text": "ncclResult_t ncclProxyCreate(struct ncclComm* comm) {"
+  },
+  "ncclProxyGetPostedOps": {
+   "loc": "src/proxy.cc:835",
+   "line": 835,
+   "text": "static ncclResult_t ncclProxyGetPostedOps(struct ncclProxyState* proxyState, int* added) {"
+  },
+  "progressOps": {
+   "loc": "src/proxy.cc:801",
+   "line": 801,
+   "text": "static ncclResult_t progressOps(struct ncclProxyState* proxyState, struct ncclProxyProgressState* state,"
+  },
+  "ncclProxyPost": {
+   "loc": "src/proxy.cc:481",
+   "line": 481,
+   "text": "ncclResult_t ncclProxyPost(struct ncclProxyOpsPool* pool, int nextOps, int nextOpsEnd) {"
+  },
+  "ncclProxySaveOp": {
+   "loc": "src/proxy.cc:596",
+   "line": 596,
+   "text": "ncclResult_t ncclProxySaveOp(struct ncclComm* comm, struct ncclProxyOp* op, bool* justInquire) {"
+  },
+  "proxyAppendComment": {
+   "loc": "src/proxy.cc:974",
+   "line": 974,
+   "text": "/* Too frequent call of ncclProxyGetPostedOps() will result in perf regression for small message"
+  },
+  "ncclProxyServiceUDS": {
+   "loc": "src/proxy.cc:2048",
+   "line": 2048,
+   "text": "void* ncclProxyServiceUDS(void* _args) {"
+  },
+  "ncclKernelMain": {
+   "loc": "src/device/common.h:420",
+   "line": 420,
+   "text": "__device__ __forceinline__ void ncclKernelMain(struct ncclDevKernelArgs const* args) {"
+  },
+  "runRingStep0": {
+   "loc": "src/device/all_reduce.h:42",
+   "line": 42,
+   "text": "// step 0: push data to next GPU"
+  },
+  "ringReduceSend": {
+   "loc": "src/device/all_reduce.h:55",
+   "line": 55,
+   "text": "prims.directRecvReduceDirectSend(offset, offset, nelem);"
+  },
+  "ringReduceCopySend": {
+   "loc": "src/device/all_reduce.h:64",
+   "line": 64,
+   "text": "prims.directRecvReduceCopyDirectSend(offset, offset, nelem, /*postOp=*/true);"
+  },
+  "ringCopySend": {
+   "loc": "src/device/all_reduce.h:72",
+   "line": 72,
+   "text": "prims.directRecvCopyDirectSend(offset, offset, nelem);"
+  },
+  "ringFinalRecv": {
+   "loc": "src/device/all_reduce.h:81",
+   "line": 81,
+   "text": "prims.directRecv(offset, nelem);"
+  },
+  "primsWaitPeer": {
+   "loc": "src/device/prims_simple.h:104",
+   "line": 104,
+   "text": "__device__ __forceinline__ void waitPeer(intptr_t srcIx, intptr_t dstIx, int offset, int nelts) {"
+  },
+  "primsPostPeer": {
+   "loc": "src/device/prims_simple.h:168",
+   "line": 168,
+   "text": "inline __device__ void postPeer(bool dataStored) {"
+  },
+  "primsGenericOp": {
+   "loc": "src/device/prims_simple.h:179",
+   "line": 179,
+   "text": "__device__ __forceinline__ void genericOp(intptr_t srcIx, intptr_t dstIx, int nelem, bool postOp) {"
+  },
+  "llReadLL": {
+   "loc": "src/device/prims_ll.h:102",
+   "line": 102,
+   "text": "__device__ uint64_t readLL(int offset, int i) {"
+  },
+  "llStoreLL": {
+   "loc": "src/device/prims_ll.h:148",
+   "line": 148,
+   "text": "__device__ void storeLL(union ncclLLFifoLine* dst, uint64_t val, uint32_t flag) {"
+  },
+  "llLine": {
+   "loc": "src/include/nccl_device/impl/ll__types.h:14",
+   "line": 14,
+   "text": "union ncclLLFifoLine {"
+  },
+  "llLineComment": {
+   "loc": "src/include/nccl_device/impl/ll__types.h:15",
+   "line": 15,
+   "text": "// Flags follow data so that a partial network receive cannot expose a flag before its data. This assumes"
+  },
+  "llCleanMask": {
+   "loc": "src/include/nccl_device/impl/ll__types.h:35",
+   "line": 35,
+   "text": "#define NCCL_LL_CLEAN_MASK 0x7ffffff8"
+  },
+  "ll128LineSize": {
+   "loc": "src/include/nccl_device/impl/ll128__types.h:13",
+   "line": 13,
+   "text": "#define NCCL_LL128_LINESIZE 128"
+  },
+  "ll128FlagThread": {
+   "loc": "src/device/prims_ll128.h:24",
+   "line": 24,
+   "text": "const bool flagThread;"
+  },
+  "connFifo": {
+   "loc": "src/include/collectives.h:28",
+   "line": 28,
+   "text": "struct ncclConnFifo {"
+  },
+  "protoGrainSize": {
+   "loc": "src/include/device.h:304",
+   "line": 304,
+   "text": "__host__ __device__ constexpr int ncclProtoGrainSize(int proto) {"
+  },
+  "ncclSteps": {
+   "loc": "src/include/device.h:26",
+   "line": 26,
+   "text": "#define NCCL_STEPS 8"
+  },
+  "maxChannels": {
+   "loc": "src/include/device.h:80",
+   "line": 80,
+   "text": "#define MAXCHANNELS 64"
+  },
+  "maxNthreads": {
+   "loc": "src/include/device.h:83",
+   "line": 83,
+   "text": "#define NCCL_MAX_NTHREADS 640"
+  },
+  "simpleMaxNthreads": {
+   "loc": "src/include/device.h:85",
+   "line": 85,
+   "text": "#define NCCL_SIMPLE_MAX_NTHREADS 512"
+  },
+  "threadThresholds": {
+   "loc": "src/include/comm.h:55",
+   "line": 55,
+   "text": "#define NCCL_LL_THREAD_THRESHOLD 8"
+  },
+  "algoProtoDefs": {
+   "loc": "src/include/plugin/nccl_tuner.h:29",
+   "line": 29,
+   "text": "#define NCCL_ALGO_TREE 0"
+  },
+  "tuningCompute": {
+   "loc": "src/tuning/tuning.cc:180",
+   "line": 180,
+   "text": "ncclResult_t ncclTuningCompute(struct ncclTuningInput_t* const input, struct ncclTuningResult_t* const result) {"
+  },
+  "tuningSelectBest": {
+   "loc": "src/tuning/tuning.cc:153",
+   "line": 153,
+   "text": "static ncclResult_t ncclTuningSelectBestTuning("
+  },
+  "tuningGetTime": {
+   "loc": "src/tuning/tuning_general.cc:58",
+   "line": 58,
+   "text": "float ncclTuningGetTime(struct ncclTuningInput_t* const inputs, int a, float lat /* usec */, float bw /* GB/s */) {"
+  },
+  "tuningSetThreads": {
+   "loc": "src/tuning/tuning_general.cc:94",
+   "line": 94,
+   "text": "ncclResult_t ncclTuningSetThreadThresholds(struct ncclComm* comm) {"
+  },
+  "costModelDefaults": {
+   "loc": "src/tuning/cost_model.cc:148",
+   "line": 148,
+   "text": "static const ncclTunerConstants_t ncclTunerConstantsDefaults = {"
+  },
+  "algoProtoEnv": {
+   "loc": "src/tuning/cost_model.cc:365",
+   "line": 365,
+   "text": "const char* protoStr = ncclGetEnv(\"NCCL_PROTO\");"
+  },
+  "symKernelsComment": {
+   "loc": "src/include/sym_kernels.h:21",
+   "line": 21,
+   "text": "// ncclSymk[Foo]: Specialized symmetric kernels and shared dispatch machinery"
+  },
+  "gdrCudaCalloc": {
+   "loc": "src/include/gdrwrap.h:227",
+   "line": 227,
+   "text": "static ncclResult_t ncclGdrCudaCalloc(T** ptr, T** devPtr, size_t nelem, void** gdrHandle, struct ncclMemManager* manager, uint32_t pinFlags = 0) {"
+  },
+  "socketIfname": {
+   "loc": "src/misc/socket.cc:217",
+   "line": 217,
+   "text": "const char* env = ncclGetEnv(\"NCCL_SOCKET_IFNAME\");"
+  },
+  "devWorkColl": {
+   "loc": "src/include/device.h:263",
+   "line": 263,
+   "text": "struct alignas(16) ncclDevWorkColl {"
+  },
+  "mnnvlCheck": {
+   "loc": "src/mnnvl.cc:14",
+   "line": 14,
+   "text": "ncclResult_t ncclMnnvlCheck(struct ncclComm* comm) {"
+  },
+  "rasCommInit": {
+   "loc": "src/ras/ras.cc:101",
+   "line": 101,
+   "text": "ncclResult_t ncclRasCommInit(struct ncclComm* comm, struct rasRankInit* myRank) {"
+  },
+  "ginInit": {
+   "loc": "src/plugin/gin.cc:275",
+   "line": 275,
+   "text": "ncclResult_t ncclGinInit(struct ncclComm* comm) {"
+  },
+  "ginGdaki": {
+   "loc": "src/include/gin.h:18",
+   "line": 18,
+   "text": "extern ncclGin_t ncclGinIbGdaki;"
+  },
+  "ll128MaxThreads": {
+   "loc": "src/include/nccl_device/impl/ll128__types.h:17",
+   "line": 17,
+   "text": "#define NCCL_LL128_MAX_NTHREADS 640"
+  },
+  "ll128ElemsPerThread": {
+   "loc": "src/include/nccl_device/impl/ll128__types.h:18",
+   "line": 18,
+   "text": "#define NCCL_LL128_ELEMS_PER_THREAD 120"
+  },
+  "nvlsComment": {
+   "loc": "src/transport/nvls.cc:8",
+   "line": 8,
+   "text": "// Implementation of the NVLink SHARP (NVLS) transport"
+  },
+  "nvlsTransport": {
+   "loc": "src/transport/nvls.cc:38",
+   "line": 38,
+   "text": "struct ncclTransport nvlsTransport = {\"NVLS\","
+  },
+  "nvlsCanConnect": {
+   "loc": "src/transport/nvls.cc:23",
+   "line": 23,
+   "text": "ncclResult_t nvlsCanConnect(int* ret, struct ncclComm* comm, struct ncclTopoGraph* graph, struct ncclPeerInfo* info1,"
+  },
+  "cuMulticastCreate": {
+   "loc": "src/transport/nvls.cc:270",
+   "line": 270,
+   "text": "if (CUPFN(cuMulticastCreate) != NULL /*&& driverVersion >= 12010 */) {"
+  },
+  "multimemSt": {
+   "loc": "src/device/op128.h:429",
+   "line": 429,
+   "text": "asm volatile(\"multimem.st.global.b32 [%0], %1;\" ::\"l\"(addr), \"r\"(val.native) : \"memory\");"
+  },
+  "multimemLdReduce": {
+   "loc": "src/device/reduce_kernel.h:1131",
+   "line": 1131,
+   "text": "asm volatile(\"multimem.ld_reduce.relaxed.sys.global.add\" PtxAcc_for_##ptx_ty \".\" #ptx_ty \" %0, [%1];\" \\"
+  },
+  "ibPostSend": {
+   "loc": "src/transport/net_ib/p2p.cc:251",
+   "line": 251,
+   "text": "NCCLCHECK(wrap_ibv_post_send(qp->qp, comm->wrs, &bad_wr));"
+  },
+  "ibCreateQp": {
+   "loc": "src/transport/net_ib/connect.cc:475",
+   "line": 475,
+   "text": "NCCLCHECK(wrap_ibv_create_qp(&qp->qp, createQpAttrs->pd, &qpInitAttr));"
+  },
+  "ibRtrQp": {
+   "loc": "src/transport/net_ib/connect.cc:532",
+   "line": 532,
+   "text": "NCCLCHECK(wrap_ibv_modify_qp(qp->qp, &qpAttr, attrMask));"
+  },
+  "ibIflush": {
+   "loc": "src/transport/net_ib/p2p.cc:571",
+   "line": 571,
+   "text": "ncclResult_t ncclIbIflush(void* recvComm, int n, void** data, int* sizes, void** mhandles, void** request) {"
+  },
+  "ibFlushEnable": {
+   "loc": "src/transport/net_ib/connect.cc:1662",
+   "line": 1662,
+   "text": "// Determine if Flush is enabled for this Comm. Must be done before creating"
+  },
+  "ibFlushRead": {
+   "loc": "src/transport/net_ib/p2p.cc:597",
+   "line": 597,
+   "text": "wr.opcode = IBV_WR_RDMA_READ;"
+  },
+  "tuningGetChannels": {
+   "loc": "src/tuning/tuning_general.cc:149",
+   "line": 149,
+   "text": "ncclResult_t ncclTuningGetChannels(struct ncclTuningInput_t* const input, struct ncclTuningResult_t* const result,"
+  },
+  "channelHalving": {
+   "loc": "src/tuning/tuning_general.cc:179",
+   "line": 179,
+   "text": "while (input->nBytes < nc * nt * threadThreshold) {"
+  },
+  "nChannelsDouble": {
+   "loc": "src/graph/connect.cc:479",
+   "line": 479,
+   "text": "nChannels = comm->nChannels = std::min(MAXCHANNELS, nChannels * 2);"
+  },
+  "pxnDisableComment": {
+   "loc": "src/graph/paths.cc:690",
+   "line": 690,
+   "text": "INFO(NCCL_INIT, \"PXN Disabled as plugin is v4\");"
+  },
+  "pathNvbComment": {
+   "loc": "src/include/graph.h:125",
+   "line": 125,
+   "text": "// Connection through NVLink using an intermediate GPU"
+  },
+  "ncclIbInit": {
+   "loc": "src/transport/net_ib/init.cc:687",
+   "line": 687,
+   "text": "ncclResult_t ncclIbInit(void** ctx, uint64_t commId, ncclNetCommConfig_t* config, ncclDebugLogger_t logFunction,"
+  },
+  "ibGetDeviceList": {
+   "loc": "src/transport/net_ib/init.cc:473",
+   "line": 473,
+   "text": "if (ncclSuccess != wrap_ibv_get_device_list(&devices, &nIbDevs)) {"
+  },
+  "ncclIbListen": {
+   "loc": "src/transport/net_ib/connect.cc:676",
+   "line": 676,
+   "text": "ncclResult_t ncclIbListen(void* ctx, int dev, void* opaqueHandle, void** listenComm) {"
+  },
+  "ncclNetInit": {
+   "loc": "src/plugin/net.cc:357",
+   "line": 357,
+   "text": "ncclResult_t ncclNetInit(struct ncclComm* comm) {"
+  },
+  "asyncLaunchInit": {
+   "loc": "src/init.cc:3051",
+   "line": 3051,
+   "text": "NCCLCHECKGOTO(ncclAsyncLaunch((struct ncclAsyncJob*)job, ncclCommInitRankFunc, NULL, ncclCommInitJobFree, comm),"
+  },
+  "groupCudaStream": {
+   "loc": "src/init.cc:51",
+   "line": 51,
+   "text": "#define NCCL_GROUP_CUDA_STREAM 0 // CGMD: CUDA 9.2,10.X Don't need to use an internal CUDA stream"
+  },
+  "collnetReload": {
+   "loc": "src/init.cc:2581",
+   "line": 2581,
+   "text": "collnetEnableEnv = ncclGetEnv(\"NCCL_COLLNET_ENABLE\");"
+  },
+  "p2pDirectDisable": {
+   "loc": "src/transport/p2p.cc:341",
+   "line": 341,
+   "text": "NCCL_PARAM(P2pDirectDisable, \"P2P_DIRECT_DISABLE\", 0);"
+  }
+ },
+ "nvreg": [
+  {
+   "name": "NVreg_ResmanDebugLevel",
+   "default": "~0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1060"
+  },
+  {
+   "name": "NVreg_RmLogonRC",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1061"
+  },
+  {
+   "name": "NVreg_ModifyDeviceFiles",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1062"
+  },
+  {
+   "name": "NVreg_DeviceFileUID",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1063"
+  },
+  {
+   "name": "NVreg_DeviceFileGID",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1064"
+  },
+  {
+   "name": "NVreg_DeviceFileMode",
+   "default": "0666",
+   "loc": "kernel-open/nvidia/nv-reg.h:1065"
+  },
+  {
+   "name": "NVreg_INITIALIZE_SYSTEM_MEMORY_ALLOCATIONS",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1066"
+  },
+  {
+   "name": "NVreg_EnablePCIeGen3",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1067"
+  },
+  {
+   "name": "NVreg_EnableMSI",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1068"
+  },
+  {
+   "name": "NVreg_EnableStreamMemOPs",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1069"
+  },
+  {
+   "name": "NVreg_RestrictProfilingToAdminUsers",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1070"
+  },
+  {
+   "name": "NVreg_PreserveVideoMemoryAllocations",
+   "default": "NV_REG_PRESERVE_VIDEO_MEMORY_ALLOCATIONS_AUTO",
+   "loc": "kernel-open/nvidia/nv-reg.h:1071"
+  },
+  {
+   "name": "NVreg_EnableS0ixPowerManagement",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1073"
+  },
+  {
+   "name": "NVreg_S0IX_POWER_MANAGEMENT_VIDEO_MEMORY_THRESHOLD",
+   "default": "256",
+   "loc": "kernel-open/nvidia/nv-reg.h:1074"
+  },
+  {
+   "name": "NVreg_DynamicPowerManagement",
+   "default": "3",
+   "loc": "kernel-open/nvidia/nv-reg.h:1075"
+  },
+  {
+   "name": "NVreg_DYNAMIC_POWER_MANAGEMENT_VIDEO_MEMORY_THRESHOLD",
+   "default": "200",
+   "loc": "kernel-open/nvidia/nv-reg.h:1076"
+  },
+  {
+   "name": "NVreg_EnableGpuFirmware",
+   "default": "NV_REG_ENABLE_GPU_FIRMWARE_DEFAULT_VALUE",
+   "loc": "kernel-open/nvidia/nv-reg.h:1077"
+  },
+  {
+   "name": "NVreg_EnableGpuFirmwareLogs",
+   "default": "NV_REG_ENABLE_GPU_FIRMWARE_LOGS_ENABLE_ON_DEBUG",
+   "loc": "kernel-open/nvidia/nv-reg.h:1078"
+  },
+  {
+   "name": "NVreg_OpenRmEnableUnsupportedGpus",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1079"
+  },
+  {
+   "name": "NVreg_EnableNUMA",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1081"
+  },
+  {
+   "name": "NVreg_MemoryPoolSize",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1082"
+  },
+  {
+   "name": "NVreg_KMallocHeapMaxSize",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1083"
+  },
+  {
+   "name": "NVreg_VMallocHeapMaxSize",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1084"
+  },
+  {
+   "name": "NVreg_IgnoreMMIOCheck",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1085"
+  },
+  {
+   "name": "NVreg_NvLinkDisable",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1086"
+  },
+  {
+   "name": "NVreg_ENABLE_PCIE_RELAXED_ORDERING_MODE",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1087"
+  },
+  {
+   "name": "NVreg_RegisterPCIDriver",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1088"
+  },
+  {
+   "name": "NVreg_RegisterPlatformDeviceDriver",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1089"
+  },
+  {
+   "name": "NVreg_EnablePCIeErrorRecovery",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1090"
+  },
+  {
+   "name": "NVreg_EnableResizableBar",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1091"
+  },
+  {
+   "name": "NVreg_EnableDbgBreakpoint",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1092"
+  },
+  {
+   "name": "NVreg_TegraGpuPgMask",
+   "default": "~0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1093"
+  },
+  {
+   "name": "NVreg_EnableNonblockingOpen",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1094"
+  },
+  {
+   "name": "NVreg_EXCLUDE_ALL_GPUS",
+   "default": "NV_EXCLUDE_ALL_GPUS_DEFAULT",
+   "loc": "kernel-open/nvidia/nv-reg.h:1095"
+  },
+  {
+   "name": "NVreg_GpuInitOnProbe",
+   "default": "NV_GPU_INIT_ON_PROBE_DEFAULT",
+   "loc": "kernel-open/nvidia/nv-reg.h:1096"
+  },
+  {
+   "name": "NVreg_CoherentGPUMemoryMode",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1098"
+  },
+  {
+   "name": "NVreg_RegistryDwords",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1099"
+  },
+  {
+   "name": "NVreg_RegistryDwordsPerDevice",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1100"
+  },
+  {
+   "name": "NVreg_RegistryBinaryFilePerDevice",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1101"
+  },
+  {
+   "name": "NVreg_RmMsg",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1102"
+  },
+  {
+   "name": "NVreg_GpuBlacklist",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1103"
+  },
+  {
+   "name": "NVreg_TemporaryFilePath",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1104"
+  },
+  {
+   "name": "NVreg_ExcludedGpus",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1105"
+  },
+  {
+   "name": "NVreg_DmaRemapPeerMmio",
+   "default": "NV_DMA_REMAP_PEER_MMIO_ENABLE",
+   "loc": "kernel-open/nvidia/nv-reg.h:1106"
+  },
+  {
+   "name": "NVreg_RmNvlinkBandwidth",
+   "default": "NULL",
+   "loc": "kernel-open/nvidia/nv-reg.h:1107"
+  },
+  {
+   "name": "NVreg_RmNvlinkBandwidthLinkCount",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1108"
+  },
+  {
+   "name": "NVreg_ImexChannelCount",
+   "default": "2048",
+   "loc": "kernel-open/nvidia/nv-reg.h:1109"
+  },
+  {
+   "name": "NVreg_CreateImexChannel0",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1110"
+  },
+  {
+   "name": "NVreg_EnableSystemMemoryPools",
+   "default": "NV_ENABLE_SYSTEM_MEMORY_POOLS_DEFAULT",
+   "loc": "kernel-open/nvidia/nv-reg.h:1111"
+  },
+  {
+   "name": "NVreg_OsEnableCxlSupport",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1112"
+  },
+  {
+   "name": "NVreg_UseKernelSuspendNotifiers",
+   "default": "1",
+   "loc": "kernel-open/nvidia/nv-reg.h:1113"
+  },
+  {
+   "name": "NVreg_EnableDebuggerInterface",
+   "default": "0",
+   "loc": "kernel-open/nvidia/nv-reg.h:1114"
+  }
+ ],
+ "uvmParams": [
+  {
+   "name": "uvm_ats_mode",
+   "type": "int",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_ats.c:31",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_ats.c:30"
+  },
+  {
+   "name": "uvm_channel_num_gpfifo_entries",
+   "type": "uint",
+   "default": "UVM_CHANNEL_NUM_GPFIFO_ENTRIES_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_channel.c:83",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_channel.c:69"
+  },
+  {
+   "name": "uvm_debug_prints",
+   "type": "int",
+   "default": "UVM_IS_DEBUG() || UVM_IS_DEVELOP()",
+   "loc": "kernel-open/nvidia-uvm/uvm_common.c:34",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_common.c:30"
+  },
+  {
+   "name": "uvm_force_conf_computing",
+   "type": "uint",
+   "default": "0",
+   "loc": "kernel-open/nvidia-uvm/uvm_conf_computing.c:69",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_conf_computing.c:68"
+  },
+  {
+   "name": "uvm_perf_access_counter_migration_enable",
+   "type": "int",
+   "default": "-1",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_access_counters.c:80",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_access_counters.c:70"
+  },
+  {
+   "name": "uvm_perf_access_counter_batch_count",
+   "type": "uint",
+   "default": "UVM_PERF_ACCESS_COUNTER_BATCH_COUNT_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_access_counters.c:84",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_access_counters.c:74"
+  },
+  {
+   "name": "uvm_perf_access_counter_threshold",
+   "type": "uint",
+   "default": "UVM_PERF_ACCESS_COUNTER_THRESHOLD_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_access_counters.c:85",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_access_counters.c:77"
+  },
+  {
+   "name": "uvm_perf_reenable_prefetch_faults_lapse_msec",
+   "type": "uint",
+   "default": "UVM_PERF_REENABLE_PREFETCH_FAULTS_LAPSE_MSEC_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:70",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:69"
+  },
+  {
+   "name": "uvm_perf_fault_batch_count",
+   "type": "uint",
+   "default": "UVM_PERF_FAULT_BATCH_COUNT_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:78",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:77"
+  },
+  {
+   "name": "uvm_perf_fault_replay_update_put_ratio",
+   "type": "uint",
+   "default": "UVM_PERF_FAULT_REPLAY_UPDATE_PUT_RATIO_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:101",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:100"
+  },
+  {
+   "name": "uvm_perf_fault_max_batches_per_service",
+   "type": "uint",
+   "default": "UVM_PERF_FAULT_MAX_BATCHES_PER_SERVICE_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:109",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:108"
+  },
+  {
+   "name": "uvm_perf_fault_max_throttle_per_service",
+   "type": "uint",
+   "default": "UVM_PERF_FAULT_MAX_THROTTLE_PER_SERVICE_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:113",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:112"
+  },
+  {
+   "name": "uvm_perf_fault_coalesce",
+   "type": "uint",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:116",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:115"
+  },
+  {
+   "name": "uvm_downgrade_force_membar_sys",
+   "type": "uint",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_hal.c:42",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_hal.c:41"
+  },
+  {
+   "name": "uvm_disable_hmm",
+   "type": "bool",
+   "default": "false",
+   "loc": "kernel-open/nvidia-uvm/uvm_hmm.c:37",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_hmm.c:29"
+  },
+  {
+   "name": "uvm_perf_migrate_cpu_preunmap_enable",
+   "type": "int",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_migrate.c:53",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_migrate.c:52"
+  },
+  {
+   "name": "uvm_perf_migrate_cpu_preunmap_block_order",
+   "type": "uint",
+   "default": "UVM_PERF_MIGRATE_CPU_PREUNMAP_BLOCK_ORDER_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_migrate.c:58",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_migrate.c:57"
+  },
+  {
+   "name": "uvm_perf_dynamic_threshold_enable",
+   "type": "int",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_dynamic_threshold.c:66",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_dynamic_threshold.c:65"
+  },
+  {
+   "name": "uvm_perf_prefetch_enable",
+   "type": "uint",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:59",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:39"
+  },
+  {
+   "name": "uvm_perf_prefetch_threshold",
+   "type": "uint",
+   "default": "UVM_PREFETCH_THRESHOLD_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:60",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:48"
+  },
+  {
+   "name": "uvm_perf_prefetch_min_faults",
+   "type": "uint",
+   "default": "UVM_PREFETCH_MIN_FAULTS_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:61",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:56"
+  },
+  {
+   "name": "uvm_perf_thrashing_enable",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_ENABLE_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:319",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:247"
+  },
+  {
+   "name": "uvm_perf_thrashing_threshold",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_THRESHOLD_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:320",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:255"
+  },
+  {
+   "name": "uvm_perf_thrashing_pin_threshold",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_PIN_THRESHOLD_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:321",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:263"
+  },
+  {
+   "name": "uvm_perf_thrashing_lapse_usec",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_LAPSE_USEC_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:322",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:275"
+  },
+  {
+   "name": "uvm_perf_lapse_vote_threshold",
+   "type": "uint",
+   "default": "UVM_PERF_LAPSE_VOTE_THRESHOLD",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:323",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:281"
+  },
+  {
+   "name": "uvm_perf_thrashing_nap",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_NAP_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:324",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:288"
+  },
+  {
+   "name": "uvm_perf_thrashing_epoch",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_EPOCH_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:325",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:294"
+  },
+  {
+   "name": "uvm_perf_thrashing_pin",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_PIN_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:326",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:309"
+  },
+  {
+   "name": "uvm_perf_thrashing_max_resets",
+   "type": "uint",
+   "default": "UVM_PERF_THRASHING_MAX_RESETS_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:327",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:316"
+  },
+  {
+   "name": "uvm_perf_map_remote_on_native_atomics_fault",
+   "type": "uint",
+   "default": "0",
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:331",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:330"
+  },
+  {
+   "name": "uvm_global_oversubscription",
+   "type": "int",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_pmm_gpu.c:180",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_pmm_gpu.c:179"
+  },
+  {
+   "name": "uvm_perf_pma_batch_nonpinned_order",
+   "type": "uint",
+   "default": "UVM_PERF_PMA_BATCH_NONPINNED_ORDER_DEFAULT",
+   "loc": "kernel-open/nvidia-uvm/uvm_pmm_gpu.c:189",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_pmm_gpu.c:188"
+  },
+  {
+   "name": "uvm_cpu_chunk_allocation_sizes",
+   "type": "uint",
+   "default": "UVM_CPU_CHUNK_SIZES",
+   "loc": "kernel-open/nvidia-uvm/uvm_pmm_sysmem.c:33",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_pmm_sysmem.c:32"
+  },
+  {
+   "name": "uvm_enable_debug_procfs",
+   "type": "int",
+   "default": "0",
+   "loc": "kernel-open/nvidia-uvm/uvm_procfs.c:39",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_procfs.c:42"
+  },
+  {
+   "name": "uvm_debug_enable_push_desc",
+   "type": "uint",
+   "default": "UVM_IS_DEBUG() || UVM_IS_DEVELOP()",
+   "loc": "kernel-open/nvidia-uvm/uvm_push.c:37",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_push.c:36"
+  },
+  {
+   "name": "uvm_debug_enable_push_acquire_info",
+   "type": "uint",
+   "default": "0",
+   "loc": "kernel-open/nvidia-uvm/uvm_push.c:41",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_push.c:40"
+  },
+  {
+   "name": "uvm_disable_sam_migration",
+   "type": "bool",
+   "default": "true",
+   "loc": "kernel-open/nvidia-uvm/uvm_va_space.c:54",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_va_space.c:50"
+  },
+  {
+   "name": "uvm_enable_va_space_mm",
+   "type": "int",
+   "default": "1",
+   "loc": "kernel-open/nvidia-uvm/uvm_va_space_mm.c:160",
+   "def_loc": "kernel-open/nvidia-uvm/uvm_va_space_mm.c:159"
+  }
+ ],
+ "driverSymbols": {
+  "nvidia_ioctl": {
+   "loc": "kernel-open/nvidia/nv.c:2649",
+   "line": 2649,
+   "text": "nvidia_ioctl("
+  },
+  "nvidia_unlocked_ioctl_call": {
+   "loc": "kernel-open/nvidia/nv.c:3039",
+   "line": 3039,
+   "text": "return nvidia_ioctl(NV_FILE_INODE(file), file, cmd, i_arg);"
+  },
+  "rm_ioctl_call": {
+   "loc": "kernel-open/nvidia/nv.c:3005",
+   "line": 3005,
+   "text": "rmStatus = rm_ioctl(sp, nv, &nvlfp->nvfp, arg_cmd, arg_copy, arg_size);"
+  },
+  "rm_ioctl": {
+   "loc": "src/nvidia/arch/nvalloc/unix/src/osapi.c:2476",
+   "line": 2476,
+   "text": "NV_STATUS NV_API_CALL rm_ioctl("
+  },
+  "uvm_ioctl": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:1011",
+   "line": 1011,
+   "text": "static long uvm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)"
+  },
+  "uvm_api_initialize": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:941",
+   "line": 941,
+   "text": "static NV_STATUS uvm_api_initialize(UVM_INITIALIZE_PARAMS *params, struct file *filp)"
+  },
+  "NV_DEFINE_REG_ENTRY_macro": {
+   "loc": "kernel-open/nvidia/nv-reg.h:49",
+   "line": 49,
+   "text": "#define NV_DEFINE_REG_ENTRY(regkey, default_value)        \\"
+  },
+  "NV_MODULE_PARAMETER_macro": {
+   "loc": "kernel-open/common/inc/nv-linux.h:526",
+   "line": 526,
+   "text": "#define NV_MODULE_PARAMETER(x)          module_param(x, int, 0444)"
+  },
+  "EnableGpuFirmware_doc": {
+   "loc": "kernel-open/nvidia/nv-reg.h:803",
+   "line": 803,
+   "text": "* Option: EnableGpuFirmware"
+  },
+  "peermem_reg": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:570",
+   "line": 570,
+   "text": "reg_handle = ib_register_peer_memory_client(&nv_mem_client_ex.client,"
+  },
+  "nv_p2p_get_pages": {
+   "loc": "kernel-open/nvidia/nv-p2p.c:650",
+   "line": 650,
+   "text": "int nvidia_p2p_get_pages("
+  },
+  "nvidia_init_module": {
+   "loc": "kernel-open/nvidia/nv.c:925",
+   "line": 925,
+   "text": "static int __init nvidia_init_module(void)"
+  },
+  "chrdev_nvidia": {
+   "loc": "kernel-open/nvidia/nv.c:1072",
+   "line": 1072,
+   "text": "&nv_linux_devices_cdev, \"nvidia\", &nvidia_fops);"
+  },
+  "chrdev_nvidiactl": {
+   "loc": "kernel-open/nvidia/nv.c:1079",
+   "line": 1079,
+   "text": "&nv_linux_control_device_cdev, \"nvidiactl\", &nvidia_fops);"
+  },
+  "request_threaded_irq": {
+   "loc": "kernel-open/nvidia/nv.c:1632",
+   "line": 1632,
+   "text": "rc = request_threaded_irq(nv->interrupt_line, nvidia_isr,"
+  },
+  "nvidia_isr": {
+   "loc": "kernel-open/nvidia/nv.c:3072",
+   "line": 3072,
+   "text": "nvidia_isr("
+  },
+  "nvidia_isr_bh": {
+   "loc": "kernel-open/nvidia/nv.c:3188",
+   "line": 3188,
+   "text": "nvidia_isr_kthread_bh("
+  },
+  "rm_isr_call": {
+   "loc": "kernel-open/nvidia/nv.c:3108",
+   "line": 3108,
+   "text": "rm_handled = rm_isr(nvl->sp[NV_DEV_STACK_ISR], nv,"
+  },
+  "nv_validate_ioctl": {
+   "loc": "kernel-open/nvidia/nv.c:2589",
+   "line": 2589,
+   "text": "static NV_STATUS nv_validate_ioctl_data(nvidia_stack_t *sp, unsigned int arg_cmd, size_t arg_size)"
+  },
+  "RmIoctl": {
+   "loc": "src/nvidia/arch/nvalloc/unix/src/escape.c:365",
+   "line": 365,
+   "text": "NV_STATUS RmIoctl("
+  },
+  "esc_rm_alloc": {
+   "loc": "src/nvidia/arch/nvalloc/unix/src/escape.c:457",
+   "line": 457,
+   "text": "case NV_ESC_RM_ALLOC:"
+  },
+  "esc_rm_control": {
+   "loc": "src/nvidia/arch/nvalloc/unix/src/escape.c:784",
+   "line": 784,
+   "text": "case NV_ESC_RM_CONTROL:"
+  },
+  "nv_esc_defs": {
+   "loc": "src/nvidia/arch/nvalloc/unix/include/nv_escape.h:31",
+   "line": 31,
+   "text": "#define NV_ESC_RM_ALLOC_MEMORY                      0x27"
+  },
+  "Nv04AllocWithSecInfo": {
+   "loc": "src/nvidia/src/kernel/rmapi/entry_points.c:157",
+   "line": 157,
+   "text": "void Nv04AllocWithSecInfo(NVOS21_PARAMETERS *pArgs, API_SECURITY_INFO secInfo)               { _nv04AllocWithSecInfo(pArgs, secInfo); }"
+  },
+  "Nv04ControlWithSecInfo": {
+   "loc": "src/nvidia/src/kernel/rmapi/entry_points.c:160",
+   "line": 160,
+   "text": "void Nv04ControlWithSecInfo(NVOS54_PARAMETERS  *pArgs, API_SECURITY_INFO secInfo)            { _nv04ControlWithSecInfo(pArgs, secInfo, NV_FALSE); }"
+  },
+  "serverAllocResource_call": {
+   "loc": "src/nvidia/src/kernel/rmapi/alloc_free.c:592",
+   "line": 592,
+   "text": "status = serverAllocResource(&g_resServ, pRmAllocParams);"
+  },
+  "serverAllocResource": {
+   "loc": "src/nvidia/src/libraries/resserv/src/rs_server.c:744",
+   "line": 744,
+   "text": "serverAllocResource"
+  },
+  "rpcRmApiSetup": {
+   "loc": "src/nvidia/src/kernel/rmapi/rpc_common.c:54",
+   "line": 54,
+   "text": "static void rpcRmApiSetup(OBJGPU *pGpu)"
+  },
+  "rpcGspAssign": {
+   "loc": "src/nvidia/src/kernel/rmapi/rpc_common.c:76",
+   "line": 76,
+   "text": "pRmApi->Control         = rpcRmApiControl_GSP;"
+  },
+  "rpcRmApiControl_GSP": {
+   "loc": "src/nvidia/src/kernel/vgpu/rpc.c:11425",
+   "line": 11425,
+   "text": "NV_STATUS rpcRmApiControl_GSP"
+  },
+  "rpcRmApiAlloc_GSP": {
+   "loc": "src/nvidia/src/kernel/vgpu/rpc.c:11716",
+   "line": 11716,
+   "text": "NV_STATUS rpcRmApiAlloc_GSP"
+  },
+  "kgspSendRpc": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:502",
+   "line": 502,
+   "text": "NV_STATUS kgspSendRpc_IMPL"
+  },
+  "kgspSendRpc_comment": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:500",
+   "line": 500,
+   "text": "* GSP client RM RPC send routine"
+  },
+  "kgspRpcSendMessage": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:556",
+   "line": 556,
+   "text": "_kgspRpcSendMessage"
+  },
+  "GspMsgQueueSendCommand": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/message_queue_cpu.c:483",
+   "line": 483,
+   "text": "NV_STATUS GspMsgQueueSendCommand(MESSAGE_QUEUE_INFO *pMQI, OBJGPU *pGpu, NvU32 nvdmType, NvU32 size)"
+  },
+  "msgqTxSubmit": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/message_queue_cpu.c:607",
+   "line": 607,
+   "text": "nRet = msgqTxSubmitBuffers(pMQI->hQueue, nElements);"
+  },
+  "kgspInitRm": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:6623",
+   "line": 6623,
+   "text": "kgspInitRm_IMPL"
+  },
+  "kgspBootstrapCall": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:6585",
+   "line": 6585,
+   "text": "status = kgspBootstrap_HAL(pGpu, pKernelGsp, KGSP_BOOT_MODE_NORMAL);"
+  },
+  "gspRmEventComment": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:662",
+   "line": 662,
+   "text": "* Receive an event notification from GSP-RM."
+  },
+  "gspRcComment": {
+   "loc": "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c:807",
+   "line": 807,
+   "text": "* RC error handling (\"Channel Teardown sequence\") is executed in GSP-RM."
+  },
+  "readme_gsp": {
+   "loc": "README.md:18",
+   "line": 18,
+   "text": "Note that the kernel modules built here must be used with GSP"
+  },
+  "readme_layout": {
+   "loc": "README.md:154",
+   "line": 154,
+   "text": "## Directory Structure Layout"
+  },
+  "firmware_default": {
+   "loc": "kernel-open/common/inc/nv-firmware-registry.h:66",
+   "line": 66,
+   "text": "#define NV_REG_ENABLE_GPU_FIRMWARE_DEFAULT_VALUE          0x00000012"
+  },
+  "firmware_mode_default": {
+   "loc": "kernel-open/common/inc/nv-firmware-registry.h:60",
+   "line": 60,
+   "text": "#define NV_REG_ENABLE_GPU_FIRMWARE_MODE_DEFAULT           0x00000002"
+  },
+  "firmware_policy_fallback": {
+   "loc": "kernel-open/common/inc/nv-firmware-registry.h:63",
+   "line": 63,
+   "text": "#define NV_REG_ENABLE_GPU_FIRMWARE_POLICY_ALLOW_FALLBACK        0x00000010"
+  },
+  "NV_ENTER_RM_RUNTIME": {
+   "loc": "src/nvidia/arch/nvalloc/unix/include/osapi.h:80",
+   "line": 80,
+   "text": "#define NV_ENTER_RM_RUNTIME(sp,fp)                                              \\"
+  },
+  "nv_stack_size": {
+   "loc": "src/nvidia/arch/nvalloc/unix/include/nv.h:330",
+   "line": 330,
+   "text": "#define NV_STACK_SIZE (NV_RM_PAGE_SIZE * 3)"
+  },
+  "rm_runtime_asm": {
+   "loc": "src/nvidia/arch/nvalloc/unix/include/osapi.h:84",
+   "line": 84,
+   "text": "__asm__ __volatile__ (\"movq %0,%%rbp\" :: \"r\" ((sp)->top));                  \\"
+  },
+  "objCreateDynamic": {
+   "loc": "src/nvidia/src/libraries/nvoc/src/runtime.c:214",
+   "line": 214,
+   "text": "NV_STATUS __nvoc_objCreateDynamic("
+  },
+  "OBJGPU": {
+   "loc": "src/nvidia/generated/g_gpu_nvoc.h:1121",
+   "line": 1121,
+   "text": "struct OBJGPU {"
+  },
+  "uvm_va_block_bits": {
+   "loc": "kernel-open/nvidia-uvm/uvm_va_block_types.h:42",
+   "line": 42,
+   "text": "#define UVM_VA_BLOCK_BITS               21"
+  },
+  "uvm_block_rationale": {
+   "loc": "kernel-open/nvidia-uvm/uvm_va_block_types.h:35",
+   "line": 35,
+   "text": "// UVM_VA_BLOCK_BITS is 21, meaning the maximum block size is 2MB. Rationale:"
+  },
+  "uvm_isr_top_half": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_isr.c:218",
+   "line": 218,
+   "text": "static NV_STATUS uvm_isr_top_half(const NvProcessorUuid *gpu_uuid)"
+  },
+  "uvm_isr_schedule": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_isr.c:263",
+   "line": 263,
+   "text": "num_handlers_scheduled += schedule_replayable_faults_handler(parent_gpu);"
+  },
+  "uvm_isr_bottom_half": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_isr.c:592",
+   "line": 592,
+   "text": "static void replayable_faults_isr_bottom_half(void *args)"
+  },
+  "uvm_service_faults": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:2988",
+   "line": 2988,
+   "text": "void uvm_parent_gpu_service_replayable_faults(uvm_parent_gpu_t *parent_gpu)"
+  },
+  "uvm_fetch_faults": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:824",
+   "line": 824,
+   "text": "static NV_STATUS fetch_fault_buffer_entries(uvm_parent_gpu_t *parent_gpu,"
+  },
+  "uvm_preprocess_faults": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:1141",
+   "line": 1141,
+   "text": "static NV_STATUS preprocess_fault_batch(uvm_parent_gpu_t *parent_gpu,"
+  },
+  "uvm_service_fault_batch": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:2327",
+   "line": 2327,
+   "text": "static NV_STATUS service_fault_batch(uvm_parent_gpu_t *parent_gpu,"
+  },
+  "uvm_block_service": {
+   "loc": "kernel-open/nvidia-uvm/uvm_va_block.c:12104",
+   "line": 12104,
+   "text": "NV_STATUS uvm_va_block_service_locked(uvm_gpu_t *gpu,"
+  },
+  "uvm_block_copy": {
+   "loc": "kernel-open/nvidia-uvm/uvm_va_block.c:3964",
+   "line": 3964,
+   "text": "static NV_STATUS block_copy_resident_pages_between(uvm_va_block_t *block,"
+  },
+  "uvm_push_begin": {
+   "loc": "kernel-open/nvidia-uvm/uvm_va_block.c:2804",
+   "line": 2804,
+   "text": "status = uvm_push_begin_acquire(gpu->channel_manager,"
+  },
+  "uvm_api_migrate": {
+   "loc": "kernel-open/nvidia-uvm/uvm_migrate.c:841",
+   "line": 841,
+   "text": "NV_STATUS uvm_api_migrate(UVM_MIGRATE_PARAMS *params, struct file *filp)"
+  },
+  "uvm_hmm_comment": {
+   "loc": "kernel-open/nvidia-uvm/uvm_hmm.c:27",
+   "line": 27,
+   "text": "// Support for HMM ( https://docs.kernel.org/mm/hmm.html ):"
+  },
+  "uvm_hmm_migrate_vma": {
+   "loc": "kernel-open/nvidia-uvm/uvm_hmm.c:578",
+   "line": 578,
+   "text": "ret = migrate_vma_setup(args);"
+  },
+  "uvm_locking_comment": {
+   "loc": "kernel-open/nvidia-uvm/uvm_lock.h:31",
+   "line": 31,
+   "text": "// --------------------------- UVM Locking Order ---------------------------- //"
+  },
+  "uvm_prefetch_threshold": {
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:42",
+   "line": 42,
+   "text": "#define UVM_PREFETCH_THRESHOLD_DEFAULT 51"
+  },
+  "uvm_prefetch_comment": {
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_prefetch.c:44",
+   "line": 44,
+   "text": "// Percentage of children subregions that need to be resident in order to"
+  },
+  "uvm_thrashing_default": {
+   "loc": "kernel-open/nvidia-uvm/uvm_perf_thrashing.c:244",
+   "line": 244,
+   "text": "#define UVM_PERF_THRASHING_ENABLE_DEFAULT 1"
+  },
+  "uvm_oversubscription": {
+   "loc": "kernel-open/nvidia-uvm/uvm_pmm_gpu.c:179",
+   "line": 179,
+   "text": "static int uvm_global_oversubscription = 1;"
+  },
+  "uvm_fault_batch_default": {
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu_replayable_faults.c:73",
+   "line": 73,
+   "text": "#define UVM_PERF_FAULT_BATCH_COUNT_DEFAULT 256"
+  },
+  "uvm_initialize_ioctl": {
+   "loc": "kernel-open/nvidia-uvm/uvm_linux_ioctl.h:32",
+   "line": 32,
+   "text": "#define UVM_INITIALIZE                                                0x30000001"
+  },
+  "uvm_migrate_ioctl": {
+   "loc": "kernel-open/nvidia-uvm/uvm_ioctl.h:602",
+   "line": 602,
+   "text": "#define UVM_MIGRATE                                                   UVM_IOCTL_BASE(51)"
+  },
+  "peermem_get_pages": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:452",
+   "line": 452,
+   "text": "static int nv_mem_get_pages(unsigned long addr,"
+  },
+  "peermem_dma_map": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:300",
+   "line": 300,
+   "text": "static int nv_dma_map(struct sg_table *sg_head, void *context,"
+  },
+  "peermem_client_init": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:641",
+   "line": 641,
+   "text": "static int __init nv_mem_client_init(void)"
+  },
+  "peermem_gpu_page": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:88",
+   "line": 88,
+   "text": "#define GPU_PAGE_SHIFT   16"
+  },
+  "peermem_64k_check": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:312",
+   "line": 312,
+   "text": "if (page_table->page_size != NVIDIA_P2P_PAGE_SIZE_64KB) {"
+  },
+  "p2p_page_table": {
+   "loc": "kernel-open/nvidia-peermem/nv-p2p.h:146",
+   "line": 146,
+   "text": "struct nvidia_p2p_page_table {"
+  },
+  "p2p_api_doc": {
+   "loc": "kernel-open/nvidia-peermem/nv-p2p.h:171",
+   "line": 171,
+   "text": "*   Address must be aligned to the 64KB boundary."
+  },
+  "p2p_api_pinned": {
+   "loc": "kernel-open/nvidia-peermem/nv-p2p.h:160",
+   "line": 160,
+   "text": "*   This API only supports pinned, GPU-resident memory, such as that provided"
+  },
+  "p2p_force_pcie": {
+   "loc": "kernel-open/nvidia/nv-p2p.c:417",
+   "line": 417,
+   "text": "NvBool force_pcie = !!(flags & NVIDIA_P2P_FLAGS_FORCE_BAR1_MAPPING);"
+  },
+  "p2p_persistent": {
+   "loc": "kernel-open/nvidia/nv-p2p.c:520",
+   "line": 520,
+   "text": "status = rm_p2p_get_pages_persistent(sp, virtual_address, length,"
+  },
+  "doorbell_comment": {
+   "loc": "src/nvidia/src/kernel/gpu/fifo/kernel_fifo.c:4126",
+   "line": 4126,
+   "text": "* @brief Ring channel doorbell to notify gpu of new work."
+  },
+  "kchannel_usermode": {
+   "loc": "src/nvidia/src/kernel/gpu/fifo/kernel_channel.c:2076",
+   "line": 2076,
+   "text": "kchannelCheckIsUserMode_IMPL"
+  },
+  "uvm_init": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:1177",
+   "line": 1177,
+   "text": "static int uvm_init(void)"
+  },
+  "uvm_init_entry": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:1221",
+   "line": 1221,
+   "text": "static int __init uvm_init_entry(void)"
+  },
+  "uvm_va_space_create": {
+   "loc": "kernel-open/nvidia-uvm/uvm_va_space.c:243",
+   "line": 243,
+   "text": "NV_STATUS uvm_va_space_create(struct address_space *mapping, uvm_va_space_t **va_space_ptr, NvU64 flags)"
+  },
+  "uvm_chardev": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:1160",
+   "line": 1160,
+   "text": "uvm_init_character_device(&g_uvm_cdev, &uvm_fops);"
+  },
+  "uvm_open_comment": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:142",
+   "line": 142,
+   "text": "// Called when opening /dev/nvidia-uvm. This code doesn't take any UVM locks, so"
+  },
+  "uvm_route_initialize": {
+   "loc": "kernel-open/nvidia-uvm/uvm.c:1018",
+   "line": 1018,
+   "text": "UVM_ROUTE_CMD_STACK_NO_INIT_CHECK(UVM_INITIALIZE,                  uvm_api_initialize);"
+  },
+  "uvm_pageable_ioctl": {
+   "loc": "kernel-open/nvidia-uvm/uvm_ioctl.h:429",
+   "line": 429,
+   "text": "#define UVM_PAGEABLE_MEM_ACCESS                                       UVM_IOCTL_BASE(39)"
+  },
+  "gpfifo_default": {
+   "loc": "kernel-open/nvidia-uvm/uvm_channel.h:49",
+   "line": 49,
+   "text": "#define UVM_CHANNEL_NUM_GPFIFO_ENTRIES_DEFAULT 1024"
+  },
+  "preserve_auto": {
+   "loc": "kernel-open/nvidia/nv-reg.h:588",
+   "line": 588,
+   "text": "#define NV_REG_PRESERVE_VIDEO_MEMORY_ALLOCATIONS_AUTO        2"
+  },
+  "esc_rm_alloc_num": {
+   "loc": "src/nvidia/arch/nvalloc/unix/include/nv_escape.h:35",
+   "line": 35,
+   "text": "#define NV_ESC_RM_ALLOC                             0x2B"
+  },
+  "esc_rm_control_num": {
+   "loc": "src/nvidia/arch/nvalloc/unix/include/nv_escape.h:34",
+   "line": 34,
+   "text": "#define NV_ESC_RM_CONTROL                           0x2A"
+  },
+  "rm_ioctl_os_shortcut": {
+   "loc": "src/nvidia/arch/nvalloc/unix/src/osapi.c:2492",
+   "line": 2492,
+   "text": "// Some ioctls are handled entirely inside the OS layer and don't need to"
+  },
+  "peermem_persistent_param": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:68",
+   "line": 68,
+   "text": "module_param(persistent_api_support, int, S_IRUGO);"
+  },
+  "peermem_peerdirect_param": {
+   "loc": "kernel-open/nvidia-peermem/nvidia-peermem.c:60",
+   "line": 60,
+   "text": "module_param(peerdirect_support, int, S_IRUGO);"
+  }
+ },
+ "gdrSymbols": {
+  "gdr_open": {
+   "loc": "src/gdrapi.c:198",
+   "line": 198,
+   "text": "gdr_t gdr_open(void)"
+  },
+  "gdr_pin_buffer": {
+   "loc": "src/gdrapi.c:433",
+   "line": 433,
+   "text": "int gdr_pin_buffer(gdr_t g, unsigned long addr, size_t size, uint64_t p2p_token, uint32_t va_space, gdr_mh_t *handle)"
+  },
+  "gdr_map": {
+   "loc": "src/gdrapi.c:719",
+   "line": 719,
+   "text": "int gdr_map(gdr_t g, gdr_mh_t handle, void **va, size_t size)"
+  },
+  "gdr_copy_to_mapping": {
+   "loc": "src/gdrapi.c:1411",
+   "line": 1411,
+   "text": "int gdr_copy_to_mapping(gdr_mh_t handle, void *map_d_ptr, const void *h_ptr, size_t size)"
+  },
+  "gdr_sfence": {
+   "loc": "src/gdrapi.c:813",
+   "line": 813,
+   "text": "static inline void mapping_store_fence(void) { asm volatile(\"sfence\" ::: \"memory\"); }"
+  },
+  "gdrdrv_ioctl": {
+   "loc": "src/gdrdrv/gdrdrv.c:1360",
+   "line": 1360,
+   "text": "static int gdrdrv_ioctl(struct inode *inode, struct file *filp, unsigned int cmd, unsigned long arg)"
+  },
+  "gdrdrv_mmap": {
+   "loc": "src/gdrdrv/gdrdrv.c:1586",
+   "line": 1586,
+   "text": "static int gdrdrv_mmap(struct file *filp, struct vm_area_struct *vma)"
+  },
+  "gdrdrv_pin": {
+   "loc": "src/gdrdrv/gdrdrv.c:796",
+   "line": 796,
+   "text": "static int __gdrdrv_pin_buffer(gdr_info_t *info, u64 addr, u64 size, u64 p2p_token, u32 va_space, u32 flags, gdr_hnd_t *p_handle)"
+  },
+  "gdrdrv_pin_call": {
+   "loc": "src/gdrdrv/gdrdrv.c:875",
+   "line": 875,
+   "text": "ret = nvidia_p2p_get_pages(mr->p2p_token, mr->va_space, mr->va, mr->mapped_size, &page_table,"
+  },
+  "gdrdrv_pin_callback_comment": {
+   "loc": "src/gdrdrv/gdrdrv.c:867",
+   "line": 867,
+   "text": "// After nvidia_p2p_get_pages returns (successfully), gdrdrv_get_pages_free_callback may be invoked anytime."
+  },
+  "gdrdrv_wc": {
+   "loc": "src/gdrdrv/gdrdrv.c:1565",
+   "line": 1565,
+   "text": "// override prot to create non-coherent WC mappings"
+  },
+  "gdrdrv_wc_decide": {
+   "loc": "src/gdrdrv/gdrdrv.c:1670",
+   "line": 1670,
+   "text": "cpu_mapping_type = GDR_MR_WC;"
+  },
+  "gdrdrv_remap": {
+   "loc": "src/gdrdrv/gdrdrv.c:1573",
+   "line": 1573,
+   "text": "if (gdrdrv_io_remap_pfn_range(vma, vaddr, pfn, size, vma->vm_page_prot)) {"
+  },
+  "readme_intro": {
+   "loc": "README.md:9",
+   "line": 9,
+   "text": "While GPUDirect RDMA is meant for direct access to GPU memory from"
+  },
+  "readme_overhead": {
+   "loc": "README.md:25",
+   "line": 25,
+   "text": "cudaMemcpy can incur in a 6-7us overhead."
+  },
+  "readme_bar1": {
+   "loc": "README.md:498",
+   "line": 498,
+   "text": "consumes additional BAR1 space. This is because the space is not properly"
+  },
+  "readme_managed": {
+   "loc": "README.md:483",
+   "line": 483,
+   "text": "In particular, it does not work with CUDA managed memory."
+  }
+ },
+ "ncclStructs": [
+  {
+   "type": "ncclComm",
+   "loc": "src/include/comm.h:585",
+   "fields": [
+    {
+     "name": "startMagic",
+     "type": "uint64_t",
+     "line": 586,
+     "comment": ""
+    },
+    {
+     "name": "memScoped",
+     "type": "struct ncclMemoryStack memPermanent,",
+     "line": 587,
+     "comment": ""
+    },
+    {
+     "name": "destructorHead",
+     "type": "struct ncclDestructor",
+     "line": 589,
+     "comment": ""
+    },
+    {
+     "name": "context",
+     "type": "struct ncclCudaContext",
+     "line": 591,
+     "comment": ""
+    },
+    {
+     "name": "sharedRes",
+     "type": "struct ncclSharedResources",
+     "line": 592,
+     "comment": ""
+    },
+    {
+     "name": "topParentRanks",
+     "type": "int",
+     "line": 594,
+     "comment": ""
+    },
+    {
+     "name": "topParentLocalRanks",
+     "type": "int",
+     "line": 595,
+     "comment": ""
+    },
+    {
+     "name": "channels[MAXCHANNELS]",
+     "type": "struct ncclChannel",
+     "line": 596,
+     "comment": ""
+    },
+    {
+     "name": "peerInfo",
+     "type": "struct ncclPeerInfo",
+     "line": 597,
+     "comment": ""
+    },
+    {
+     "name": "topo",
+     "type": "struct ncclTopoSystem",
+     "line": 598,
+     "comment": ""
+    },
+    {
+     "name": "gproxyConn",
+     "type": "struct ncclProxyConnector",
+     "line": 599,
+     "comment": ""
+    },
+    {
+     "name": "legacyRegCleanupQueue",
+     "type": "struct ncclIntruQueue<struct ncclCommCallback, &ncclCommCallback::next>",
+     "line": 600,
+     "comment": ""
+    },
+    {
+     "name": "peerInfoValid",
+     "type": "bool",
+     "line": 601,
+     "comment": ""
+    },
+    {
+     "name": "minNetCount",
+     "type": "int",
+     "line": 602,
+     "comment": "Minimum number of network devices local to a rank"
+    },
+    {
+     "name": "minLocalNetBw",
+     "type": "float",
+     "line": 603,
+     "comment": "Minimum total network bandwidth local to a GPU"
+    },
+    {
+     "name": "minNetBw",
+     "type": "float",
+     "line": 604,
+     "comment": "Minimum bw of any network device local to a rank"
+    },
+    {
+     "name": "maxDevsPerNic",
+     "type": "int",
+     "line": 605,
+     "comment": "Maximum number of physical devices in any merged network device"
+    },
+    {
+     "name": "ncclNet",
+     "type": "ncclNet_t",
+     "line": 607,
+     "comment": ""
+    },
+    {
+     "name": "netContext",
+     "type": "void",
+     "line": 608,
+     "comment": ""
+    },
+    {
+     "name": "rmaContext",
+     "type": "void",
+     "line": 609,
+     "comment": ""
+    },
+    {
+     "name": "netPluginIndex",
+     "type": "int",
+     "line": 610,
+     "comment": ""
+    },
+    {
+     "name": "rmaPluginIndex",
+     "type": "int",
+     "line": 611,
+     "comment": ""
+    },
+    {
+     "name": "ncclNetVer",
+     "type": "int",
+     "line": 612,
+     "comment": ""
+    },
+    {
+     "name": "netDeviceType",
+     "type": "ncclNetDeviceType",
+     "line": 613,
+     "comment": ""
+    },
+    {
+     "name": "ncclCollNet",
+     "type": "ncclCollNet_t",
+     "line": 614,
+     "comment": ""
+    },
+    {
+     "name": "collNetContext",
+     "type": "void",
+     "line": 615,
+     "comment": ""
+    },
+    {
+     "name": "bootstrap",
+     "type": "void",
+     "line": 616,
+     "comment": ""
+    },
+    {
+     "name": "isGrow",
+     "type": "bool",
+     "line": 617,
+     "comment": "true if this comm is created via ncclCommGrow"
+    },
+    {
+     "name": "connectSend",
+     "type": "uint64_t",
+     "line": 619,
+     "comment": ""
+    },
+    {
+     "name": "connectRecv",
+     "type": "uint64_t",
+     "line": 620,
+     "comment": ""
+    },
+    {
+     "name": "graphs[NCCL_NUM_ALGORITHMS]",
+     "type": "struct ncclTopoGraph",
+     "line": 621,
+     "comment": ""
+    },
+    {
+     "name": "maxTreePattern",
+     "type": "int",
+     "line": 622,
+     "comment": ""
+    },
+    {
+     "name": "initAlgoChannels[NCCL_NUM_ALGORITHMS]",
+     "type": "bool",
+     "line": 623,
+     "comment": ""
+    },
+    {
+     "name": "runtimeConn",
+     "type": "bool",
+     "line": 624,
+     "comment": "if dynamic connection is supported"
+    },
+    {
+     "name": "directMode",
+     "type": "bool",
+     "line": 625,
+     "comment": "if any process manages more than one local rank"
+    },
+    {
+     "name": "cuMemSupport",
+     "type": "int",
+     "line": 626,
+     "comment": ""
+    },
+    {
+     "name": "magic",
+     "type": "uint64_t",
+     "line": 628,
+     "comment": "Magic number for all network communication. Not a security key -- only goal is to detect"
+    },
+    {
+     "name": "commHash",
+     "type": "uint64_t",
+     "line": 631,
+     "comment": ""
+    },
+    {
+     "name": "rank",
+     "type": "int",
+     "line": 632,
+     "comment": "my rank in the communicator"
+    },
+    {
+     "name": "nRanks",
+     "type": "int",
+     "line": 633,
+     "comment": "number of GPUs in communicator"
+    },
+    {
+     "name": "cudaDev",
+     "type": "int",
+     "line": 634,
+     "comment": "my cuda device index"
+    },
+    {
+     "name": "nvmlDev",
+     "type": "int",
+     "line": 635,
+     "comment": "my nvml device index"
+    },
+    {
+     "name": "compCap",
+     "type": "int",
+     "line": 636,
+     "comment": "compute capability of the GPU"
+    },
+    {
+     "name": "maxCompCap",
+     "type": "int minCompCap,",
+     "line": 637,
+     "comment": "min/max compute capability in the communicator"
+    },
+    {
+     "name": "busId",
+     "type": "int64_t",
+     "line": 638,
+     "comment": "my PCI bus ID in int format"
+    },
+    {
+     "name": "cpuAffinity",
+     "type": "ncclAffinity",
+     "line": 639,
+     "comment": "CPU affinity of the GPU"
+    },
+    {
+     "name": "cudaArch",
+     "type": "int",
+     "line": 640,
+     "comment": "matches __CUDA_ARCH__ of device"
+    },
+    {
+     "name": "maxSharedMemOptin",
+     "type": "int",
+     "line": 641,
+     "comment": "cudaDevAttrMaxSharedMemoryPerBlockOptin for cudaDev"
+    },
+    {
+     "name": "minDriverVersion",
+     "type": "int",
+     "line": 642,
+     "comment": "min CUDA driver version"
+    },
+    {
+     "name": "cuMemGdrSupport",
+     "type": "bool",
+     "line": 643,
+     "comment": "global cuMem GDR support"
+    },
+    {
+     "name": "cpuArch",
+     "type": "int",
+     "line": 645,
+     "comment": "architecture - As defined in src/include/graph.h, e.g. x86/arm/ppc/mixed"
+    },
+    {
+     "name": "cpuVendor",
+     "type": "int",
+     "line": 646,
+     "comment": "vendor - As defined in src/include/graph.h"
+    },
+    {
+     "name": "node",
+     "type": "int",
+     "line": 648,
+     "comment": ""
+    },
+    {
+     "name": "nNodes",
+     "type": "int",
+     "line": 649,
+     "comment": ""
+    },
+    {
+     "name": "localRank",
+     "type": "int",
+     "line": 650,
+     "comment": ""
+    },
+    {
+     "name": "localRanks",
+     "type": "int",
+     "line": 651,
+     "comment": ""
+    },
+    {
+     "name": "maxLocalRanks",
+     "type": "int",
+     "line": 652,
+     "comment": ""
+    },
+    {
+     "name": "minLocalRanks",
+     "type": "int",
+     "line": 653,
+     "comment": ""
+    },
+    {
+     "name": "rankToNode",
+     "type": "int",
+     "line": 654,
+     "comment": ""
+    },
+    {
+     "name": "rankToLocalRank",
+     "type": "int",
+     "line": 655,
+     "comment": ""
+    },
+    {
+     "name": "localRankToRank",
+     "type": "int",
+     "line": 656,
+     "comment": ""
+    },
+    {
+     "name": "nodeRanks",
+     "type": "struct ncclNodeRanks",
+     "line": 658,
+     "comment": ""
+    },
+    {
+     "name": "MNNVL",
+     "type": "int",
+     "line": 660,
+     "comment": "true when MNNVL is available"
+    },
+    {
+     "name": "clique",
+     "type": "struct cliqueInfo",
+     "line": 661,
+     "comment": "Our MNNVL clique information"
+    },
+    {
+     "name": "cliqueRank",
+     "type": "int",
+     "line": 662,
+     "comment": "Our rank within the MNNVL clique"
+    },
+    {
+     "name": "contiguousRanksPerHost",
+     "type": "int",
+     "line": 663,
+     "comment": "Number contiguous ranks per host. INT_MAX if non-uniform."
+    },
+    {
+     "name": "nvlDomainInfo",
+     "type": "ncclNvlDomainInfo_v5_t",
+     "line": 666,
+     "comment": ""
+    },
+    {
+     "name": "checkMode",
+     "type": "ncclCheckMode_t",
+     "line": 668,
+     "comment": ""
+    },
+    {
+     "name": "dmaBufSupport",
+     "type": "bool",
+     "line": 669,
+     "comment": ""
+    },
+    {
+     "name": "ccEnable",
+     "type": "bool",
+     "line": 670,
+     "comment": ""
+    },
+    {
+     "name": "opCount",
+     "type": "uint64_t",
+     "line": 673,
+     "comment": ""
+    },
+    {
+     "name": "collOpCount",
+     "type": "uint64_t",
+     "line": 675,
+     "comment": ""
+    },
+    {
+     "name": "nChannels",
+     "type": "int",
+     "line": 678,
+     "comment": "connection nChannels"
+    },
+    {
+     "name": "collChannels",
+     "type": "int",
+     "line": 679,
+     "comment": "enqueue nChannels"
+    },
+    {
+     "name": "nvlsChannels",
+     "type": "int",
+     "line": 680,
+     "comment": "enqueue nChannels"
+    },
+    {
+     "name": "nvlsTreeMaxChunkSize",
+     "type": "int",
+     "line": 681,
+     "comment": ""
+    },
+    {
+     "name": "nvlsHeads[MAXCHANNELS]",
+     "type": "int",
+     "line": 684,
+     "comment": ""
+    },
+    {
+     "name": "p2pnChannels",
+     "type": "int",
+     "line": 686,
+     "comment": ""
+    },
+    {
+     "name": "p2pnChannelsPerPeer",
+     "type": "int",
+     "line": 687,
+     "comment": ""
+    },
+    {
+     "name": "p2pSchedGroupSize",
+     "type": "int",
+     "line": 688,
+     "comment": ""
+    },
+    {
+     "name": "p2pMaxPeers",
+     "type": "int",
+     "line": 689,
+     "comment": ""
+    },
+    {
+     "name": "p2pA2aMinPeers",
+     "type": "int",
+     "line": 691,
+     "comment": ""
+    },
+    {
+     "name": "p2pA2aMaxPeers",
+     "type": "int",
+     "line": 692,
+     "comment": ""
+    },
+    {
+     "name": "allocP2pNetLLBuffers",
+     "type": "bool",
+     "line": 695,
+     "comment": ""
+    },
+    {
+     "name": "buffSizes[NCCL_NUM_PROTOCOLS]",
+     "type": "int",
+     "line": 698,
+     "comment": ""
+    },
+    {
+     "name": "p2pChunkSize",
+     "type": "int",
+     "line": 699,
+     "comment": ""
+    },
+    {
+     "name": "nvlsChunkSize",
+     "type": "int",
+     "line": 700,
+     "comment": ""
+    },
+    {
+     "name": "p2pCrossClique",
+     "type": "bool",
+     "line": 703,
+     "comment": ""
+    },
+    {
+     "name": "nvlDomainSize",
+     "type": "int",
+     "line": 705,
+     "comment": ""
+    },
+    {
+     "name": "tuningContext",
+     "type": "struct ncclTuningContext_t",
+     "line": 708,
+     "comment": ""
+    },
+    {
+     "name": "asyncResult",
+     "type": "ncclResult_t",
+     "line": 712,
+     "comment": ""
+    },
+    {
+     "name": "abortFlag",
+     "type": "uint32_t",
+     "line": 715,
+     "comment": ""
+    },
+    {
+     "name": "abortFlagDev",
+     "type": "uint32_t",
+     "line": 716,
+     "comment": ""
+    },
+    {
+     "name": "abortFlagRefCount",
+     "type": "int",
+     "line": 717,
+     "comment": ""
+    },
+    {
+     "name": "childAbortFlag",
+     "type": "uint32_t",
+     "line": 718,
+     "comment": ""
+    },
+    {
+     "name": "childAbortFlagDev",
+     "type": "uint32_t",
+     "line": 719,
+     "comment": ""
+    },
+    {
+     "name": "destroyFlag",
+     "type": "uint32_t",
+     "line": 720,
+     "comment": ""
+    },
+    {
+     "name": "revokedFlag",
+     "type": "uint32_t",
+     "line": 721,
+     "comment": ""
+    },
+    {
+     "name": "devComm",
+     "type": "struct ncclKernelComm",
+     "line": 724,
+     "comment": "actually = &ncclKernelCommAndChannels::comm"
+    },
+    {
+     "name": "workArgsBytes",
+     "type": "uint32_t",
+     "line": 726,
+     "comment": "max size of kernel args"
+    },
+    {
+     "name": "workFifoBytes",
+     "type": "uint32_t",
+     "line": 727,
+     "comment": "size of workFifoBuf, power of 2"
+    },
+    {
+     "name": "workFifoBuf",
+     "type": "void",
+     "line": 728,
+     "comment": ""
+    },
+    {
+     "name": "workFifoBufDev",
+     "type": "void",
+     "line": 729,
+     "comment": ""
+    },
+    {
+     "name": "workFifoBufGdrHandle",
+     "type": "void",
+     "line": 730,
+     "comment": ""
+    },
+    {
+     "name": "workFifoProduced",
+     "type": "uint32_t",
+     "line": 733,
+     "comment": ""
+    },
+    {
+     "name": "workFifoProducedLastRecorded",
+     "type": "uint32_t",
+     "line": 734,
+     "comment": ""
+    },
+    {
+     "name": "workFifoConsumed",
+     "type": "uint32_t",
+     "line": 735,
+     "comment": ""
+    },
+    {
+     "name": "intraComm0",
+     "type": "struct ncclComm",
+     "line": 738,
+     "comment": "leader of intra-process comms (self possible)"
+    },
+    {
+     "name": "intraNext",
+     "type": "struct ncclComm",
+     "line": 739,
+     "comment": "next of intra-process comms, intraComm0 is head"
+    },
+    {
+     "name": "intraRank",
+     "type": "int",
+     "line": 740,
+     "comment": ""
+    },
+    {
+     "name": "intraRanks",
+     "type": "int",
+     "line": 741,
+     "comment": ""
+    },
+    {
+     "name": "intraBarrierPhase",
+     "type": "uint32_t",
+     "line": 742,
+     "comment": ""
+    },
+    {
+     "name": "intraPad1[64 - sizeof(uint64_t)]",
+     "type": "char",
+     "line": 743,
+     "comment": ""
+    },
+    {
+     "name": "intraBarrierCounter",
+     "type": "uint64_t",
+     "line": 744,
+     "comment": "only used if this is intraComm0"
+    },
+    {
+     "name": "intraPad2[64 - sizeof(uint64_t)]",
+     "type": "char",
+     "line": 745,
+     "comment": ""
+    },
+    {
+     "name": "intraBarrierGate",
+     "type": "uint64_t",
+     "line": 746,
+     "comment": "only used if this is intraComm0"
+    },
+    {
+     "name": "proxyState",
+     "type": "struct ncclProxyState",
+     "line": 748,
+     "comment": ""
+    },
+    {
+     "name": "isOneRPN",
+     "type": "bool",
+     "line": 751,
+     "comment": ""
+    },
+    {
+     "name": "collNetHeads",
+     "type": "int",
+     "line": 753,
+     "comment": ""
+    },
+    {
+     "name": "collNetHeadsNum",
+     "type": "int",
+     "line": 754,
+     "comment": ""
+    },
+    {
+     "name": "collNetChainSupport",
+     "type": "int",
+     "line": 755,
+     "comment": ""
+    },
+    {
+     "name": "denseToUserRank",
+     "type": "int",
+     "line": 757,
+     "comment": ""
+    },
+    {
+     "name": "collNetSharedRes",
+     "type": "struct ncclCollNetSharedRes",
+     "line": 759,
+     "comment": ""
+    },
+    {
+     "name": "nvlsSupport",
+     "type": "int",
+     "line": 762,
+     "comment": "NVLS multicast capability, including device runtime use. NCCL_NVLS_ENABLE can override."
+    },
+    {
+     "name": "nvlsRegSupport",
+     "type": "int",
+     "line": 763,
+     "comment": "host NVLS user-buffer registration supported"
+    },
+    {
+     "name": "nvlsResources",
+     "type": "struct ncclNvlsSharedRes",
+     "line": 765,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclTaskBcast",
+     "type": "struct ncclMemoryPool",
+     "line": 768,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclTaskColl",
+     "type": "struct ncclMemoryPool",
+     "line": 769,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclTaskP2p",
+     "type": "struct ncclMemoryPool",
+     "line": 770,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclTaskRma",
+     "type": "struct ncclMemoryPool",
+     "line": 771,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclRawTask",
+     "type": "struct ncclMemoryPool",
+     "line": 772,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclProxyOp",
+     "type": "struct ncclMemoryPool",
+     "line": 773,
+     "comment": ""
+    },
+    {
+     "name": "memPool_ncclKernelPlan",
+     "type": "struct ncclMemoryPool",
+     "line": 774,
+     "comment": ""
+    },
+    {
+     "name": "groupNext[ncclGroupTaskTypeNum]",
+     "type": "struct ncclComm",
+     "line": 778,
+     "comment": ""
+    },
+    {
+     "name": "preconnectNext",
+     "type": "struct ncclComm",
+     "line": 780,
+     "comment": ""
+    },
+    {
+     "name": "localPersistentRefs",
+     "type": "int",
+     "line": 781,
+     "comment": "number of persistent plan-lists capturing this comm"
+    },
+    {
+     "name": "sendRank",
+     "type": "int",
+     "line": 783,
+     "comment": ""
+    },
+    {
+     "name": "recvRank",
+     "type": "int",
+     "line": 784,
+     "comment": ""
+    },
+    {
+     "name": "planner",
+     "type": "struct ncclKernelPlanner",
+     "line": 787,
+     "comment": ""
+    },
+    {
+     "name": "rawTaskQueue",
+     "type": "struct ncclRawTaskQueue",
+     "line": 788,
+     "comment": ""
+    },
+    {
+     "name": "classifiedTaskQueues",
+     "type": "struct ncclClassifiedTaskQueues",
+     "line": 789,
+     "comment": ""
+    },
+    {
+     "name": "mgmtTaskQueue",
+     "type": "struct ncclIntruQueue<struct ncclAsyncJob, &ncclAsyncJob::next>",
+     "line": 792,
+     "comment": ""
+    },
+    {
+     "name": "simulationMode",
+     "type": "bool",
+     "line": 793,
+     "comment": ""
+    },
+    {
+     "name": "ringTasks",
+     "type": "void",
+     "line": 794,
+     "comment": "An array of nRanks pointers used in ring sorting rooted collectives (bcast)"
+    },
+    {
+     "name": "memPool",
+     "type": "cudaMemPool_t",
+     "line": 796,
+     "comment": ""
+    },
+    {
+     "name": "eventCallbackQueue",
+     "type": "struct ncclIntruQueue<struct ncclCommEventCallback, &ncclCommEventCallback::next>",
+     "line": 801,
+     "comment": ""
+    },
+    {
+     "name": "userRedOpFreeHead",
+     "type": "int userRedOpCapacity,",
+     "line": 804,
+     "comment": ""
+    },
+    {
+     "name": "userRedOps",
+     "type": "ncclUserRedOp",
+     "line": 805,
+     "comment": ""
+    },
+    {
+     "name": "reclaimSteps",
+     "type": "int",
+     "line": 808,
+     "comment": ""
+    },
+    {
+     "name": "callbackQueue",
+     "type": "struct ncclIntruQueueMpsc<struct ncclCommCallback, &ncclCommCallback::next>",
+     "line": 809,
+     "comment": ""
+    },
+    {
+     "name": "config",
+     "type": "ncclConfig_t",
+     "line": 811,
+     "comment": ""
+    },
+    {
+     "name": "initState",
+     "type": "ncclResult_t",
+     "line": 813,
+     "comment": ""
+    },
+    {
+     "name": "finalizeCalled",
+     "type": "bool",
+     "line": 815,
+     "comment": ""
+    },
+    {
+     "name": "finalizeRankCnt",
+     "type": "int",
+     "line": 817,
+     "comment": ""
+    },
+    {
+     "name": "groupJob",
+     "type": "struct ncclGroupJob",
+     "line": 819,
+     "comment": ""
+    },
+    {
+     "name": "shareResources",
+     "type": "bool",
+     "line": 822,
+     "comment": ""
+    },
+    {
+     "name": "tunerPluginLoaded",
+     "type": "int",
+     "line": 825,
+     "comment": ""
+    },
+    {
+     "name": "tuner",
+     "type": "ncclTuner_t",
+     "line": 826,
+     "comment": ""
+    },
+    {
+     "name": "tunerContext",
+     "type": "void",
+     "line": 827,
+     "comment": ""
+    },
+    {
+     "name": "profilerContext",
+     "type": "void",
+     "line": 830,
+     "comment": ""
+    },
+    {
+     "name": "seqNumber[NCCL_NUM_FUNCTIONS]",
+     "type": "uint64_t",
+     "line": 833,
+     "comment": ""
+    },
+    {
+     "name": "profiler",
+     "type": "struct ncclProfilerCommState",
+     "line": 834,
+     "comment": ""
+    },
+    {
+     "name": "hostCountersBlock",
+     "type": "struct ncclProgressCountersBlock",
+     "line": 838,
+     "comment": ""
+    },
+    {
+     "name": "deviceCountersBlock",
+     "type": "struct ncclProgressCountersBlock",
+     "line": 840,
+     "comment": ""
+    },
+    {
+     "name": "gpuTimerOffsetNs",
+     "type": "int64_t",
+     "line": 842,
+     "comment": ""
+    },
+    {
+     "name": "nextProgressRegistration",
+     "type": "struct ncclComm",
+     "line": 844,
+     "comment": ""
+    },
+    {
+     "name": "rmaState",
+     "type": "struct ncclRmaState",
+     "line": 847,
+     "comment": ""
+    },
+    {
+     "name": "rmaCeInitTaskQueue",
+     "type": "struct ncclIntruQueue<struct ncclRmaCeInitTask, &ncclRmaCeInitTask::next>",
+     "line": 848,
+     "comment": ""
+    },
+    {
+     "name": "ginState",
+     "type": "struct ncclGinState",
+     "line": 851,
+     "comment": ""
+    },
+    {
+     "name": "argsInfoQueue",
+     "type": "struct ncclIntruQueue<struct ncclArgsInfo, &ncclArgsInfo::next>",
+     "line": 854,
+     "comment": ""
+    },
+    {
+     "name": "ceColl",
+     "type": "struct ncclCeColl",
+     "line": 857,
+     "comment": ""
+    },
+    {
+     "name": "ceInitTaskQueue",
+     "type": "struct ncclIntruQueue<struct ncclCeInitTask, &ncclCeInitTask::next>",
+     "line": 858,
+     "comment": ""
+    },
+    {
+     "name": "regCache",
+     "type": "struct ncclRegCache",
+     "line": 861,
+     "comment": ""
+    },
+    {
+     "name": "isAllNvlink",
+     "type": "int",
+     "line": 862,
+     "comment": ""
+    },
+    {
+     "name": "isAllDirectP2p",
+     "type": "bool",
+     "line": 863,
+     "comment": "Subject to NCCL_P2P_LEVEL (for local ranks only)."
+    },
+    {
+     "name": "isAllCudaP2p",
+     "type": "bool",
+     "line": 864,
+     "comment": "Raw CUDA capability (for local ranks only)."
+    },
+    {
+     "name": "isAllDirectNvlink",
+     "type": "bool",
+     "line": 865,
+     "comment": "All GPUs are directly connected to each other through NVLink."
+    },
+    {
+     "name": "symmetricSupport",
+     "type": "int",
+     "line": 866,
+     "comment": ""
+    },
+    {
+     "name": "gpuCftSupport",
+     "type": "int",
+     "line": 867,
+     "comment": ""
+    },
+    {
+     "name": "gpuCftMulticastSupport",
+     "type": "bool",
+     "line": 868,
+     "comment": ""
+    },
+    {
+     "name": "gpuCftCountedSupport",
+     "type": "bool",
+     "line": 869,
+     "comment": ""
+    },
+    {
+     "name": "useNetPXN",
+     "type": "bool",
+     "line": 870,
+     "comment": ""
+    },
+    {
+     "name": "useGdr",
+     "type": "bool",
+     "line": 871,
+     "comment": ""
+    },
+    {
+     "name": "hasMloPart",
+     "type": "bool",
+     "line": 872,
+     "comment": "if mlopart is used"
+    },
+    {
+     "name": "hasMultiRankNvml",
+     "type": "bool",
+     "line": 873,
+     "comment": "if multiple ranks are using the NVML device"
+    },
+    {
+     "name": "globalGinSupport",
+     "type": "ncclGinConnectionType_t",
+     "line": 874,
+     "comment": ""
+    },
+    {
+     "name": "globalRmaProxySupport",
+     "type": "bool",
+     "line": 875,
+     "comment": ""
+    },
+    {
+     "name": "hostRmaSupport",
+     "type": "bool",
+     "line": 876,
+     "comment": ""
+    },
+    {
+     "name": "rmaBaseStride",
+     "type": "int",
+     "line": 878,
+     "comment": "determined by NIC"
+    },
+    {
+     "name": "rmaBaseStride_rcp32",
+     "type": "uint32_t",
+     "line": 879,
+     "comment": "idivRcp32(rmaBaseStride) for idivFast32 on the proxy hot path"
+    },
+    {
+     "name": "rmaUserCtxStride",
+     "type": "int",
+     "line": 880,
+     "comment": "determined by NVLD/user environment variable"
+    },
+    {
+     "name": "childCount",
+     "type": "int",
+     "line": 882,
+     "comment": ""
+    },
+    {
+     "name": "devrState",
+     "type": "struct ncclDevrState",
+     "line": 884,
+     "comment": "The symmetric runtime state"
+    },
+    {
+     "name": "symkState",
+     "type": "struct ncclSymkState",
+     "line": 885,
+     "comment": "The symmetric kernels state (built on previous)"
+    },
+    {
+     "name": "memManager",
+     "type": "struct ncclMemManager",
+     "line": 887,
+     "comment": "Memory manager"
+    },
+    {
+     "name": "suspendTaskQueue",
+     "type": "struct ncclIntruQueue<struct ncclMemManagerTask, &ncclMemManagerTask::next>",
+     "line": 888,
+     "comment": ""
+    },
+    {
+     "name": "resumeTaskQueue",
+     "type": "struct ncclIntruQueue<struct ncclMemManagerTask, &ncclMemManagerTask::next>",
+     "line": 889,
+     "comment": ""
+    },
+    {
+     "name": "endMagic",
+     "type": "uint64_t",
+     "line": 891,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclChannel",
+   "loc": "src/include/comm.h:166",
+   "fields": [
+    {
+     "name": "peers",
+     "type": "struct ncclChannelPeer",
+     "line": 167,
+     "comment": ""
+    },
+    {
+     "name": "devPeers",
+     "type": "struct ncclDevChannelPeer",
+     "line": 168,
+     "comment": ""
+    },
+    {
+     "name": "devPeersHostPtr",
+     "type": "struct ncclDevChannelPeer",
+     "line": 170,
+     "comment": ""
+    },
+    {
+     "name": "ring",
+     "type": "struct ncclRing",
+     "line": 171,
+     "comment": ""
+    },
+    {
+     "name": "devRingUserRanks",
+     "type": "int",
+     "line": 172,
+     "comment": ""
+    },
+    {
+     "name": "tree",
+     "type": "struct ncclTree",
+     "line": 173,
+     "comment": ""
+    },
+    {
+     "name": "collnetChain",
+     "type": "struct ncclTree",
+     "line": 175,
+     "comment": ""
+    },
+    {
+     "name": "collnetDirect",
+     "type": "struct ncclDirect",
+     "line": 176,
+     "comment": ""
+    },
+    {
+     "name": "nvls",
+     "type": "struct ncclNvls",
+     "line": 178,
+     "comment": ""
+    },
+    {
+     "name": "id",
+     "type": "int",
+     "line": 180,
+     "comment": "index of this channel"
+    },
+    {
+     "name": "workFifoProduced",
+     "type": "uint32_t",
+     "line": 181,
+     "comment": "+1 successor of last used work fifo byte"
+    },
+    {
+     "name": "collnetPeers",
+     "type": "struct ncclChannelPeer",
+     "line": 184,
+     "comment": ""
+    },
+    {
+     "name": "collnetDevPeers",
+     "type": "struct ncclDevChannelPeer",
+     "line": 185,
+     "comment": ""
+    },
+    {
+     "name": "nvlsPeers",
+     "type": "struct ncclChannelPeer",
+     "line": 186,
+     "comment": ""
+    },
+    {
+     "name": "nvlsDevPeers",
+     "type": "struct ncclDevChannelPeer",
+     "line": 187,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclConnInfo",
+   "loc": "src/include/device.h:104",
+   "fields": [
+    {
+     "name": "buffs[NCCL_NUM_PROTOCOLS]",
+     "type": "char",
+     "line": 106,
+     "comment": "Local for recv, remote for send"
+    },
+    {
+     "name": "mhandles[NCCL_NUM_PROTOCOLS]",
+     "type": "void",
+     "line": 107,
+     "comment": ""
+    },
+    {
+     "name": "tail",
+     "type": "uint64_t",
+     "line": 108,
+     "comment": "Local for recv, remote for send"
+    },
+    {
+     "name": "head",
+     "type": "uint64_t",
+     "line": 109,
+     "comment": "Local for send, remote for recv"
+    },
+    {
+     "name": "flags",
+     "type": "int",
+     "line": 111,
+     "comment": "Direct communication / other flags"
+    },
+    {
+     "name": "shared",
+     "type": "int",
+     "line": 112,
+     "comment": "Buffers are shared"
+    },
+    {
+     "name": "stepSize",
+     "type": "uint32_t",
+     "line": 113,
+     "comment": "Step size in bytes for the SIMPLE buffer"
+    },
+    {
+     "name": "ptrExchange",
+     "type": "void",
+     "line": 114,
+     "comment": "Pointer exchange for direct communication"
+    },
+    {
+     "name": "redOpArgExchange",
+     "type": "uint64_t",
+     "line": 115,
+     "comment": "PreOp scaler exchange for direct pull case"
+    },
+    {
+     "name": "connFifo",
+     "type": "struct ncclConnFifo",
+     "line": 117,
+     "comment": "Used for GPU - Proxy communication"
+    },
+    {
+     "name": "step",
+     "type": "uint64_t",
+     "line": 119,
+     "comment": "Keep where we are"
+    },
+    {
+     "name": "llLastCleaning",
+     "type": "uint64_t",
+     "line": 120,
+     "comment": ""
+    },
+    {
+     "name": "netDeviceHandle",
+     "type": "ncclNetDeviceHandle_t",
+     "line": 121,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclProxyOp",
+   "loc": "src/include/proxy.h:73",
+   "fields": [
+    {
+     "name": "connection",
+     "type": "struct ncclProxyConnection",
+     "line": 74,
+     "comment": ""
+    },
+    {
+     "name": "nbytes",
+     "type": "ssize_t",
+     "line": 75,
+     "comment": ""
+    },
+    {
+     "name": "opCount",
+     "type": "uint64_t",
+     "line": 76,
+     "comment": ""
+    },
+    {
+     "name": "root",
+     "type": "int",
+     "line": 77,
+     "comment": ""
+    },
+    {
+     "name": "next",
+     "type": "int",
+     "line": 78,
+     "comment": ""
+    },
+    {
+     "name": "nsteps",
+     "type": "int",
+     "line": 79,
+     "comment": ""
+    },
+    {
+     "name": "chunkSize",
+     "type": "size_t",
+     "line": 80,
+     "comment": ""
+    },
+    {
+     "name": "sliceSize",
+     "type": "size_t",
+     "line": 81,
+     "comment": ""
+    },
+    {
+     "name": "loopSize",
+     "type": "size_t",
+     "line": 82,
+     "comment": ""
+    },
+    {
+     "name": "loopOffset",
+     "type": "size_t",
+     "line": 83,
+     "comment": ""
+    },
+    {
+     "name": "channelSize",
+     "type": "size_t",
+     "line": 84,
+     "comment": ""
+    },
+    {
+     "name": "sliceSteps",
+     "type": "uint8_t",
+     "line": 85,
+     "comment": ""
+    },
+    {
+     "name": "chunkSteps",
+     "type": "uint8_t",
+     "line": 86,
+     "comment": ""
+    },
+    {
+     "name": "channelId",
+     "type": "uint8_t",
+     "line": 87,
+     "comment": ""
+    },
+    {
+     "name": "protocol",
+     "type": "uint8_t",
+     "line": 93,
+     "comment": ""
+    },
+    {
+     "name": "algorithm",
+     "type": "uint8_t",
+     "line": 94,
+     "comment": ""
+    },
+    {
+     "name": "reg",
+     "type": "uint8_t",
+     "line": 95,
+     "comment": ""
+    },
+    {
+     "name": "sendMhandle",
+     "type": "void",
+     "line": 97,
+     "comment": ""
+    },
+    {
+     "name": "recvMhandle",
+     "type": "void",
+     "line": 98,
+     "comment": ""
+    },
+    {
+     "name": "sendbuff",
+     "type": "uint8_t",
+     "line": 99,
+     "comment": ""
+    },
+    {
+     "name": "recvbuff",
+     "type": "uint8_t",
+     "line": 100,
+     "comment": ""
+    },
+    {
+     "name": "isOneRPN",
+     "type": "int",
+     "line": 101,
+     "comment": ""
+    },
+    {
+     "name": "ringAlgo",
+     "type": "RingAlgorithm",
+     "line": 102,
+     "comment": ""
+    },
+    {
+     "name": "specifics",
+     "type": "union ncclProxyOpSpecifics",
+     "line": 103,
+     "comment": ""
+    },
+    {
+     "name": "nChannels",
+     "type": "int",
+     "line": 104,
+     "comment": ""
+    },
+    {
+     "name": "nPeers",
+     "type": "int",
+     "line": 105,
+     "comment": ""
+    },
+    {
+     "name": "minPeers",
+     "type": "int",
+     "line": 106,
+     "comment": ""
+    },
+    {
+     "name": "coll",
+     "type": "struct ncclTaskColl",
+     "line": 110,
+     "comment": ""
+    },
+    {
+     "name": "p2p",
+     "type": "struct ncclTaskP2p",
+     "line": 111,
+     "comment": ""
+    },
+    {
+     "name": "eActivationMask",
+     "type": "int",
+     "line": 113,
+     "comment": ""
+    },
+    {
+     "name": "taskEventHandle",
+     "type": "struct ncclProfilerEventRef",
+     "line": 114,
+     "comment": ""
+    },
+    {
+     "name": "rank",
+     "type": "int",
+     "line": 115,
+     "comment": ""
+    },
+    {
+     "name": "peer",
+     "type": "int",
+     "line": 116,
+     "comment": ""
+    },
+    {
+     "name": "pid",
+     "type": "ncclPid_t",
+     "line": 117,
+     "comment": ""
+    },
+    {
+     "name": "profilerContext",
+     "type": "void",
+     "line": 118,
+     "comment": ""
+    },
+    {
+     "name": "workCounter",
+     "type": "uint64_t",
+     "line": 119,
+     "comment": ""
+    },
+    {
+     "name": "enqNext",
+     "type": "struct ncclProxyOp",
+     "line": 121,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclProxyArgs",
+   "loc": "src/include/proxy.h:176",
+   "fields": [
+    {
+     "name": "subs[NCCL_PROXY_MAX_SUBS]",
+     "type": "struct ncclProxySubArgs",
+     "line": 177,
+     "comment": ""
+    },
+    {
+     "name": "progress",
+     "type": "proxyProgressFunc_t",
+     "line": 178,
+     "comment": ""
+    },
+    {
+     "name": "nsubs",
+     "type": "int",
+     "line": 179,
+     "comment": ""
+    },
+    {
+     "name": "done",
+     "type": "int",
+     "line": 180,
+     "comment": ""
+    },
+    {
+     "name": "onePPN",
+     "type": "int",
+     "line": 181,
+     "comment": ""
+    },
+    {
+     "name": "opCount",
+     "type": "uint64_t",
+     "line": 182,
+     "comment": ""
+    },
+    {
+     "name": "sliceSteps",
+     "type": "int",
+     "line": 183,
+     "comment": ""
+    },
+    {
+     "name": "chunkSteps",
+     "type": "int",
+     "line": 184,
+     "comment": ""
+    },
+    {
+     "name": "chunkSize",
+     "type": "size_t",
+     "line": 185,
+     "comment": ""
+    },
+    {
+     "name": "totalSendSize",
+     "type": "size_t",
+     "line": 186,
+     "comment": ""
+    },
+    {
+     "name": "totalRecvSize",
+     "type": "size_t",
+     "line": 187,
+     "comment": ""
+    },
+    {
+     "name": "sendSizePerRound",
+     "type": "size_t",
+     "line": 188,
+     "comment": ""
+    },
+    {
+     "name": "recvSizePerRound",
+     "type": "size_t",
+     "line": 189,
+     "comment": ""
+    },
+    {
+     "name": "protocol",
+     "type": "uint8_t",
+     "line": 195,
+     "comment": ""
+    },
+    {
+     "name": "algorithm",
+     "type": "uint8_t",
+     "line": 196,
+     "comment": ""
+    },
+    {
+     "name": "state",
+     "type": "int",
+     "line": 197,
+     "comment": ""
+    },
+    {
+     "name": "sharedBuff[NCCL_STEPS]",
+     "type": "char",
+     "line": 198,
+     "comment": ""
+    },
+    {
+     "name": "sharedSize[NCCL_STEPS]",
+     "type": "int",
+     "line": 199,
+     "comment": ""
+    },
+    {
+     "name": "nChannels",
+     "type": "int",
+     "line": 200,
+     "comment": ""
+    },
+    {
+     "name": "nPeers",
+     "type": "int",
+     "line": 201,
+     "comment": ""
+    },
+    {
+     "name": "minPeers",
+     "type": "int",
+     "line": 202,
+     "comment": ""
+    },
+    {
+     "name": "idle",
+     "type": "int",
+     "line": 204,
+     "comment": ""
+    },
+    {
+     "name": "next",
+     "type": "struct ncclProxyArgs",
+     "line": 207,
+     "comment": ""
+    },
+    {
+     "name": "nextPeer",
+     "type": "struct ncclProxyArgs",
+     "line": 208,
+     "comment": ""
+    },
+    {
+     "name": "proxyAppendPtr",
+     "type": "struct ncclProxyArgs",
+     "line": 209,
+     "comment": ""
+    },
+    {
+     "name": "specifics",
+     "type": "union ncclProxyOpSpecifics",
+     "line": 211,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclProxyOpsPool",
+   "loc": "src/include/proxy.h:221",
+   "fields": [
+    {
+     "name": "ops[MAX_OPS_PER_PEER * NCCL_MAX_LOCAL_RANKS]",
+     "type": "struct ncclProxyOp",
+     "line": 222,
+     "comment": ""
+    },
+    {
+     "name": "nextOps",
+     "type": "volatile int",
+     "line": 223,
+     "comment": ""
+    },
+    {
+     "name": "nextOpsEnd",
+     "type": "volatile int",
+     "line": 224,
+     "comment": ""
+    },
+    {
+     "name": "freeOps[NCCL_MAX_LOCAL_RANKS]",
+     "type": "volatile int",
+     "line": 225,
+     "comment": ""
+    },
+    {
+     "name": "syncObjectsInitialized",
+     "type": "int",
+     "line": 226,
+     "comment": ""
+    },
+    {
+     "name": "mutex",
+     "type": "std::mutex",
+     "line": 227,
+     "comment": ""
+    },
+    {
+     "name": "cond",
+     "type": "std::condition_variable",
+     "line": 228,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclPeerInfo",
+   "loc": "src/include/transport.h:46",
+   "fields": [
+    {
+     "name": "rank",
+     "type": "int",
+     "line": 47,
+     "comment": ""
+    },
+    {
+     "name": "cudaDev",
+     "type": "int",
+     "line": 48,
+     "comment": ""
+    },
+    {
+     "name": "nvmlDev",
+     "type": "int",
+     "line": 49,
+     "comment": ""
+    },
+    {
+     "name": "gdrSupport",
+     "type": "int",
+     "line": 50,
+     "comment": ""
+    },
+    {
+     "name": "hostHash",
+     "type": "uint64_t",
+     "line": 51,
+     "comment": ""
+    },
+    {
+     "name": "pidHash",
+     "type": "uint64_t",
+     "line": 52,
+     "comment": ""
+    },
+    {
+     "name": "shmDev",
+     "type": "dev_t",
+     "line": 53,
+     "comment": ""
+    },
+    {
+     "name": "busId",
+     "type": "int64_t",
+     "line": 54,
+     "comment": ""
+    },
+    {
+     "name": "gpuUuid",
+     "type": "cudaUUID_t",
+     "line": 55,
+     "comment": ""
+    },
+    {
+     "name": "comm",
+     "type": "struct ncclComm",
+     "line": 56,
+     "comment": ""
+    },
+    {
+     "name": "cudaCompCap",
+     "type": "int",
+     "line": 57,
+     "comment": ""
+    },
+    {
+     "name": "gpuCftSupport",
+     "type": "int",
+     "line": 58,
+     "comment": ""
+    },
+    {
+     "name": "totalGlobalMem",
+     "type": "size_t",
+     "line": 59,
+     "comment": ""
+    },
+    {
+     "name": "fabricInfo",
+     "type": "nvmlGpuFabricInfoV_t",
+     "line": 61,
+     "comment": ""
+    },
+    {
+     "name": "fabricHandleSupport",
+     "type": "int",
+     "line": 62,
+     "comment": ""
+    },
+    {
+     "name": "cuMemSupport",
+     "type": "int",
+     "line": 63,
+     "comment": ""
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "line": 64,
+     "comment": ""
+    },
+    {
+     "name": "supportedGinTypeBitMask",
+     "type": "uint64_t",
+     "line": 65,
+     "comment": ""
+    },
+    {
+     "name": "crossNicSupport",
+     "type": "bool",
+     "line": 66,
+     "comment": ""
+    },
+    {
+     "name": "rmaPluginAvailable",
+     "type": "bool",
+     "line": 67,
+     "comment": ""
+    },
+    {
+     "name": "rmaRankStride",
+     "type": "int",
+     "line": 68,
+     "comment": ""
+    },
+    {
+     "name": "cuMemGdrSupport",
+     "type": "bool",
+     "line": 69,
+     "comment": ""
+    },
+    {
+     "name": "mloPart",
+     "type": "int",
+     "line": 70,
+     "comment": "MLOPart partition index, or -1 if not an MLOPart GPU"
+    },
+    {
+     "name": "cudaDriverVersion",
+     "type": "int",
+     "line": 71,
+     "comment": ""
+    },
+    {
+     "name": "gpuCftMulticastSupport",
+     "type": "bool",
+     "line": 72,
+     "comment": ""
+    },
+    {
+     "name": "gpuCftCountedSupport",
+     "type": "bool",
+     "line": 73,
+     "comment": ""
+    },
+    {
+     "name": "gitVersionHash",
+     "type": "uint32_t",
+     "line": 74,
+     "comment": ""
+    },
+    {
+     "name": "cuMemHostSupport",
+     "type": "bool",
+     "line": 75,
+     "comment": ""
+    },
+    {
+     "name": "cftUnicastCliqueId",
+     "type": "uint32_t",
+     "line": 76,
+     "comment": ""
+    },
+    {
+     "name": "cftMulticastCliqueId",
+     "type": "uint32_t",
+     "line": 77,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclTransport",
+   "loc": "src/include/transport.h:153",
+   "fields": [
+    {
+     "name": "name[8]",
+     "type": "const char",
+     "line": 154,
+     "comment": ""
+    },
+    {
+     "name": "send",
+     "type": "struct ncclTransportComm",
+     "line": 157,
+     "comment": ""
+    },
+    {
+     "name": "recv",
+     "type": "struct ncclTransportComm",
+     "line": 158,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "ncclDevWorkColl",
+   "loc": "src/include/device.h:263",
+   "fields": [
+    {
+     "name": "root",
+     "type": "uint32_t",
+     "line": 270,
+     "comment": ""
+    },
+    {
+     "name": "recvbuff",
+     "type": "void",
+     "line": 271,
+     "comment": ""
+    },
+    {
+     "name": "sendbuff",
+     "type": "void",
+     "line": 272,
+     "comment": ""
+    },
+    {
+     "name": "sendbuffOffset",
+     "type": "uintptr_t",
+     "line": 273,
+     "comment": ""
+    },
+    {
+     "name": "recvbuffOffset",
+     "type": "uintptr_t",
+     "line": 274,
+     "comment": ""
+    },
+    {
+     "name": "sendbuffRmtAddrs",
+     "type": "uintptr_t",
+     "line": 275,
+     "comment": ""
+    },
+    {
+     "name": "recvbuffRmtAddrs",
+     "type": "uintptr_t",
+     "line": 276,
+     "comment": ""
+    },
+    {
+     "name": "countHi",
+     "type": "size_t countLo, countMid,",
+     "line": 281,
+     "comment": ""
+    },
+    {
+     "name": "count",
+     "type": "size_t",
+     "line": 287,
+     "comment": "Total size, not divided per channel."
+    },
+    {
+     "name": "chunkCount",
+     "type": "uint32_t",
+     "line": 288,
+     "comment": ""
+    },
+    {
+     "name": "redOpArg",
+     "type": "uint64_t",
+     "line": 291,
+     "comment": ""
+    }
+   ]
+  }
+ ],
+ "drvStructs": [
+  {
+   "type": "uvm_va_space_struct",
+   "loc": "kernel-open/nvidia-uvm/uvm_va_space.h:187",
+   "fields": [
+    {
+     "name": "registered_gpus",
+     "type": "uvm_processor_mask_t",
+     "line": 190,
+     "comment": ""
+    },
+    {
+     "name": "num_integrated_gpus",
+     "type": "NvU32",
+     "line": 193,
+     "comment": ""
+    },
+    {
+     "name": "lock",
+     "type": "uvm_rw_semaphore_t",
+     "line": 196,
+     "comment": ""
+    },
+    {
+     "name": "serialize_writers_lock",
+     "type": "uvm_mutex_t",
+     "line": 201,
+     "comment": ""
+    },
+    {
+     "name": "read_acquire_write_release_lock",
+     "type": "uvm_mutex_t",
+     "line": 206,
+     "comment": ""
+    },
+    {
+     "name": "va_range_tree",
+     "type": "uvm_range_tree_t",
+     "line": 209,
+     "comment": ""
+    },
+    {
+     "name": "mapping",
+     "type": "struct address_space",
+     "line": 213,
+     "comment": ""
+    },
+    {
+     "name": "list_node",
+     "type": "struct list_head",
+     "line": 216,
+     "comment": ""
+    },
+    {
+     "name": "egm_numa_nodes[MAX_NUMNODES]",
+     "type": "uvm_egm_numa_node_info_t",
+     "line": 231,
+     "comment": ""
+    },
+    {
+     "name": "can_access[UVM_ID_MAX_PROCESSORS]",
+     "type": "uvm_processor_mask_t",
+     "line": 243,
+     "comment": ""
+    },
+    {
+     "name": "accessible_from[UVM_ID_MAX_PROCESSORS]",
+     "type": "uvm_processor_mask_t",
+     "line": 250,
+     "comment": ""
+    },
+    {
+     "name": "can_copy_from[UVM_ID_MAX_PROCESSORS]",
+     "type": "uvm_processor_mask_t",
+     "line": 258,
+     "comment": ""
+    },
+    {
+     "name": "has_fast_link[UVM_ID_MAX_PROCESSORS]",
+     "type": "uvm_processor_mask_t",
+     "line": 265,
+     "comment": ""
+    },
+    {
+     "name": "has_native_atomics[UVM_ID_MAX_PROCESSORS]",
+     "type": "uvm_processor_mask_t",
+     "line": 270,
+     "comment": ""
+    },
+    {
+     "name": "registered_gpu_va_spaces",
+     "type": "uvm_processor_mask_t",
+     "line": 274,
+     "comment": ""
+    },
+    {
+     "name": "integrated_gpus",
+     "type": "uvm_processor_mask_t",
+     "line": 280,
+     "comment": ""
+    },
+    {
+     "name": "gpu_unregister_in_progress",
+     "type": "uvm_processor_mask_t",
+     "line": 285,
+     "comment": ""
+    },
+    {
+     "name": "registered_gpus_teardown",
+     "type": "uvm_processor_mask_t",
+     "line": 289,
+     "comment": ""
+    },
+    {
+     "name": "peers_to_release[UVM_ID_MAX_PROCESSORS]",
+     "type": "uvm_processor_mask_t",
+     "line": 293,
+     "comment": ""
+    },
+    {
+     "name": "unmap_mask",
+     "type": "uvm_processor_mask_t",
+     "line": 296,
+     "comment": ""
+    },
+    {
+     "name": "scratch_processor_mask",
+     "type": "uvm_processor_mask_t",
+     "line": 301,
+     "comment": ""
+    },
+    {
+     "name": "access_counters_enabled_processors",
+     "type": "uvm_parent_processor_mask_t",
+     "line": 304,
+     "comment": ""
+    },
+    {
+     "name": "gpu_cpu_numa_affinity[UVM_ID_MAX_GPUS]",
+     "type": "uvm_cpu_gpu_affinity_t",
+     "line": 313,
+     "comment": ""
+    },
+    {
+     "name": "gpu_unregister_dma_buffer[UVM_ID_MAX_GPUS]",
+     "type": "uvm_conf_computing_dma_buffer_t",
+     "line": 318,
+     "comment": ""
+    },
+    {
+     "name": "gpu_va_spaces[UVM_ID_MAX_GPUS]",
+     "type": "uvm_gpu_va_space_t",
+     "line": 321,
+     "comment": ""
+    },
+    {
+     "name": "num_pending",
+     "type": "atomic_t",
+     "line": 328,
+     "comment": ""
+    },
+    {
+     "name": "wait_queue",
+     "type": "wait_queue_head_t",
+     "line": 329,
+     "comment": ""
+    },
+    {
+     "name": "perf_events",
+     "type": "uvm_perf_va_space_events_t",
+     "line": 333,
+     "comment": ""
+    },
+    {
+     "name": "perf_modules_data[UVM_PERF_MODULE_TYPE_COUNT]",
+     "type": "uvm_perf_module_data_desc_t",
+     "line": 335,
+     "comment": ""
+    },
+    {
+     "name": "perf_modules[UVM_PERF_MODULE_TYPE_COUNT]",
+     "type": "uvm_perf_module_t",
+     "line": 338,
+     "comment": ""
+    },
+    {
+     "name": "enabled",
+     "type": "bool",
+     "line": 344,
+     "comment": ""
+    },
+    {
+     "name": "lock",
+     "type": "uvm_rw_semaphore_t",
+     "line": 346,
+     "comment": ""
+    },
+    {
+     "name": "counters[UVM_TOTAL_COUNTERS]",
+     "type": "struct list_head",
+     "line": 349,
+     "comment": ""
+    },
+    {
+     "name": "queues[UvmEventNumTypesAll]",
+     "type": "struct list_head",
+     "line": 350,
+     "comment": ""
+    },
+    {
+     "name": "queues_v2[UvmEventNumTypesAll]",
+     "type": "struct list_head",
+     "line": 351,
+     "comment": ""
+    },
+    {
+     "name": "node",
+     "type": "struct list_head",
+     "line": 354,
+     "comment": ""
+    },
+    {
+     "name": "user_channels_stopped",
+     "type": "atomic_t",
+     "line": 360,
+     "comment": ""
+    },
+    {
+     "name": "disallow_new_registers",
+     "type": "bool",
+     "line": 365,
+     "comment": ""
+    },
+    {
+     "name": "user_channel_stops_are_immediate",
+     "type": "bool",
+     "line": 367,
+     "comment": ""
+    },
+    {
+     "name": "va_block_context",
+     "type": "uvm_va_block_context_t",
+     "line": 372,
+     "comment": ""
+    },
+    {
+     "name": "initialization_flags",
+     "type": "NvU64",
+     "line": 374,
+     "comment": ""
+    },
+    {
+     "name": "va_space_mm",
+     "type": "uvm_va_space_mm_t",
+     "line": 377,
+     "comment": ""
+    },
+    {
+     "name": "access_enabled",
+     "type": "bool",
+     "line": 382,
+     "comment": ""
+    },
+    {
+     "name": "migrations_enabled",
+     "type": "bool",
+     "line": 385,
+     "comment": ""
+    },
+    {
+     "name": "cdmm_enabled",
+     "type": "bool",
+     "line": 388,
+     "comment": ""
+    },
+    {
+     "name": "ats",
+     "type": "uvm_ats_va_space_t",
+     "line": 391,
+     "comment": ""
+    },
+    {
+     "name": "hmm",
+     "type": "uvm_hmm_va_space_t",
+     "line": 394,
+     "comment": ""
+    },
+    {
+     "name": "mask",
+     "type": "uvm_processor_mask_t",
+     "line": 400,
+     "comment": ""
+    },
+    {
+     "name": "mask_mutex",
+     "type": "uvm_mutex_t",
+     "line": 403,
+     "comment": ""
+    },
+    {
+     "name": "page_prefetch_enabled",
+     "type": "bool",
+     "line": 408,
+     "comment": ""
+    },
+    {
+     "name": "skip_migrate_vma",
+     "type": "bool",
+     "line": 409,
+     "comment": ""
+    },
+    {
+     "name": "migrate_vma_allocation_fail_nth",
+     "type": "atomic_t",
+     "line": 411,
+     "comment": ""
+    },
+    {
+     "name": "va_block_allocation_fail_nth",
+     "type": "atomic_t",
+     "line": 413,
+     "comment": ""
+    },
+    {
+     "name": "dummy_thread_context_wrappers",
+     "type": "uvm_thread_context_wrapper_t",
+     "line": 415,
+     "comment": ""
+    },
+    {
+     "name": "num_dummy_thread_context_wrappers",
+     "type": "size_t",
+     "line": 416,
+     "comment": ""
+    },
+    {
+     "name": "destroy_gpu_va_space_delay_us",
+     "type": "atomic64_t",
+     "line": 418,
+     "comment": ""
+    },
+    {
+     "name": "split_invalidate_delay_us",
+     "type": "atomic64_t",
+     "line": 420,
+     "comment": ""
+    },
+    {
+     "name": "force_cpu_to_cpu_copy_with_ce",
+     "type": "bool",
+     "line": 422,
+     "comment": ""
+    },
+    {
+     "name": "allow_allocation_from_movable",
+     "type": "bool",
+     "line": 424,
+     "comment": ""
+    },
+    {
+     "name": "disable_request_free_mem_region",
+     "type": "bool",
+     "line": 426,
+     "comment": ""
+    },
+    {
+     "name": "parent_gpu_error",
+     "type": "uvm_test_parent_gpu_inject_error_t",
+     "line": 428,
+     "comment": ""
+    },
+    {
+     "name": "non_replayable_delay_set",
+     "type": "uvm_parent_processor_mask_t",
+     "line": 430,
+     "comment": ""
+    },
+    {
+     "name": "deferred_release_q_item",
+     "type": "nv_kthread_q_item_t",
+     "line": 434,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "uvm_va_block_struct",
+   "loc": "kernel-open/nvidia-uvm/uvm_va_block.h:268",
+   "fields": [
+    {
+     "name": "kref",
+     "type": "nv_kref_t",
+     "line": 277,
+     "comment": ""
+    },
+    {
+     "name": "lock",
+     "type": "uvm_mutex_t",
+     "line": 280,
+     "comment": ""
+    },
+    {
+     "name": "managed_range",
+     "type": "uvm_va_range_managed_t",
+     "line": 290,
+     "comment": ""
+    },
+    {
+     "name": "start",
+     "type": "NvU64",
+     "line": 296,
+     "comment": ""
+    },
+    {
+     "name": "end",
+     "type": "NvU64",
+     "line": 297,
+     "comment": ""
+    },
+    {
+     "name": "resident",
+     "type": "uvm_processor_mask_t",
+     "line": 311,
+     "comment": ""
+    },
+    {
+     "name": "discarded_pages",
+     "type": "uvm_page_mask_t",
+     "line": 317,
+     "comment": ""
+    },
+    {
+     "name": "ever_fully_resident",
+     "type": "uvm_processor_mask_t",
+     "line": 322,
+     "comment": ""
+    },
+    {
+     "name": "mapped",
+     "type": "uvm_processor_mask_t",
+     "line": 333,
+     "comment": ""
+    },
+    {
+     "name": "evicted_gpus",
+     "type": "uvm_processor_mask_t",
+     "line": 345,
+     "comment": ""
+    },
+    {
+     "name": "node_state",
+     "type": "uvm_va_block_cpu_node_state_t",
+     "line": 351,
+     "comment": ""
+    },
+    {
+     "name": "allocated",
+     "type": "uvm_page_mask_t",
+     "line": 357,
+     "comment": ""
+    },
+    {
+     "name": "resident",
+     "type": "uvm_page_mask_t",
+     "line": 371,
+     "comment": ""
+    },
+    {
+     "name": "pte_bits[UVM_PTE_BITS_CPU_MAX]",
+     "type": "uvm_page_mask_t",
+     "line": 400,
+     "comment": ""
+    },
+    {
+     "name": "1",
+     "type": "NvU8 ever_mapped        :",
+     "line": 405,
+     "comment": ""
+    },
+    {
+     "name": "first_fault_stamp",
+     "type": "NvU64",
+     "line": 426,
+     "comment": ""
+    },
+    {
+     "name": "first_pid",
+     "type": "pid_t",
+     "line": 432,
+     "comment": ""
+    },
+    {
+     "name": "page_index",
+     "type": "uvm_page_index_t",
+     "line": 435,
+     "comment": ""
+    },
+    {
+     "name": "gpus[UVM_ID_MAX_GPUS]",
+     "type": "uvm_va_block_gpu_state_t",
+     "line": 447,
+     "comment": ""
+    },
+    {
+     "name": "read_duplicated_pages",
+     "type": "uvm_page_mask_t",
+     "line": 450,
+     "comment": ""
+    },
+    {
+     "name": "maybe_mapped_pages",
+     "type": "uvm_page_mask_t",
+     "line": 464,
+     "comment": ""
+    },
+    {
+     "name": "tracker",
+     "type": "uvm_tracker_t",
+     "line": 473,
+     "comment": ""
+    },
+    {
+     "name": "needs_phys_invalidate",
+     "type": "uvm_parent_processor_mask_t",
+     "line": 479,
+     "comment": ""
+    },
+    {
+     "name": "eviction_mappings_q_item",
+     "type": "nv_kthread_q_item_t",
+     "line": 482,
+     "comment": ""
+    },
+    {
+     "name": "perf_modules_data[UVM_PERF_MODULE_TYPE_COUNT]",
+     "type": "uvm_perf_module_data_desc_t",
+     "line": 484,
+     "comment": ""
+    },
+    {
+     "name": "last_migration_proc_id",
+     "type": "uvm_processor_id_t",
+     "line": 490,
+     "comment": ""
+    },
+    {
+     "name": "fault_migrations_to_last_proc",
+     "type": "NvU16",
+     "line": 492,
+     "comment": ""
+    },
+    {
+     "name": "notifier",
+     "type": "struct mmu_interval_notifier",
+     "line": 499,
+     "comment": ""
+    },
+    {
+     "name": "migrate_lock",
+     "type": "uvm_mutex_t",
+     "line": 507,
+     "comment": ""
+    },
+    {
+     "name": "changed",
+     "type": "unsigned long",
+     "line": 511,
+     "comment": ""
+    },
+    {
+     "name": "va_space",
+     "type": "uvm_va_space_t",
+     "line": 517,
+     "comment": ""
+    },
+    {
+     "name": "va_policy_tree",
+     "type": "uvm_range_tree_t",
+     "line": 525,
+     "comment": ""
+    },
+    {
+     "name": "node",
+     "type": "uvm_range_tree_node_t",
+     "line": 528,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "uvm_gpu_struct",
+   "loc": "kernel-open/nvidia-uvm/uvm_gpu.h:678",
+   "fields": [
+    {
+     "name": "parent",
+     "type": "uvm_parent_gpu_t",
+     "line": 680,
+     "comment": ""
+    },
+    {
+     "name": "uuid",
+     "type": "NvProcessorUuid",
+     "line": 683,
+     "comment": ""
+    },
+    {
+     "name": "name[sizeof(\"ID: 999: \") - 1 + UVM_PARENT_GPU_UUID_STRING_LENGTH - 1 + 1 + UVM_GPU_UUID_STRING_LENGTH]",
+     "type": "char",
+     "line": 689,
+     "comment": ""
+    },
+    {
+     "name": "retained_count",
+     "type": "atomic64_t",
+     "line": 707,
+     "comment": ""
+    },
+    {
+     "name": "id",
+     "type": "uvm_gpu_id_t",
+     "line": 710,
+     "comment": ""
+    },
+    {
+     "name": "magic",
+     "type": "NvU64",
+     "line": 713,
+     "comment": ""
+    },
+    {
+     "name": "size",
+     "type": "NvU64",
+     "line": 719,
+     "comment": ""
+    },
+    {
+     "name": "phys_start",
+     "type": "NvU64",
+     "line": 724,
+     "comment": ""
+    },
+    {
+     "name": "max_allocatable_address",
+     "type": "NvU64",
+     "line": 728,
+     "comment": ""
+    },
+    {
+     "name": "max_vidmem_page_size",
+     "type": "NvU64",
+     "line": 732,
+     "comment": ""
+    },
+    {
+     "name": "enabled",
+     "type": "bool",
+     "line": 738,
+     "comment": ""
+    },
+    {
+     "name": "node_id",
+     "type": "int",
+     "line": 739,
+     "comment": ""
+    },
+    {
+     "name": "time0_register",
+     "type": "volatile NvU32",
+     "line": 747,
+     "comment": ""
+    },
+    {
+     "name": "time1_register",
+     "type": "volatile NvU32",
+     "line": 748,
+     "comment": ""
+    },
+    {
+     "name": "peer_mappings[UVM_ID_MAX_GPUS]",
+     "type": "uvm_gpu_identity_mapping_t",
+     "line": 753,
+     "comment": ""
+    },
+    {
+     "name": "peer_gpu_mask",
+     "type": "uvm_processor_mask_t",
+     "line": 758,
+     "comment": ""
+    },
+    {
+     "name": "peer_gpu_lock",
+     "type": "uvm_spinlock_t",
+     "line": 761,
+     "comment": ""
+    },
+    {
+     "name": "max_subcontexts",
+     "type": "NvU32",
+     "line": 765,
+     "comment": ""
+    },
+    {
+     "name": "rm_address_space",
+     "type": "uvmGpuAddressSpaceHandle",
+     "line": 772,
+     "comment": ""
+    },
+    {
+     "name": "address_space_tree",
+     "type": "uvm_page_tree_t",
+     "line": 775,
+     "comment": ""
+    },
+    {
+     "name": "rm_address_space_moved_to_page_tree",
+     "type": "bool",
+     "line": 779,
+     "comment": ""
+    },
+    {
+     "name": "semaphore_pool",
+     "type": "uvm_gpu_semaphore_pool_t",
+     "line": 781,
+     "comment": ""
+    },
+    {
+     "name": "secure_semaphore_pool",
+     "type": "uvm_gpu_semaphore_pool_t",
+     "line": 783,
+     "comment": ""
+    },
+    {
+     "name": "channel_manager",
+     "type": "uvm_channel_manager_t",
+     "line": 785,
+     "comment": ""
+    },
+    {
+     "name": "pmm",
+     "type": "uvm_pmm_gpu_t",
+     "line": 787,
+     "comment": ""
+    },
+    {
+     "name": "static_flat_mapping",
+     "type": "uvm_gpu_identity_mapping_t",
+     "line": 799,
+     "comment": ""
+    },
+    {
+     "name": "array",
+     "type": "uvm_gpu_root_chunk_mapping_t",
+     "line": 805,
+     "comment": ""
+    },
+    {
+     "name": "count",
+     "type": "size_t",
+     "line": 808,
+     "comment": ""
+    },
+    {
+     "name": "bitlocks",
+     "type": "uvm_bit_locks_t",
+     "line": 811,
+     "comment": ""
+    },
+    {
+     "name": "mapping_size",
+     "type": "NvU64",
+     "line": 824,
+     "comment": ""
+    },
+    {
+     "name": "array",
+     "type": "uvm_gpu_identity_mapping_t",
+     "line": 827,
+     "comment": ""
+    },
+    {
+     "name": "count",
+     "type": "size_t",
+     "line": 830,
+     "comment": ""
+    },
+    {
+     "name": "bitlocks",
+     "type": "uvm_bit_locks_t",
+     "line": 833,
+     "comment": ""
+    },
+    {
+     "name": "dma_buffer_pool",
+     "type": "uvm_conf_computing_dma_buffer_pool_t",
+     "line": 838,
+     "comment": ""
+    },
+    {
+     "name": "iv_mem",
+     "type": "uvm_mem_t",
+     "line": 845,
+     "comment": ""
+    },
+    {
+     "name": "iv_rm_mem",
+     "type": "uvm_rm_mem_t",
+     "line": 852,
+     "comment": ""
+    },
+    {
+     "name": "enabled",
+     "type": "bool",
+     "line": 870,
+     "comment": ""
+    },
+    {
+     "name": "hw_interrupt_tree_location",
+     "type": "volatile NvU32",
+     "line": 874,
+     "comment": ""
+    },
+    {
+     "name": "mask",
+     "type": "NvU32",
+     "line": 877,
+     "comment": ""
+    },
+    {
+     "name": "error_notifier",
+     "type": "NvBool",
+     "line": 881,
+     "comment": ""
+    },
+    {
+     "name": "enabled",
+     "type": "bool",
+     "line": 899,
+     "comment": ""
+    },
+    {
+     "name": "injected_error",
+     "type": "atomic_t",
+     "line": 902,
+     "comment": ""
+    },
+    {
+     "name": "hw_interrupt_tree_location",
+     "type": "volatile NvU32",
+     "line": 906,
+     "comment": ""
+    },
+    {
+     "name": "mask",
+     "type": "NvU32",
+     "line": 909,
+     "comment": ""
+    },
+    {
+     "name": "error_notifier",
+     "type": "NvBool",
+     "line": 913,
+     "comment": ""
+    },
+    {
+     "name": "swizz_id",
+     "type": "NvU32",
+     "line": 918,
+     "comment": ""
+    },
+    {
+     "name": "rm_device",
+     "type": "uvmGpuDeviceHandle",
+     "line": 923,
+     "comment": ""
+    },
+    {
+     "name": "dir",
+     "type": "struct proc_dir_entry",
+     "line": 929,
+     "comment": ""
+    },
+    {
+     "name": "dir_symlink",
+     "type": "struct proc_dir_entry",
+     "line": 932,
+     "comment": ""
+    },
+    {
+     "name": "gpu_instance_uuid_symlink",
+     "type": "struct proc_dir_entry",
+     "line": 937,
+     "comment": ""
+    },
+    {
+     "name": "info_file",
+     "type": "struct proc_dir_entry",
+     "line": 940,
+     "comment": ""
+    },
+    {
+     "name": "perf_modules_data[UVM_PERF_MODULE_TYPE_COUNT]",
+     "type": "uvm_perf_module_data_desc_t",
+     "line": 944,
+     "comment": ""
+    },
+    {
+     "name": "dynamic_threshold",
+     "type": "uvm_perf_dynamic_threshold_t",
+     "line": 948,
+     "comment": ""
+    },
+    {
+     "name": "uvm_test_force_upper_pushbuffer_segment",
+     "type": "bool",
+     "line": 951,
+     "comment": ""
+    },
+    {
+     "name": "device_p2p_lock",
+     "type": "uvm_mutex_t",
+     "line": 955,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "nvidia_stack_s",
+   "loc": "src/nvidia/arch/nvalloc/unix/include/nv.h:335",
+   "fields": [
+    {
+     "name": "size",
+     "type": "NvU32",
+     "line": 337,
+     "comment": ""
+    },
+    {
+     "name": "top",
+     "type": "void",
+     "line": 338,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "RsResource",
+   "loc": "src/nvidia/generated/g_rs_resource_nvoc.h:256",
+   "fields": [
+    {
+     "name": "__nvoc_metadata_ptr",
+     "type": "const struct NVOC_METADATA__RsResource",
+     "line": 260,
+     "comment": ""
+    },
+    {
+     "name": "__nvoc_rtti",
+     "type": "const struct NVOC_RTTI",
+     "line": 261,
+     "comment": ""
+    },
+    {
+     "name": "__nvoc_base_Object",
+     "type": "struct Object",
+     "line": 265,
+     "comment": ""
+    },
+    {
+     "name": "__nvoc_pbase_Object",
+     "type": "struct Object",
+     "line": 268,
+     "comment": "obj super"
+    },
+    {
+     "name": "__nvoc_pbase_RsResource",
+     "type": "struct RsResource",
+     "line": 269,
+     "comment": "res"
+    },
+    {
+     "name": "pResourceRef",
+     "type": "RsResourceRef",
+     "line": 272,
+     "comment": ""
+    },
+    {
+     "name": "dtorParams",
+     "type": "struct RS_RES_DTOR_PARAMS",
+     "line": 273,
+     "comment": ""
+    },
+    {
+     "name": "bConstructed",
+     "type": "NvBool",
+     "line": 274,
+     "comment": ""
+    }
+   ]
+  },
+  {
+   "type": "nvidia_p2p_page_table",
+   "loc": "kernel-open/nvidia-peermem/nv-p2p.h:146",
+   "fields": [
+    {
+     "name": "version",
+     "type": "uint32_t",
+     "line": 147,
+     "comment": ""
+    },
+    {
+     "name": "pages",
+     "type": "struct nvidia_p2p_page",
+     "line": 149,
+     "comment": ""
+    },
+    {
+     "name": "entries",
+     "type": "uint32_t",
+     "line": 150,
+     "comment": ""
+    },
+    {
+     "name": "gpu_uuid",
+     "type": "uint8_t",
+     "line": 151,
+     "comment": ""
+    },
+    {
+     "name": "flags",
+     "type": "uint32_t",
+     "line": 152,
+     "comment": ""
+    }
+   ]
+  }
+ ]
+}

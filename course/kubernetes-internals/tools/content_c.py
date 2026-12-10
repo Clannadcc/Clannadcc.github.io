@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""参数手册 / 术语表 / 自检清单 / 结构体导读。"""
+from refs import ref, line_ref, flag, dflt, gate, FACTS
+
+HC = FACTS["handlerChain"]
+
+# 筛选标准（三个维度，每项 1-3 分）：
+#   影响大 I：改错会让集群不可用或大面积异常
+#   常调   F：生产环境中真的会去调它
+#   易误解 T：文档/直觉容易理解错的参数（单独标记 boolean）
+CRITERIA = [
+    {"k": "影响大（I）", "x": "改动后可能导致控制面不可用、Pod 大面积重启、节点被误判 NotReady。只有这类参数值得放进「先看这几个」。"},
+    {"k": "常调（F）", "x": "在容量规划、性能调优、故障规避中反复出现的参数。冷门参数即便影响大（如 etcd 压缩），也很少需要改。"},
+    {"k": "易误解（T）", "x": "名字或直觉与真实行为不一致的参数，例如 max-requests-inflight 在 APF 开启时完全不生效。"},
+]
+
+PARAMS = [
+    # ---- apiserver ----
+    {"n": "--max-requests-inflight", "c": "kube-apiserver", "d": "400", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/server/config.go", 476, "MaxRequestsInFlight"), "I": 3, "F": 2, "T": True,
+     "x": "只在 APF 关闭（FlowControl=nil）时生效。APF 默认开启，所以调它往往毫无效果 —— 这是最常见的白调参数。"},
+    {"n": "--max-mutating-requests-inflight", "c": "kube-apiserver", "d": "200", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/server/config.go", 477, "MaxMutatingRequestsInFlight"), "I": 3, "F": 2, "T": True,
+     "x": "同上，且只统计写请求。两个值相加才是总并发上限（旧模型）。"},
+    {"n": "--request-timeout", "c": "kube-apiserver", "d": "60s", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/server/config.go", 478, "RequestTimeout"), "I": 2, "F": 2, "T": False,
+     "x": "非长请求的服务端超时。注意：客户端先超时会造成「请求失败但对象已创建」的假失败。"},
+    {"n": "--min-request-timeout", "c": "kube-apiserver", "d": "1800", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/server/config.go", 479, "MinRequestTimeout"), "I": 2, "F": 1, "T": True,
+     "x": "不是「最小请求超时」，而是 watch 的 timeoutSeconds 下限。调小会让 watch 频繁重连。"},
+    {"n": "--max-request-body-bytes", "c": "kube-apiserver", "d": "3MiB", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/server/config.go", 499, "MaxRequestBodyBytes"), "I": 2, "F": 1, "T": True,
+     "x": "注释说明它是 etcd 1.5MB 建议值的两倍，因为 JSON 转 protobuf 可能膨胀。调大不会让 etcd 更能存。"},
+    {"n": "--watch-cache", "c": "kube-apiserver", "d": "true", "loc": flag("watch-cache"), "I": 3, "F": 1, "T": True,
+     "x": "关掉不是「省内存」，而是让每次 LIST 打到 etcd。只在排障缓存不一致时短暂关闭。"},
+    {"n": "--etcd-compaction-interval", "c": "kube-apiserver", "d": "5m", "loc": flag("etcd-compaction-interval"), "I": 3, "F": 1, "T": True,
+     "x": "决定历史版本保留多久。调太大 etcd 会涨盘；调太小，慢客户端 watch 会拿到 410 Gone 被迫全量 LIST。"},
+    {"n": "--etcd-servers", "c": "kube-apiserver", "d": "必填", "loc": flag("etcd-servers"), "I": 3, "F": 1, "T": False,
+     "x": "唯一必填项。写多个地址时客户端会轮询，但不会自动故障转移写请求。"},
+    {"n": "--secure-port", "c": "kube-apiserver", "d": "由 BindPort 决定", "loc": flag("secure-port"), "I": 1, "F": 1, "T": False,
+     "x": "kube-apiserver 自身没有内置 6443 默认值（6443 是 kubeadm 的约定）。"},
+    {"n": "--proxy-mode", "c": "kube-proxy", "d": "iptables（Linux）", "loc": flag("proxy-mode"), "I": 3, "F": 2, "T": True,
+     "x": "帮助文本原话：Linux 上可为 iptables（默认）、ipvs、nftables。nftables 在大规模 Service 下规则更新更快，但生态成熟度低于 iptables。"},
+    # ---- kubelet ----
+    {"n": "SyncFrequency", "c": "kubelet", "d": "1m", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "SyncFrequency"), "I": 2, "F": 2, "T": False,
+     "x": "全量对账周期。调小会让 kubelet 更「跟手」，但 apiserver 压力线性上升。"},
+    {"n": "NodeStatusUpdateFrequency", "c": "kubelet", "d": "10s", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "NodeStatusUpdateFrequency"), "I": 3, "F": 2, "T": True,
+     "x": "必须与 controller 的 nodeMonitorGracePeriod 配合。调大超过宽限期，节点会被误判 NotReady 触发驱逐。"},
+    {"n": "NodeLeaseDurationSeconds", "c": "kubelet", "d": "40", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "NodeLeaseDurationSeconds"), "I": 3, "F": 1, "T": True,
+     "x": "真正决定「多久判定失联」的是租约，不是 NodeStatusUpdateFrequency。"},
+    {"n": "RuntimeRequestTimeout", "c": "kubelet", "d": "2m", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "RuntimeRequestTimeout"), "I": 2, "F": 2, "T": False,
+     "x": "单次 CRI 调用超时。大镜像拉取失败常在这里超时，表现为 SyncPod 反复重试。"},
+    {"n": "MaxPods", "c": "kubelet", "d": "110", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "MaxPods"), "I": 2, "F": 2, "T": False,
+     "x": "影响节点容量与 Pod CIDR 规划，改它要同步改 CNI 的 IP 池大小，否则 IP 会耗尽。"},
+    {"n": "ContainerRuntimeEndpoint", "c": "kubelet", "d": "unix:///run/containerd/containerd.sock", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "ContainerRuntimeEndpoint"), "I": 3, "F": 1, "T": False,
+     "x": "1.38 默认已是 containerd；dockershim 早已移除，别再按老文档找 docker.sock。"},
+    {"n": "CgroupDriver", "c": "kubelet", "d": "cgroupfs", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "CgroupDriver"), "I": 3, "F": 1, "T": True,
+     "x": "源码默认 cgroupfs，但 kubeadm 生成 systemd。与容器运行时不一致会导致「限流/限额不生效」。"},
+    {"n": "evictionHard.memory.available", "c": "kubelet", "d": "100Mi", "loc": line_ref("pkg/kubelet/eviction/defaults_linux.go", 23, "100Mi"), "I": 3, "F": 2, "T": True,
+     "x": "基于「可分配余量」而非「已用比例」。设太大容易误驱逐，太小会整机 OOM 而不是优雅驱逐。"},
+    {"n": "evictionHard.nodefs.available", "c": "kubelet", "d": "10%", "loc": line_ref("pkg/kubelet/eviction/defaults_linux.go", 24, "10%"), "I": 2, "F": 2, "T": False,
+     "x": "磁盘压力阈值。日志暴涨的场景里，它往往比内存更早触发。"},
+    {"n": "EvictionPressureTransitionPeriod", "c": "kubelet", "d": "5m", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "EvictionPressureTransitionPeriod"), "I": 2, "F": 1, "T": True,
+     "x": "压力解除后仍保持污点 5 分钟，是防抖动设计；调成 0 会导致节点状态反复横跳。"},
+    {"n": "ContainerLogMaxSize", "c": "kubelet", "d": "10Mi", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "ContainerLogMaxSize"), "I": 1, "F": 2, "T": False,
+     "x": "单文件上限，配合 MaxFiles=5 决定单个容器日志的磁盘上限。"},
+    {"n": "HealthzPort", "c": "kubelet", "d": "10248", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "HealthzPort"), "I": 1, "F": 1, "T": True,
+     "x": "探活走 10248（免认证），业务流量走 10250（需认证），两者别混。"},
+    # ---- scheduler ----
+    {"n": "PercentageOfNodesToScore", "c": "kube-scheduler", "d": "0（自适应）", "loc": "pkg/scheduler/apis/config/types.go:265", "I": 2, "F": 2, "T": True,
+     "x": "0 不等于「不打分」，而是「按公式自适应」。公式见 algorithm.go:682：max(50-N/125, 5)，下限 100 节点。"},
+    {"n": "--kube-api-qps", "c": "kube-scheduler", "d": "见 component-base", "loc": "cmd/kube-scheduler/app/options/options.go", "I": 2, "F": 2, "T": True,
+     "x": "已被标记 deprecated，改它不一定生效；新入口是 kubeconfig 里的 QPS/Burst。源码里有 deprecated.Changed 的兼容处理。"},
+    # ---- apf ----
+    {"n": "NominalConcurrencyShares", "c": "APF", "d": "system=30 / node-high=40", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go", 174, "NominalConcurrencyShares"), "I": 3, "F": 1, "T": True,
+     "x": "是「份额」不是「上限」。按所有优先级份额比例分配并发，所以加一个优先级会稀释其他所有优先级。"},
+    {"n": "QueueLengthLimit", "c": "APF", "d": "50", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go", 181, "QueueLengthLimit"), "I": 2, "F": 1, "T": True,
+     "x": "队列满了直接拒绝（429），不是无限等待。理解这一点才能解释「为什么高峰期看到大量 429」。"},
+    # ---- feature gates ----
+    {"n": "OpportunisticBatching", "c": "feature gate", "d": "true（1.35 起 Beta）", "loc": "pkg/features/kube_features.go:" + str(gate("OpportunisticBatching")["line"]), "I": 2, "F": 1, "T": True,
+     "x": "不是编译开关：关闭只是让 Enabled() 返回 false，二进制里两份代码都在。"},
+    {"n": "PLEGOnDemandRelist", "c": "feature gate", "d": "true（1.36 起 Beta）", "loc": "pkg/features/kube_features.go:" + str(gate("PLEGOnDemandRelist")["line"]), "I": 2, "F": 1, "T": False,
+     "x": "按需 relist 单个 Pod，而不是每次事件都全量列举；大节点上能显著降低 PLEG 开销。"},
+]
+
+GLOSSARY = [
+    ("Declarative API", "声明式 API", "你描述「想要什么」，系统负责收敛；而不是你发「做什么」的命令。K8s 所有对象都是这个模型的载体。"),
+    ("Reconcile", "调谐/对账", "控制器反复比对期望状态与实际状态，并消除差异。K8s 的正确性来自反复对账，而非一次成功。"),
+    ("resourceVersion", "资源版本号", "对象每次写入都会变的字符串，实质是 etcd 的全局 ModRevision，用于乐观并发与 watch 续传。"),
+    ("Watch", "订阅", "长连接流式接口，服务端在对象变化时推送事件；支持从指定 resourceVersion 续传。"),
+    ("Informer", "本地缓存器", "client-go 的组件，把 LIST+WATCH 封装成「本地缓存 + 事件回调」，让控制器读本地而不打 apiserver。"),
+    ("Reflector", "反射器", "informer 内部负责 LIST/WATCH、断线重连、版本续传的那一层。"),
+    ("APF (API Priority and Fairness)", "API 优先级与公平性", "按 FlowSchema 给请求分类，按优先级份额排队，取代一刀切的并发上限。"),
+    ("FlowSchema", "流量模式", "把「谁访问什么资源」映射到某个 PriorityLevelConfiguration 的规则。"),
+    ("Admission", "准入", "对象落库前的最后一道可编程关卡，分变更型（可改对象）与校验型（只能拒绝）。"),
+    ("QoS Class", "服务质量等级", "由 requests 与 limits 关系自动推导的三档：Guaranteed / Burstable / BestEffort，决定驱逐顺序。"),
+    ("Eviction", "驱逐", "节点资源不足时，kubelet 主动杀掉部分 Pod 以自保。"),
+    ("Taint / Toleration", "污点/容忍", "节点给自身打标记，只有声明了容忍的 Pod 才能调度上去。"),
+    ("CRI", "容器运行时接口", "kubelet 与运行时之间的 gRPC 契约（RunPodSandbox / CreateContainer / StartContainer 等）。"),
+    ("CNI", "容器网络接口", "Pod 网络插件的标准接口，负责给 sandbox 分配 IP 与路由。"),
+    ("CSI", "容器存储接口", "存储插件的标准接口，把挂载/卸载从 kubelet 内核代码里解耦出去。"),
+    ("PLEG", "Pod 生命周期事件生成器", "kubelet 内部定期 relist 容器状态，把变化转成事件的组件。"),
+    ("Sandbox", "沙箱", "Pod 级别的运行环境（共享 network/IPC 命名空间），容器在它里面创建。"),
+    ("Assumed Pod", "假设已绑定的 Pod", "调度器在真正写 binding 之前，先在本地缓存里标记 Pod 已被该节点占用。"),
+    ("Scheduling Framework", "调度框架", "把调度拆成 PreFilter/Filter/Score/Reserve/Permit/Bind 等扩展点，插件按点插入。"),
+    ("Binding", "绑定", "把 Pod 的 nodeName 写死到某个节点的动作，是调度决策的落库形式。"),
+    ("Leader Election", "选主", "多副本组件中只有一个真正干活，靠 Lease 对象续约实现。"),
+    ("Lease", "租约", "轻量的心跳对象；节点存活判断与组件选主都基于它。"),
+    ("Compaction", "压缩", "etcd 删除历史版本，只保留最新；太旧的 resourceVersion 会失效。"),
+    ("Bookmark", "书签事件", "watch 长时间无事件时服务端推送的「心跳 + 最新版本」，防止客户端误判。"),
+    ("Feature Gate", "特性开关", "运行时布尔开关。Go 没有条件编译，关闭只影响分支走向，不影响二进制内容。"),
+    ("Graceful Deletion", "优雅删除", "先设 deletionTimestamp，等 finalizer 清空与宽限期结束才真正删除。"),
+    ("Finalizer", "终结器", "对象上的字符串列表，非空时删除会被阻塞，用于让控制器做清理。"),
+    ("OwnerReference", "属主引用", "对象间的父子关系，级联删除与垃圾回收的依据。"),
+    ("Strategic Merge Patch", "策略合并补丁", "K8s 特有的 patch 格式，用列表合并键（如 name）而不是整体替换。"),
+    ("Server-Side Apply", "服务端应用", "把字段归属（field management）交给 apiserver，解决多方写同一对象的冲突。"),
+    ("Topology Spread", "拓扑分布", "按 zone/node 等拓扑域分散 Pod，避免全部堆在一个故障域。"),
+    ("PodDisruptionBudget", "中断预算", "限制自愿中断（如 drain）时同时不可用的 Pod 数量。"),
+]
+
+CHECKLIST = [
+    {"i": "六个组件的入口与职责划分", "c": "源码支撑", "loc": "cmd/*/main.go + app/server.go", "n": "入口均为三行胶水，已逐一读取。"},
+    {"i": "过滤器链的层数与顺序", "c": "源码支撑", "loc": "staging/src/k8s.io/apiserver/pkg/server/config.go:1078", "n": "脚本统计 %d 次 handler 赋值：%d 次纯延迟埋点、%d 次过滤器包裹；%d 个 if / %d 个 else 分支（3 组二选一 + 5 处条件启用），运行时实际 19–24 层。" % (HC["assignments"], HC["latency"], HC["filters"], HC["ifBlocks"], HC["elseBlocks"])},
+    {"i": "创建请求的 17 步链路", "c": "源码支撑", "loc": "data/chains.json + 各处 ref", "n": "每跳都打开文件确认过函数体，不是根据调用图推测。"},
+    {"i": "创建时 resourceVersion 非 0 会被拒绝", "c": "源码支撑", "loc": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go:293", "n": "代码显式返回 ErrResourceVersionSetOnCreate。"},
+    {"i": "dry-run 只读不写", "c": "源码支撑", "loc": "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/dryrun.go:39", "n": "dryRun 分支走 Storage.Get 而不是写入。"},
+    {"i": "调度抽样公式 max(50-N/125,5)", "c": "源码支撑", "loc": "pkg/scheduler/algorithm.go:682", "n": "常量 100 与 5 分别在 schedule_one.go:54/:59。"},
+    {"i": "绑定是异步 goroutine", "c": "源码支撑", "loc": "pkg/scheduler/schedule_one.go:135", "n": "`go sched.runBindingCycle(...)` 显式起协程。"},
+    {"i": "SyncPod 是九步可重入事务", "c": "注释说明", "loc": "pkg/kubelet/kuberuntime/kuberuntime_manager.go:2354", "n": "注释原文列出 9 步；'retries from the top' 见同文件 1386 行注释。"},
+    {"i": "PLEG 1s relist / 3m 卡住阈值", "c": "源码支撑", "loc": "pkg/kubelet/kubelet.go:223-224", "n": "常量直接可读。"},
+    {"i": "kubelet 心跳 ticker 是 1s 而非 10s", "c": "注释说明", "loc": "pkg/kubelet/kubelet.go:2918", "n": "注释解释了原因：sync 间隔默认 10s，1s 足够。"},
+    {"i": "QoS 三档是自动推导的", "c": "源码支撑", "loc": "pkg/apis/core/v1/helper/qos/qos.go:42", "n": "ComputePodQOS 逐容器比较 requests/limits。"},
+    {"i": "APF 默认份额 system=30 / node-high=40", "c": "源码支撑", "loc": "bootstrap/default.go:174/191", "n": "bootstrap 里的建议配置，集群里可被覆盖。"},
+    {"i": "feature gate 不是编译期剪裁", "c": "源码支撑", "loc": "pkg/features/kube_features.go:1949", "n": "Enabled() 运行时查 map；Go 无 #ifdef。"},
+    {"i": "1.38 调度主流程已从 schedule_one.go 拆到 algorithm.go", "c": "源码支撑", "loc": "pkg/scheduler/algorithm.go:162", "n": "schedule_one.go 只剩编排；网上旧文章的位置已失效。"},
+    {"i": "Gang 调度（PodGroup）已进入主流程", "c": "源码支撑", "loc": "pkg/scheduler/schedule_one.go:78", "n": "ScheduleOne 按实体类型分派到 scheduleOnePodGroup。"},
+    {"i": "「几秒内完成调度到启动」", "c": "推断", "loc": "—", "n": "源码没有端到端时延常量；该量级由 watch 延迟、排队、镜像拉取共同决定，不构成 SLA。"},
+    {"i": "nftables 模式在大规模下更优", "c": "推断", "loc": "cmd/kube-proxy/app/options.go:131", "n": "帮助文本只说明可选值，未给出规模对比数据。"},
+    {"i": "默认端口 6443", "c": "未确认", "loc": "—", "n": "源码中 kube-apiserver 无内置 6443 默认值，6443 是 kubeadm 的约定，未在核心源码中确认。"},
+    {"i": "Events 默认保留 1 小时", "c": "未确认", "loc": "—", "n": "本文写作时未在 apiserver 源码中定位到明确的 TTL 常量，故标注未确认，请以集群实际配置为准。"},
+]

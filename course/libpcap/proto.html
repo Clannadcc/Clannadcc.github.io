@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · 对外协议栈 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 4</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>4 · 对外协议栈</h1>
+  <p class="lead">libpcap 对外开放的「协议」有三套，性质完全不同：一套是给人写的<b>过滤表达式语言</b>（DSL），一套是给程序读的<b>文件格式</b>，一套是给机器之间通话的<b>rpcap 网络协议</b>。混为一谈会看不懂源码结构。</p>
+
+  <div class="analogy">
+    把它当成一家物流公司对外签的三份合同：<b>过滤表达式</b>是「客户填的寄件单」——人话，但必须能被系统翻译；<b>文件格式</b>是「存档规范」——一旦定下几十年不能改；<b>rpcap</b> 是「分公司之间的对讲机协议」——有报文头、有版本号、有握手。
+  </div>
+
+  <div class="stack">
+    <div class="layer"><div class="n">① 过滤 DSL</div><div class="d"><code>tcp dst port 443</code> → 词法/语法分析 → BPF 字节码。实现：<b>scanner.l</b> + <b>grammar.y.in</b> + <b>gencode.c</b></div></div>
+    <div class="layer"><div class="n">② 文件格式</div><div class="d">classic pcap / pcapng 的字节布局。实现：<b>sf-pcap.c</b> + <b>sf-pcapng.c</b>（详见<a href="format.html">第 3 章</a>）</div></div>
+    <div class="layer"><div class="n">③ rpcap 协议</div><div class="d">TCP 上 8 字节头 + 变长负载。实现：<b>rpcap-protocol.h</b>（定义）+ <b>pcap-rpcap.c</b>（客户端）+ <b>rpcapd/</b>（服务端）</div></div>
+  </div>
+
+  <h2>① 过滤表达式语言：三层限定词</h2>
+  <p>这套语言来自 tcpdump 的 <code>pcap-filter</code>，libpcap 用 flex/bison（<code>scanner.l</code> / <code>grammar.y.in</code>）实现。它的语法骨架只有三层：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">grammar.y.in:449-605 语法骨架</span></div>
+    <pre><span class="ln">449</span>expr:	  term
+<span class="ln">588</span>term:	  rterm
+<span class="ln">591</span>head:	  pqual dqual aqual	{ QSET($$.q, $1, $2, $3); }
+<span class="ln">605</span>rterm:	  head id		{ $$ = $2; }
+<span class="ln">464</span>nid:	  ID			{ ... gen_scode(cstate, $1, ...) }
+<span class="ln">580</span>pid:	  nid
+<span class="ln">584</span>qid:	  pnum			{ ... gen_ncode(cstate, NULL, $1, ...) }</pre>
+  </div>
+
+  <p>把 <code>tcp dst port 443</code> 按这三层拆开，正好一格对一格：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:120px">成分</th><th style="width:120px">记号</th><th>本例取值</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td>协议限定</td><td class="mono">pqual</td><td><code>tcp</code></td><td>只看 TCP 协议（会生成「读 IP 头 protocol 字段」的指令）</td></tr>
+        <tr><td>方向限定</td><td class="mono">dqual</td><td><code>dst</code></td><td>目的地址/端口，而非源</td></tr>
+        <tr><td>类型限定</td><td class="mono">aqual</td><td><code>port</code></td><td>这个 <code>id</code> 是端口号而非主机名/网段</td></tr>
+        <tr><td>具体值</td><td class="mono">id</td><td><code>443</code></td><td>交给 <code>gen_scode()/gen_ncode()</code> 生成比较指令</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>三个限定词都可以省略，省略后的默认值由 <code>QSET</code> 宏填入——这就是为什么 <code>host 1.2.3.4</code> 与 <code>src or dst host 1.2.3.4</code> 等价。省略规则写在 <code>pcap-filter.manmisc.in</code>（man 页），不在代码里，属于<span class="conf note">文档约定</span>。</p>
+
+  <div class="note">
+    <b>为什么用两层工具（flex + bison）而不是手写解析：</b>过滤语言有几十个协议名关键字（<code>tcp/udp/icmp/arp/decnet/netbeui…</code>，见 <code>scanner.l</code> 中大量 <code>return XXX;</code> 返回值，脚本统计约 200 处），且有 <code>a &amp;&amp; b || c</code> 的优先级与括号。用生成器可以把「语法」与「生成字节码」这两件事彻底分开：<code>grammar.y.in</code> 只负责识别结构，<code>gencode.c</code> 只负责翻译。
+  </div>
+
+  <p>同一个表达式在编译期的去向是固定的（下一章展开）：</p>
+  <div class="seq-box">
+    <table>
+      <tbody>
+        <tr><td class="n">1</td><td>字符串  "tcp dst port 443"</td></tr>
+        <tr><td class="n">2</td><td>scanner.l   → 记号流 TCP / DST / PORT / NUM</td></tr>
+        <tr><td class="n">3</td><td>grammar.y.in → 语法树 + 调用 gen_* 生成控制流块（block）</td></tr>
+        <tr><td class="n">4</td><td>gencode.c   → 中间表示 icode（带跳转的图）</td></tr>
+        <tr><td class="n">5</td><td>optimize.c  → 优化后的 icode</td></tr>
+        <tr><td class="n">6</td><td>icode_to_fcode() → <code>struct bpf_program</code>（真字节码）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>② 文件格式：一种「必须永远兼容」的协议</h2>
+  <p>文件格式也是协议——只不过是和「未来所有读这个文件的程序」签的。它的兼容性要求写在注释里：结构体一旦发布就不能改长度。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">sf-pcap.c:162-164 兼容性约束</span></div>
+    <pre><span class="ln">162</span> <span class="cm">/* Do not change the format of this structure, in any way (this includes</span>
+<span class="ln">162</span> <span class="cm"> * changes that only affect the length of fields in this structure).</span>
+<span class="ln">163</span> <span class="cm"> * Instead, introduce a new structure, as per the above. */</span></pre>
+  </div>
+  <p>详细布局见<a href="format.html">第 3 章</a>。这里只强调一条协议层面的设计：<b>用魔数而非版本号来识别格式</b>，因为魔数能在只读到 4 字节时做出判断 <span class="cite">savefile.c:502-519</span>。</p>
+
+  <h2>③ rpcap：唯一走网络的协议</h2>
+  <p>远程抓包解决的是「我在 A 机器，想抓 B 机器的包」。B 上跑 <code>rpcapd</code>，A 上的 libpcap 通过 TCP 连过去，把「打开设备/设过滤器/读包」这些动作变成网络请求。默认端口 <code>2002</code> <span class="cite">rpcap-protocol.h:37</span>。</p>
+
+  <h3>报文头只有 8 字节</h3>
+  <div class="src">
+    <div class="src-h"><span class="path">rpcap-protocol.h:137-144 struct rpcap_header</span></div>
+    <pre><span class="ln">138</span><span class="kw">struct</span> rpcap_header
+<span class="ln">139</span>{
+<span class="ln">140</span>	uint8_t ver;		<span class="cm">/* RPCAP version number */</span>
+<span class="ln">141</span>	uint8_t type;		<span class="cm">/* RPCAP message type (error, findalldevs, ...) */</span>
+<span class="ln">142</span>	uint16_t value;		<span class="cm">/* Message-dependent value (not always used) */</span>
+<span class="ln">143</span>	uint32_t plen;		<span class="cm">/* Length of the payload of this RPCAP message */</span>
+<span class="ln">144</span>};</pre>
+  </div>
+
+  <p>请求与应答共用同一个 <code>type</code> 字段，靠最高位 <code>0x080</code> 区分方向：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">rpcap-protocol.h:367-382 消息类型</span></div>
+    <pre><span class="ln">367</span>#<span class="kw">define</span> RPCAP_MSG_IS_REPLY		0x080	<span class="cm">/* Flag indicating a reply */</span>
+<span class="ln">369</span>#<span class="kw">define</span> RPCAP_MSG_ERROR			0x01
+<span class="ln">370</span>#<span class="kw">define</span> RPCAP_MSG_FINDALLIF_REQ		0x02	<span class="cm">/* list all the remote interfaces */</span>
+<span class="ln">371</span>#<span class="kw">define</span> RPCAP_MSG_OPEN_REQ		0x03	<span class="cm">/* open a remote device */</span>
+<span class="ln">372</span>#<span class="kw">define</span> RPCAP_MSG_STARTCAP_REQ		0x04	<span class="cm">/* start a capture */</span>
+<span class="ln">373</span>#<span class="kw">define</span> RPCAP_MSG_UPDATEFILTER_REQ	0x05	<span class="cm">/* send a compiled filter */</span>
+<span class="ln">374</span><span class="kw">define</span> RPCAP_MSG_CLOSE			0x06
+<span class="ln">375</span><span class="kw">define</span> RPCAP_MSG_PACKET		0x07	<span class="cm">/* 'data' message carrying a packet */</span>
+<span class="ln">376</span><span class="kw">define</span> RPCAP_MSG_AUTH_REQ		0x08	<span class="cm">/* authentication parameters */</span>
+<span class="ln">377</span><span class="kw">define</span> RPCAP_MSG_STATS_REQ		0x09
+<span class="ln">378</span><span class="kw">define</span> RPCAP_MSG_ENDCAP_REQ		0x0A
+<span class="ln">379</span><span class="kw">define</span> RPCAP_MSG_SETSAMPLING_REQ		0x0B</pre>
+  </div>
+
+  <p>典型会话（客户端视角）：</p>
+  <div class="seq-box">
+    <table>
+      <tbody>
+        <tr><td class="n">1</td><td>TCP connect host:2002</td></tr>
+        <tr><td class="n">2</td><td>→ AUTH_REQ(0x08)          ← AUTH_REPLY，负载带 minvers/maxvers + byte_order_magic</td></tr>
+        <tr><td class="n">3</td><td>→ FINDALLIF_REQ(0x02)     ← 接口列表</td></tr>
+        <tr><td class="n">4</td><td>→ OPEN_REQ(0x03)          ← 设备参数（链路类型、snaplen、超时…）</td></tr>
+        <tr><td class="n">5</td><td>→ STARTCAP_REQ(0x04)      ← 开始抓</td></tr>
+        <tr><td class="n">6</td><td>→ UPDATEFILTER_REQ(0x05)  ← 把编译好的 BPF 字节码发过去</td></tr>
+        <tr><td class="n">7</td><td>← PACKET(0x07) × N        （服务端主动推，带时间戳与数据）</td></tr>
+        <tr><td class="n">8</td><td>→ ENDCAP_REQ(0x0A) / CLOSE(0x06)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>版本协商与字节序都做了兼容：旧服务端只支持 version 0；新服务端在 AUTH 回复里附带自己支持的版本区间与字节序魔数。</p>
+  <div class="src">
+    <div class="src-h"><span class="path">rpcap-protocol.h:81-82 / 163-166</span></div>
+    <pre><span class="ln">81</span>#<span class="kw">define</span> RPCAP_MIN_VERSION 0
+<span class="ln">82</span>#<span class="kw">define</span> RPCAP_MAX_VERSION 0
+<span class="ln">165</span>#<span class="kw">define</span> RPCAP_BYTE_ORDER_MAGIC		0xa1b2c3d4U
+<span class="ln">166</span>#<span class="kw">define</span> RPCAP_BYTE_ORDER_MAGIC_SWAPPED	0xd4c3b2a1U</pre>
+  </div>
+  <p>注释对「为什么魔数和 pcap 文件魔数一样」的回答很诚实：<i>“Any resemblance between this and the pcap file magic number is purely coincidental, trust me.”</i> <span class="cite note">rpcap-protocol.h:163-164</span> <span class="conf note">注释说明（作者玩笑）</span></p>
+
+  <div class="note warn">
+    <b>安全提醒（需要区分两件事）：</b>协议报文本身没有任何加密字段——<code>struct rpcap_auth</code> 只有 <code>type/dummy/slen1/slen2</code> 四个 16 位字段 <span class="cite">rpcap-protocol.h:335-341</span>，用户名密码是紧跟其后的长度前缀裸字符串。但 <code>rpcapd</code> 在<b>编译时带 OpenSSL</b> 的前提下支持 <code>-S</code> 把所有通信套进 SSL（即 <code>rpcaps://</code>）<span class="cite">rpcapd/rpcapd.c:158-161</span>。所以「是否明文」取决于服务端构建方式与启动参数，不是协议常量决定的。</div>
+
+  <h2>三套协议对比</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:110px">维度</th><th>过滤 DSL</th><th>文件格式</th><th>rpcap</th></tr></thead>
+      <tbody>
+        <tr><td>面向</td><td>人</td><td>程序（含未来版本）</td><td>机器之间</td></tr>
+        <tr><td>实现</td><td>flex + bison + gencode.c</td><td>sf-pcap.c / sf-pcapng.c</td><td>rpcap-protocol.h + pcap-rpcap.c</td></tr>
+        <tr><td>兼容压力</td><td>可随时加关键字</td><td><b>极强</b>，字节布局不可变</td><td>有版本协商与字节序魔数</td></tr>
+        <tr><td>失败表现</td><td>编译报错「syntax error」</td><td>打不开/读到中途错位</td><td>连接失败或协议版本不匹配</td></tr>
+        <tr><td>能否绕过</td><td>可以：直接用 <code>pcap_compile_nopcap</code> 或手写 BPF</td><td>不能，格式是唯一的</td><td>可以：本地抓包完全不用它</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>定义「人能写什么」「文件长什么样」「两台机器怎么对话」三件事的边界。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>grammar.y.in</code>、<code>scanner.l</code>、<code>rpcap-protocol.h</code>、<code>pcap-rpcap.c</code>、<code>rpcapd/</code>。</p></div>
+    <div class="c"><h4>关键参数</h4><p>rpcap 默认端口 2002；协议版本区间 0–0；报文头 8 字节（<code>ver/type/value/plen</code>）。</p></div>
+    <div class="c"><h4>调用链</h4><p>表达式：scanner → parser → gen_* → icode → fcode。rpcap：AUTH → FINDALLIF → OPEN → STARTCAP → PACKET。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>DSL 用生成器分离语法与语义；文件格式用魔数换取 4 字节内识别；rpcap 用单字节 type + 回复位实现请求/应答复用。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 以为过滤语法是 libpcap 自创（其实来自 tcpdump）；② 以为 rpcap 加密；③ 以为文件格式可以随版本改字段长度。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="format.html">3 · 文件与持久化</a> · 下一章：<a href="engine.html">5 · BPF 执行引擎</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

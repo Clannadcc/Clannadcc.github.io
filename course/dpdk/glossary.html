@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPDK · 术语表</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .term { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 14px 18px; margin-bottom: 10px; }
+  .term .en { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .term .zh { font-weight: 600; font-size: 15px; }
+  .term p { font-size: 13.5px; margin: 6px 0 0; }
+  .term .loc { font-family: var(--mono); font-size: 11.5px; color: var(--teal); margin-top: 6px; display: block; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">DPDK 源码学习报告<small>收发包全链路 · v24.03-rc3</small></div>
+  <nav class="nav">
+    <div class="nav-label">总览</div>
+    <a href="index.html">全景架构</a>
+    <a href="packet.html">收发包主流程 <span class="tag">动画</span></a>
+    <div class="nav-label">模块</div>
+    <a href="eal.html">01 EAL 与线程模型</a>
+    <a href="memory.html">02 mbuf / mempool</a>
+    <a href="ring.html">03 无锁 ring</a>
+    <a href="pmd.html">04 ethdev 与 PMD</a>
+    <a href="fastpath.html">05 高性能路径</a>
+    <a href="ops.html">06 运维与构建调试</a>
+    <div class="nav-label">工具</div>
+    <a href="structs.html">结构体浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+    <div class="nav-label">链接</div>
+    <a href="/">← 返回博客</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="crumb">course / dpdk / glossary</span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>术语表（中英对照）</h1>
+  <div class="toolbar">
+    <input type="search" id="gq" placeholder="搜索术语…">
+    <span class="count" id="gcount"></span>
+  </div>
+  <div id="terms"></div>
+
+  <div class="footer">基线 commit 80ecef6d1f71 · <a href="check.html">自检清单 →</a></div>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TERMS = [
+    ['DPDK', 'Data Plane Development Kit', '数据平面开发套件', '用户态高性能包处理框架：绕过内核网络栈，应用直接轮询网卡。核心是 EAL+内存库+ethdev+各 PMD。', '仓库根 meson.build；lib/ 目录'],
+    ['EAL', 'Environment Abstraction Layer', '环境抽象层', '初始化大页/lcore/设备的"包工头"，屏蔽 OS 差异。任何应用第一步 rte_eal_init。', 'lib/eal/linux/eal.c:967'],
+    ['PMD', 'Poll Mode Driver', '轮询模式驱动', '用户态网卡驱动，用死循环轮询描述符代替中断。drivers/net/ 下 60+ 个。', 'drivers/net/ixgbe/ixgbe_rxtx.c:1784'],
+    ['lcore', 'logical core', '逻辑核', 'DPDK 调度单位=绑死 CPU 亲和性的 pthread。主核跑控制，worker 核跑数据面。', 'lib/eal/common/eal_common_thread.c:169'],
+    ['HugePage', 'huge page / hugetlbfs', '大页', '2MB/1GB 内存页：TLB 友好、物理连续、不换出，DMA 的前提。', 'lib/eal/linux/eal_hugepage_info.c:610'],
+    ['mbuf', 'message buffer', '报文缓冲区', '128B 包描述符+数据区的组合对象。两 cacheline 布局，热字段在前 64B。', 'lib/mbuf/rte_mbuf_core.h:467'],
+    ['mempool', 'memory pool', '内存池', '定长对象仓库：per-lcore 缓存→共享 ring→大页，三层借还。', 'lib/mempool/rte_mempool.h:230'],
+    ['headroom', 'packet headroom', '包头部预留区', '数据前 128B 空位，封装外层头时 prepend 只移 data_off 不挪数据。', 'meson_options.txt:53 (pkt_mbuf_headroom)'],
+    ['data room', 'mbuf data room', 'mbuf 数据区', '默认 2048B，装以太网帧本体；巨帧用 next 链多段。', 'rte_mbuf_core.h:405'],
+    ['IOVA', 'IO Virtual Address', 'IO 虚拟地址', '设备视角的 DMA 地址。PA 模式=物理地址；VA 模式=进程虚拟地址（需 IOMMU）。', 'lib/eal/include/rte_eal.h:461 enum rte_iova_mode'],
+    ['VFIO', 'Virtual Function I/O', '虚拟功能 IO 框架', '内核提供的安全用户态驱动框架：IOMMU 限制设备 DMA 范围。', 'lib/eal/linux/eal_vfio.c:1433'],
+    ['UIO', 'Userspace I/O', '用户态 IO 框架', '老式用户态驱动方案：映射 BAR 但不管 DMA 安全，需物理地址。', 'drivers/bus/pci/linux/pci.c:74 pci_uio_map_resource'],
+    ['IOMMU', 'IO Memory Management Unit', 'IO 内存管理单元', '给设备做地址翻译+访问保护的硬件，VFIO 的硬件基础。', 'eal_vfio.c:1433 ioctl(VFIO_IOMMU_MAP_DMA)'],
+    ['DMA', 'Direct Memory Access', '直接内存访问', '网卡不经 CPU 直接读写内存。DPDK 里目标是用户态大页中的 mbuf。', 'ixgbe_rxtx.c:1902-1905 填描述符 DMA 地址'],
+    ['descriptor ring', 'RX/TX descriptor ring', '收发描述符环', '网卡与驱动共享的定长环形数组，每项存 DMA 地址+长度+状态。硬件视角的"传送带格子"。', 'drivers/net/ixgbe/ixgbe_rxtx.h (ixgbe_rx_queue)'],
+    ['DD bit', 'Descriptor Done bit', '描述符完成位', '网卡 DMA 完最后置位的状态位，CPU 轮询它判断有包/发完。软硬件间唯一同步协议。', 'ixgbe_rxtx.c:1827 IXGBE_RXDADV_STAT_DD'],
+    ['RDT / TDT', 'RX/TX Descriptor Tail register', '收发描述符尾寄存器', 'MMIO"门铃"：驱动写它告诉网卡有多少空位/待发包。批量写摊薄 PCIe 开销。', 'ixgbe_rxtx.c:1979 IXGBE_PCI_REG_WC_WRITE'],
+    ['burst', 'packet burst', '包批处理', '一次 API 调用处理一批包（l2fwd 32 个），摊薄调用/MMIO/cache 开销。', 'examples/l2fwd/main.c:51 MAX_PKT_BURST'],
+    ['rte_ring', 'lockless ring', '无锁环形队列', 'head/tail 四指针+CAS 预约+按序发布的 MPMC FIFO。mempool 底座。', 'lib/ring/rte_ring_core.h:120'],
+    ['CAS', 'Compare-And-Swap', '比较并交换', '原子指令：值等于预期才更新。ring 抢预约位的唯一竞争点。', 'lib/ring/rte_ring_c11_pvt.h:100'],
+    ['cache line', 'CPU cache line', '缓存行', 'CPU 缓存最小单位（x86 64B）。伪共享=两核写同一行互相打架。', 'config/x86/meson.build:84 RTE_CACHE_LINE_SIZE=64'],
+    ['false sharing', 'false sharing', '伪共享', '不同变量恰在同一 cacheline，多核各写各的也互相失效。RTE_CACHE_GUARD 防它。', 'lib/ring/rte_ring_core.h:130'],
+    ['RSS', 'Receive Side Scaling', '接收端扩展', '网卡按包头哈希把流分到多队列，每核一队列实现无锁并行。', 'examples/l3fwd/main.c:130 .rss_hf=RTE_ETH_RSS_IP'],
+    ['LRO', 'Large Receive Offload', '大包接收合并', '网卡把多个 TCP 段合成大包再交驱动（省 CPU，但改变包边界）。', 'ixgbe_rxtx.c:4877 dev->data->lro 分支'],
+    ['TSO', 'TCP Segmentation Offload', 'TCP 分片卸载', '应用给大段，网卡硬件切 MSS 小包。mbuf 的 tso_segsz 字段告知切多大。', 'rte_mbuf_core.h:616 tx_offload 位域'],
+    ['offload', 'hardware offload', '硬件卸载', 'checksum/VLAN/TSO 等让网卡干的活。ol_flags 传请求与结果。', 'rte_ethdev.h:1596 MBUF_FAST_FREE 等'],
+    ['MBUF_FAST_FREE', 'fast mbuf free offload', 'mbuf 快速释放', '契约型优化：同队列同池且 refcnt=1 时整批还池免检查。', 'rte_ethdev.h:1591-1596'],
+    ['scatter', 'scattered RX', '分散接收', '巨帧跨多个 mbuf 用 next 链。开了它向量收包回退标量。', 'ixgbe_rxtx.c:4887 scattered_rx 分支'],
+    ['SIMD / SSE / NEON', 'Single Instruction Multiple Data', '单指令多数据', '一条指令处理多份数据。ixgbe 向量收包一次 4 描述符。', 'drivers/net/ixgbe/ixgbe_rxtx_vec_sse.c:503'],
+    ['LPM', 'Longest Prefix Match', '最长前缀匹配', '路由查表算法：tbl24 直接索引+tbl8 扩展，多数包一次访存出结果。', 'lib/lpm/rte_lpm.h:394 lookupx4'],
+    ['run-to-completion', 'run-to-completion model', '一跑到底模型', '一个核从收到发全程处理一个包，不跨核交接。l2fwd 即此模型。', 'examples/l2fwd/main.c:201-299'],
+    ['primary / secondary', 'DPDK multi-process', '主/从进程', '主进程建大页共享配置，从进程 attach 同一内存（pdump/proc-info 靠它）。', 'lib/eal/linux/eal.c:376 rte_config_init'],
+    ['BDF', 'Bus:Device.Function', 'PCI 设备地址', '如 0000:03:00.0。生产用它钉设备，别依赖会漂移的 port_id。', 'usertools/dpdk-devbind.py'],
+    ['TSC', 'Time Stamp Counter', '时间戳计数器', 'CPU 周期计数器，rte_rdtsc 读取。l2fwd 用它做 100µs 定时不系统调用。', 'examples/l2fwd/main.c:238 rte_rdtsc'],
+    ['telemetry', 'DPDK telemetry', '遥测接口', '运行时 Unix socket JSON 接口，旁路查统计不打断转发。', 'lib/eal/linux/eal.c:1316；usertools/dpdk-telemetry.py']
+  ];
+  var q = '';
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function render() {
+    var rows = TERMS.filter(function (t) {
+      return !q || t.join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    document.getElementById('terms').innerHTML = rows.map(function (t) {
+      return '<div class="term"><span class="zh">' + esc(t[0]) + '</span> <span class="en">' + esc(t[1]) + ' · ' + esc(t[2]) + '</span><p>' + esc(t[3]) + '</p><span class="loc">' + esc(t[4]) + '</span></div>';
+    }).join('');
+    document.getElementById('gcount').textContent = rows.length + ' / ' + TERMS.length + ' 条';
+  }
+  document.getElementById('gq').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); render(); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · 底层执行引擎：BPF 编译与虚拟机 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 5</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>5 · 底层执行引擎：BPF 编译与虚拟机</h1>
+  <p class="lead">你写 <code>tcp port 80</code>，内核里跑的却是一段 20 多条指令的迷你汇编。<code>gencode.c</code>（10,642 行，全仓最大文件）就是那个「高级语言 → 汇编」的编译器，<code>bpf_filter.c</code> 是执行它的虚拟机。</p>
+
+  <div class="analogy">
+    BPF 像一台<b>只有 11 种动作的验货机</b>：只能「取第 N 字节」「和常数比」「跳转」「返回通过/拒绝」，连循环都没有。<code>gencode.c</code> 是把你的中文验货要求翻译成这台机器的操作手册；<code>optimize.c</code> 是帮你合并重复检查、删掉永远走不到的分支的「流程优化师」。
+  </div>
+
+  <h2>作用是什么</h2>
+  <p>把「人类可读的过滤条件」变成「能在内核里以线速执行、且绝对不会越界读内存的字节码」。三个子职责：</p>
+  <ol>
+    <li><b>编译</b>（gencode.c）：表达式 → 中间表示 <code>icode</code>（带跳转的有向图）</li>
+    <li><b>优化</b>（optimize.c）：常量折叠、删除死代码、合并相同块</li>
+    <li><b>执行</b>（bpf_filter.c）：在内核里（下推成功）或在用户态逐包跑</li>
+  </ol>
+
+  <h2>编译：一条表达式的六步</h2>
+  <div class="src">
+    <div class="src-h"><span class="path">gencode.c:940-990 pcap_compile() 主干</span></div>
+    <pre><span class="ln">942</span>	<span class="kw">if</span> (init_linktype(&amp;cstate, p) == -1) {	<span class="cm">/* ① 按 DLT 设偏移基准 */</span>
+<span class="ln">946</span>	<span class="kw">if</span> (pcap_parse(scanner, &amp;cstate) != 0) {	<span class="cm">/* ② 词法+语法分析 */</span>
+<span class="ln">959</span>		cstate.ic.root = gen_retblk(&amp;cstate, cstate.snaplen);	<span class="cm">/* ③ 空表达式=全通过 */</span>
+<span class="ln">967</span>	<span class="kw">if</span> (optimize &amp;&amp; !cstate.no_optimize) {
+<span class="ln">968</span>		<span class="kw">if</span> (bpf_optimize(&amp;cstate.ic, p-&gt;errbuf) == -1) {	<span class="cm">/* ④ 优化 */</span>
+<span class="ln">983</span>	program-&gt;bf_insns = icode_to_fcode(&amp;cstate.ic,
+<span class="ln">984</span>	    cstate.ic.root, &amp;len, p-&gt;errbuf);			<span class="cm">/* ⑤ 图 → 线性字节码 */</span>
+<span class="ln">990</span>	program-&gt;bf_len = len;</pre>
+  </div>
+
+  <p>第 ① 步是整个编译器最容易被忽略的前提：<b>过滤器必须知道链路层类型</b>，因为它决定了「IP 头从第几个字节开始」。这就是为什么 <code>pcap_compile()</code> 拒绝未激活的句柄：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">gencode.c:862-869 未激活直接拒绝</span></div>
+    <pre><span class="ln">862</span>	<span class="kw">if</span> (!p-&gt;activated) {
+<span class="ln">863</span>		(void)snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+<span class="ln">864</span>		    <span class="st">"not-yet-activated pcap_t passed to pcap_compile"</span>);
+<span class="ln">865</span>		<span class="kw">return</span> (PCAP_ERROR);</pre>
+  </div>
+
+  <h3>中间表示 icode 与最终 fcode 的区别</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:130px">阶段</th><th style="width:180px">数据结构</th><th>形态</th><th style="width:200px">为什么需要</th></tr></thead>
+      <tbody>
+        <tr><td>icode</td><td><code>struct icode</code> / <code>struct block</code></td><td>有向图，每个 block 带 stmts 与真/假两条边</td><td>优化需要「看全局」：合并等价块、判断可达性</td></tr>
+        <tr><td>fcode</td><td><code>struct bpf_program</code></td><td>线性数组 <code>{code, jt, jf, k}</code></td><td>内核只接受线性指令流，跳转只能是相对偏移</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>线性化由 <code>icode_to_fcode()</code> 完成，它实现在 <b>optimize.c</b> 而不是 gencode.c（很多人会找错文件）：<span class="cite">optimize.c:2857</span></p>
+
+  <h3>指令只有 4 个字段</h3>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap/bpf.h:239-244 struct bpf_insn</span></div>
+    <pre><span class="ln">239</span><span class="kw">struct</span> bpf_insn {
+<span class="ln">240</span>	u_short	code;
+<span class="ln">241</span>	u_char 	jt;
+<span class="ln">242</span>	u_char 	jf;
+<span class="ln">243</span>	bpf_u_int32 k;
+<span class="ln">244</span>};</pre>
+  </div>
+  <p><code>jt</code>/<code>jf</code> 是 <code>u_char</code>，所以<b>单条条件跳转最远只能跳 255 条指令</b>。表达式特别长时编译器会拆成多级跳转（<code>longjt</code>/<code>longjf</code> 字段就是为此存在）。这也是「过滤器太复杂就下推不到内核」的根因之一。</p>
+
+  <h2>优化：两轮扫描 + 块合并</h2>
+  <div class="src">
+    <div class="src-h"><span class="path">optimize.c:2247-2276 bpf_optimize()</span></div>
+    <pre><span class="ln">2258</span>	opt_loop(&amp;opt_state, ic, 0);
+<span class="ln">2259</span>	opt_loop(&amp;opt_state, ic, 1);
+<span class="ln">2260</span>	intern_blocks(&amp;opt_state, ic);
+<span class="ln">2267</span>	opt_root(&amp;ic-&gt;root);</pre>
+  </div>
+  <p>为什么跑两轮 <code>opt_loop</code>：第一轮只做控制流化简（<code>do_stmts=0</code>），第二轮连语句一起折叠（<code>do_stmts=1</code>）。第一轮的结果会改变可达性，第二轮才能在此基础上继续化简——这是典型的「不动点迭代」写法，一轮不够。</p>
+  <p>具体优化手段可以在同文件里看到实现：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:150px">函数</th><th style="width:80px">行号</th><th>做什么</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">opt_peep()</td><td class="mono">857</td><td>窥孔优化：相邻指令的局部替换（如 常量比较合并）</td></tr>
+        <tr><td class="mono">opt_deadstores()</td><td class="mono">1420</td><td>删除之后不会被读的 store（死存储消除）</td></tr>
+        <tr><td class="mono">opt_blk()</td><td class="mono">1450</td><td>单块化简</td></tr>
+        <tr><td class="mono">intern_blocks()</td><td class="mono">—</td><td>结构等价的两个块合并成一个</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>一个实际后果：</b>优化后如果整个表达式恒为假，<code>pcap_compile</code> 直接报错而不是返回一段「永远拒绝」的代码：<i>“expression rejects all packets”</i> <span class="cite">gencode.c:975-979</span>。这就是为什么 <code>host 1.2.3.4 and not host 1.2.3.4</code> 会在编译期失败。
+  </div>
+
+  <h2>执行：一台没有循环的虚拟机</h2>
+  <div class="src">
+    <div class="src-h"><span class="path">bpf_filter.c:87-130 解释器主循环</span></div>
+    <pre><span class="ln">95</span>	<span class="kw">if</span> (pc == 0)
+<span class="ln">99</span>		<span class="kw">return</span> (u_int)-1;	<span class="cm">/* 无过滤器 = 全通过 */</span>
+<span class="ln">100</span>	A = 0;
+<span class="ln">101</span>	X = 0;
+<span class="ln">107</span>	<span class="kw">for</span> (;;) {
+<span class="ln">108</span>		++pc;
+<span class="ln">109</span>		<span class="kw">switch</span> (pc-&gt;code) {
+<span class="ln">111</span>		<span class="kw">default</span>: abort();
+<span class="ln">113</span>		<span class="kw">case</span> BPF_RET|BPF_K: <span class="kw">return</span> (u_int)pc-&gt;k;
+<span class="ln">121</span>		<span class="kw">case</span> BPF_LD|BPF_W|BPF_ABS:
+<span class="ln">122</span>			k = pc-&gt;k;
+<span class="ln">123</span>			<span class="kw">if</span> (k &gt; buflen || <span class="kw">sizeof</span>(int32_t) &gt; buflen - k) {
+<span class="ln">124</span>				<span class="kw">return</span> 0;
+<span class="ln">125</span>			}
+<span class="ln">126</span>			A = EXTRACT_LONG(&amp;p[k]);</pre>
+  </div>
+
+  <p>三个关键点：</p>
+  <ul>
+    <li><b>两个 32 位寄存器</b> <code>A</code>（累加器）和 <code>X</code>（索引），外加 16 个字的暂存 <code>mem[BPF_MEMWORDS]</code>。没有栈、没有函数调用。</li>
+    <li><b>没有循环</b>：BPF 只有前向跳转，因此执行时间有严格上限（指令数 × 单条耗时）。这是它能在内核里安全运行的根本前提。</li>
+    <li><b>越界即拒绝</b>：每次读内存都先做 <code>k &gt; buflen || sizeof &gt; buflen - k</code> 检查，不满足直接 <code>return 0</code>（拒绝该包）。注意它也没报错——<b>截断的包被静默拒绝</b>，这是 snaplen 设太小时的隐蔽后果。</li>
+  </ul>
+
+  <div class="note warn">
+    <b>这条检查的实际影响：</b>如果表达式要读第 34 字节（TCP 目的端口），而你 <code>snaplen=20</code>，那所有包都会因为 <code>buflen - k</code> 不足被拒绝，表现为「过滤器一个包都抓不到」。这不是 bug，是设计：宁可拒绝，不可越界。
+  </div>
+
+  <h3>同一段字节码，两个执行位置</h3>
+  <div class="stack">
+    <div class="layer"><div class="n">内核态</div><div class="d">通过 <code>setsockopt(SO_ATTACH_FILTER)</code> 装进 socket <span class="cite">pcap-linux.c:5820</span>。包在进入环形缓冲<b>之前</b>就被丢弃，省掉拷贝与内存带宽——这才是「内核过滤快」的真实原因，不是「内核代码优化得好」。</div></div>
+    <div class="layer"><div class="n">用户态</div><div class="d">同一个 <code>pcapint_filter()</code> 在回调前执行 <span class="cite">savefile.c:680-681</span>。离线读文件时<b>只能</b>走这条路，因为没有内核参与。</div></div>
+  </div>
+
+  <h2>校验：为什么不信任自己生成的代码</h2>
+  <div class="src">
+    <div class="src-h"><span class="path">optimize.c:2926-2939 安装前先校验</span></div>
+    <pre><span class="ln">2931</span>	<span class="kw">if</span> (!pcapint_validate_filter(fp-&gt;bf_insns, fp-&gt;bf_len)) {
+<span class="ln">2932</span>		snprintf(p-&gt;errbuf, <span class="kw">sizeof</span>(p-&gt;errbuf),
+<span class="ln">2933</span>		    <span class="st">"BPF program is not valid"</span>);
+<span class="ln">2934</span>		<span class="kw">return</span> (-1);</pre>
+  </div>
+  <p>即使代码是自己 <code>pcap_compile</code> 出来的，装之前也要过一遍 <code>pcapint_validate_filter()</code> <span class="cite">bpf_filter.c:407</span>——因为调用方可能绕过编译器直接塞一个手写 <code>bpf_program</code> 进来。校验内容包含：跳转不越界、最后一条必须是 <code>RET</code>、操作码合法。</p>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>把过滤表达式编译成可在内核线速执行、且内存安全的定长字节码，并提供用户态等价解释器。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>gencode.c</code>（编译器）、<code>optimize.c</code>（优化 + 线性化 + 校验入口）、<code>bpf_filter.c</code>（虚拟机）。</p></div>
+    <div class="c"><h4>关键参数</h4><p><code>optimize</code>（是否优化）、<code>netmask</code>（广播判定）、snaplen（决定 RET 的返回值上限）。</p></div>
+    <div class="c"><h4>调用链</h4><p><code>pcap_compile</code> → <code>init_linktype</code> → <code>pcap_parse</code> → <code>bpf_optimize</code> → <code>icode_to_fcode</code> → <code>pcap_setfilter</code> → <code>SO_ATTACH_FILTER</code>。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>无循环 + 前向跳转保证可静态验证执行时间；线性化后才能下推内核；两套执行位置共用一份字节码，保证行为一致。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 以为表达式与链路类型无关；② 以为优化只影响速度（它还会让「恒假」表达式在编译期报错）；③ 忽略 snaplen 截断导致过滤器全线拒绝。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="proto.html">4 · 对外协议</a> · 下一章：<a href="fastpath.html">6 · 高性能路径</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

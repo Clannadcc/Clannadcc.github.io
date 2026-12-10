@@ -1,0 +1,230 @@
+# -*- coding: utf-8 -*-
+"""模块 1-3 的内容（架构 / 主流程 / 存储）。所有 loc 均由 refs 生成并校验。"""
+from refs import ref, line_ref, flag, dflt, gate, loc, FACTS
+
+HC = FACTS["handlerChain"]
+
+CFG = "staging/src/k8s.io/apiserver/pkg/server/config.go"
+STORE = "staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go"
+CACHER = "staging/src/k8s.io/apiserver/pkg/storage/cacher/cacher.go"
+REG = "staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go"
+ALG = "pkg/scheduler/algorithm.go"
+S1 = "pkg/scheduler/schedule_one.go"
+KUBELET = "pkg/kubelet/kubelet.go"
+
+M1 = {
+    "id": "m1",
+    "nav": "01 架构与进程模型",
+    "tag": "ARCHITECTURE",
+    "title": "六个进程，各自只干一件事",
+    "lead": "Kubernetes 不是一个巨大的程序。它是一组各自独立编译、独立崩溃、独立重启的进程，它们之间唯一稳定的共同语言，是「存在 apiserver 里的那些对象」。",
+    "analogy": "把它想成一家公司：apiserver 是前台兼档案室（所有请求都要在这里登记），etcd 是保险库（唯一真正存东西的地方），scheduler 是派单员（只看哪个工位空着），controller-manager 是巡检员（不停比对「应该」和「实际」），kubelet 是车间主任（在自己那台机器上真的把活干出来），kube-proxy 是交换机房（负责网络规则）。",
+    "def": "控制面（control plane）负责决定「应该发生什么」，节点组件（node components）负责「让它发生」。两者之间没有直接 RPC —— 节点只 watch apiserver，控制面也只读 apiserver。这个「一切经过 apiserver」的约束，是整套系统可观测、可扩展、可恢复的根源。",
+    "purpose": [
+        {"t": "p", "x": "要理解 K8s，先接受一件事：<b>没有任何一个进程知道全局真相</b>。每个组件都只持有一份「可能略微过期」的本地缓存，然后各自朝它认为正确的方向推一把。系统的正确性来自「反复对账」，而不是来自「一次协调」。"},
+        {"t": "tbl", "head": ["进程", "角色", "状态", "崩溃了会怎样"], "rows": [
+            ["kube-apiserver", "唯一读写入口，做认证/鉴权/准入/持久化", "无状态（可多副本）", "客户端请求失败；节点与控制面「断联」，但已运行的容器不受影响"],
+            ["etcd", "唯一持久化存储，Raft 三副本", "有状态（quorum）", "整个集群变成只读不可用；多数派丢失则数据可能回滚"],
+            ["kube-scheduler", "给未绑定的 Pod 选节点", "无状态（选主）", "新 Pod 一直 Pending，已运行的没事"],
+            ["kube-controller-manager", "几十个控制器，做「期望→实际」收敛", "无状态（选主）", "扩缩容/滚动更新停摆，已运行的没事"],
+            ["kubelet", "节点代理，调 CRI 拉容器", "有状态（本地）", "该节点上的 Pod 无人看管，不会自动迁移（除非加了 taint 驱逐）"],
+            ["kube-proxy", "维护 Service 的转发规则", "无状态（本地规则）", "该节点上新连接不通，旧连接可能还在"],
+        ]},
+        {"t": "note", "kind": "src", "x": "六个入口都是「三行 main」：解析命令行 → 构造 Options → 交给 component-base 的统一 CLI 框架。例如 <code>" + ref("cmd/kube-apiserver/apiserver.go", "main") + "</code> 里只有 <code>app.NewAPIServerCommand()</code> 和 <code>cli.Run(command)</code>。"},
+    ],
+    "files": [
+        {"loc": ref("cmd/kube-apiserver/apiserver.go", "main"), "what": "apiserver 入口，三行胶水"},
+        {"loc": ref("cmd/kube-apiserver/app/server.go", "Run"), "what": "真正的启动流程：建配置 → 建服务链 → 起 HTTP"},
+        {"loc": ref("cmd/kube-scheduler/scheduler.go", "main"), "what": "调度器入口"},
+        {"loc": ref("cmd/kubelet/kubelet.go", "main"), "what": "kubelet 入口"},
+        {"loc": ref("cmd/kube-proxy/proxy.go", "main"), "what": "kube-proxy 入口"},
+        {"loc": ref("pkg/scheduler/scheduler.go", "Run"), "what": "调度器主循环：队列 Run + 单 goroutine 调度"},
+        {"loc": ref(KUBELET, "syncLoop"), "what": "kubelet 主循环：一个 select 监听四类事件"},
+    ],
+    "params": [
+        {"name": "HealthzPort", "default": "10248", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "HealthzPort"), "note": "kubelet 健康检查端口；探活打这里而不是 10250"},
+        {"name": "NodeLeaseDurationSeconds", "default": "40", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "NodeLeaseDurationSeconds"), "note": "节点心跳租约时长，决定「多久判定 NotReady」"},
+        {"name": "SyncFrequency", "default": "1m", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "SyncFrequency"), "note": "kubelet 全量对账周期"},
+        {"name": "--etcd-servers", "default": "无（必填）", "loc": flag("etcd-servers"), "note": "apiserver 唯一必须指定的后端地址"},
+    ],
+    "flow": [
+        "apiserver 启动：<code>NewAPIServerCommand</code> → <code>Run</code> → <code>CreateServerChain</code> → 三个 apiserver 串联（kube-apiserver / kube-aggregator / apiextensions）",
+        "每个 apiserver 都调用 <code>DefaultBuildHandlerChain</code> 包一层过滤器，再挂上各自的 REST 路由",
+        "scheduler 启动：连 apiserver 建 informer → 起 <code>SchedulingQueue.Run</code> → <code>go wait.UntilWithContext(ScheduleOne, 0)</code> 死循环取队列",
+        "kubelet 启动：注册 CRI 客户端 → 建 podManager → <code>syncLoop</code> 里 <code>select</code> 四个 channel（配置更新 / 定时 sync / housekeeping / PLEG 事件）",
+    ],
+    "why": [
+        {"t": "p", "x": "为什么必须以 apiserver 为唯一入口？因为一旦允许组件直连 etcd，就会出现「谁先写谁赢」的竞态，且权限、审计、准入全部失效。把入口收窄成一个，才能在这一层做认证、鉴权、配额、审计、限流 —— 这就是所谓「API 驱动的架构」。"},
+        {"t": "p", "x": "为什么 apiserver 无状态、etcd 有状态？无状态进程可以随便加副本、随便重启，扩容只需要加机器；把「有状态」这一唯一难点压缩到 etcd 一个组件里，运维复杂度就从 N 个组件降到 1 个。"},
+    ],
+    "pitfalls": [
+        {"wrong": "apiserver 是单点，挂了集群就废了", "right": "apiserver 可以多副本（无状态，前置 LB）；真正的单点是 etcd 的 quorum。apiserver 全挂时，已运行的 Pod 仍在跑，只是没人能改状态。", "loc": ref("cmd/kube-apiserver/app/server.go", "CreateServerChain")},
+        {"wrong": "kubelet 是以 DaemonSet 方式跑的", "right": "kubelet 先于集群存在，由 systemd 直接拉起（或 kubeadm 的静态 Pod 方式）。它不能依赖 apiserver 来被调度，否则就是鸡生蛋问题。", "loc": ref(KUBELET, "Run")},
+        {"wrong": "控制器之间会互相调用", "right": "控制器之间不直接通信，只通过「读写 apiserver 上的对象」间接协作。ReplicaSet 控制器不会去通知调度器，它只是创建 Pod，然后调度器 watch 到了。", "loc": ref("pkg/controller/replicaset/replica_set.go", "syncReplicaSet")},
+    ],
+}
+
+# ---------------- 主流程 17 步（动画数据） ----------------
+STEPS = [
+    {"n": 1, "phase": "请求", "actor": "kubectl", "title": "把 YAML 变成一次 REST 调用",
+     "loc": ref("cmd/kubectl/kubectl.go", "main"), "io": "pod.yaml → POST /api/v1/namespaces/demo/pods",
+     "why": "kubectl 不做任何「这个 Pod 能不能创建」的判断，它只是序列化 + 发请求。所有判断都在服务端，这样 kubectl 版本和集群版本可以不一致。",
+     "fast": False},
+    {"n": 2, "phase": "请求", "actor": "apiserver", "title": "过滤器链：%d 次包裹，运行时约 19–24 层" % HC["filters"],
+     "loc": ref(CFG, "DefaultBuildHandlerChain"), "io": "TCP 连接 → 带 user.Info 与 RequestInfo 的 context",
+     "why": "脚本统计：该函数内共 %d 次 handler 赋值，其中 %d 次是纯延迟埋点、%d 次是真正的过滤器；%d 个 if 与 %d 个 else 分支意味着有 3 组二选一 + 5 处按配置启用，所以运行时实际层数是浮动的。每一层只干一件事，可单独开关。" % (HC["assignments"], HC["latency"], HC["filters"], HC["ifBlocks"], HC["elseBlocks"]),
+     "fast": True, "fastNote": "健康探针（system:probes）命中 exempt 优先级，不等 seat 直接过。"},
+    {"n": 3, "phase": "请求", "actor": "apiserver", "title": "认证：你是谁",
+     "loc": line_ref(CFG, 1132, "WithAuthentication"), "io": "Authorization: Bearer … → user.Info",
+     "why": "认证失败不会直接返回，而是交给 failedHandler 再补一条审计事件 —— 失败也要留痕。",
+     "fast": False},
+    {"n": 4, "phase": "请求", "actor": "apiserver", "title": "APF：排队而不是拒绝",
+     "loc": line_ref(CFG, 1105, "WithPriorityAndFairness"), "io": "已认证请求 → 拿到 seat，或 429",
+     "why": "先按 FlowSchema 分类，再按优先级分队列，用「公平排队」而不是简单并发上限。简单上限会让一个坏客户端把所有人一起拖死。",
+     "fast": True, "fastNote": "exempt 级别（探针、system:masters）不排队。"},
+    {"n": 5, "phase": "请求", "actor": "apiserver", "title": "鉴权：你能不能",
+     "loc": line_ref(CFG, 1091, "WithAuthorization"), "io": "user.Info + 动词 + 资源 → allow/deny",
+     "why": "鉴权在限流之后、准入之前。顺序不能反：不知道你是谁就没法判断配额，没通过鉴权就不该消耗昂贵的准入计算。",
+     "fast": False},
+    {"n": 6, "phase": "校验", "actor": "apiserver", "title": "路由到 createHandler",
+     "loc": ref("staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go", "CreateResource"), "io": "HTTP body → runtime.Object",
+     "why": "handler 只负责 HTTP 语义（解码、超时、dry-run 重放、响应协商），业务规则在下一层的 registry。",
+     "fast": False},
+    {"n": 7, "phase": "校验", "actor": "apiserver", "title": "变更型准入：补默认值",
+     "loc": line_ref("staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go", 203, "mutatingAdmission.Admit"), "io": "缺字段的对象 → 补全后的对象",
+     "why": "这是整条链上唯一允许「改对象」的地方，且必须幂等 —— 因为它可能被重试。",
+     "fast": False},
+    {"n": 8, "phase": "校验", "actor": "apiserver", "title": "策略校验 + 字段合法性",
+     "loc": line_ref(REG, 619, "rest.BeforeCreate"), "io": "对象 → 通过 / 422",
+     "why": "BeforeCreate 管元数据与策略（命名、namespace 是否存在），真正的字段校验在 validation.go。两层分开，是为了让内置资源和 CRD 复用同一套流程。",
+     "fast": False},
+    {"n": 9, "phase": "落库", "actor": "apiserver", "title": "dry-run 在这里分叉",
+     "loc": ref("staging/src/k8s.io/apiserver/pkg/registry/generic/registry/dryrun.go", "Create"), "io": "dryRun 标志 → 读 or 写",
+     "why": "`--dry-run=server` 会完整跑完准入和校验，只把最后一步「写」换成「读」。所以它能查出 webhook 会拒绝你，但不产生任何副作用。",
+     "fast": False},
+    {"n": 10, "phase": "落库", "actor": "apiserver", "title": "写 etcd：CAS 而不是覆盖",
+     "loc": ref(STORE, "Create"), "io": "protobuf 字节 → etcd revision",
+     "why": "创建语义被表达成「该 key 的 ModRevision 必须等于 0」，即 key 不存在才写。并发创建同名对象时，输的一方拿到 AlreadyExists，而不是互相覆盖。",
+     "fast": False},
+    {"n": 11, "phase": "广播", "actor": "apiserver", "title": "watch cache 扇出",
+     "loc": ref(CACHER, "dispatchEvents"), "io": "一条 etcd 事件 → N 个客户端的 watch 流",
+     "why": "如果没有这层缓存，1000 个 kubelet 就是 1000 条 etcd watch。Cacher 把「一份存储」变成「一份缓存 + 多次扇出」。",
+     "fast": True, "fastNote": "LIST 直接读内存快照，根本不碰 etcd。"},
+    {"n": 12, "phase": "调度", "actor": "scheduler", "title": "入队：按优先级排",
+     "loc": ref("pkg/scheduler/backend/queue/scheduling_queue.go", "Add"), "io": "informer Add 事件 → PriorityQueue 中的 podInfo",
+     "why": "调度器不为每个 Pod 起 goroutine，而是「一个队列 + 一个循环」。队列里分 active / backoff / unschedulable 三个区，避免反复重试打爆调度器。",
+     "fast": False},
+    {"n": 13, "phase": "调度", "actor": "scheduler", "title": "过滤：抽样而不是全量",
+     "loc": ref(ALG, "findNodesThatFitPod"), "io": "全部节点 → 可行节点集合",
+     "why": "过滤是 O(节点数)，必须抽样。默认按 max(50-N/125, 5)% 取样，但至少 100 个节点。小集群因此全量，大集群不会线性变慢。",
+     "fast": True, "fastNote": "找到第一个可行节点且插件不要求打分时，直接返回（first-fit）。"},
+    {"n": 14, "phase": "调度", "actor": "scheduler", "title": "打分与选优",
+     "loc": ref(ALG, "SchedulePod"), "io": "可行节点 → 最高分节点",
+     "why": "只对抽样出的可行节点打分；若可行节点只有 1 个，跳过整个打分阶段。",
+     "fast": True, "fastNote": "OpportunisticBatching 开启时，同批次 Pod 复用上一次的调度结果缓存。"},
+    {"n": 15, "phase": "绑定", "actor": "scheduler", "title": "先假设，再异步绑定",
+     "loc": line_ref(S1, 142, "go sched.runBindingCycle"), "io": "选中节点 → 缓存中标记已占用 → 后台 POST /binding",
+     "why": "这是全流程最巧妙的一步：先在本地缓存里「假装」Pod 已经在这个节点上，下一个 Pod 立刻就能看到资源被占，不必等 apiserver 写完。代价是失败要回滚。",
+     "fast": False},
+    {"n": 16, "phase": "执行", "actor": "kubelet", "title": "watch 到自己的 Pod",
+     "loc": ref(KUBELET, "syncLoopIteration"), "io": "podManager 里出现 nodeName=自己 → 一次 SyncPod",
+     "why": "kubelet 不接收「指令」，而是自己发现「这个 Pod 归我」。同一个 Pod 由工作队列串行处理，天然避免并发 sync 同一对象。",
+     "fast": False},
+    {"n": 17, "phase": "执行", "actor": "kubelet→CRI", "title": "SyncPod：九步事务",
+     "loc": ref("pkg/kubelet/kuberuntime/kuberuntime_manager.go", "SyncPod"), "io": "期望状态 vs 实际 PodStatus → sandbox + 容器 running",
+     "why": "注释里明写九步，但它是「可重入事务」：任何一步失败就整轮重来，靠幂等收敛，不靠回滚。",
+     "fast": False},
+]
+
+M2 = {
+    "id": "m2",
+    "nav": "02 主流程：一次 apply",
+    "tag": "HAPPY PATH",
+    "title": "一个 Pod 从 YAML 到 running，中间过了 17 道手",
+    "lead": "这是全站最重要的一节。看完你应该能回答：为什么我 kubectl apply 之后要等几秒？为什么 Pod 会卡在 Pending？为什么明明创建成功了容器却没起？",
+    "analogy": "像寄一件国际快递：你填单（kubectl）→ 前台录入系统（apiserver）→ 安检（准入）→ 入库（etcd）→ 分拣中心派单（scheduler）→ 站点签收（kubelet）→ 快递员送上门（CRI）。每一步都可能卡住，而且卡在不同地方的排查手段完全不同。",
+    "def": "Kubernetes 的写入路径是「同步到持久化，异步到实际执行」。`kubectl apply` 返回时，只保证对象已经存进 etcd，<b>不保证</b>它已经被调度、更不保证容器已经起来。这三件事分别由三个不同的进程在之后几秒内完成。",
+    "purpose": [
+        {"t": "p", "x": "这一节用一条时间轴把 17 步串起来，并标注了「快路径」——在特定条件下会被跳过或加速的步骤。点上面的播放按钮可以看完整流程，切换「快/慢」会高亮出差异。"},
+        {"t": "note", "kind": "infer", "x": "「几秒」的量级是推断：源里没有端到端时延常量，它由 watch 延迟、调度排队、镜像拉取共同决定，通常会随集群规模与镜像大小剧烈变化。不要把它当 SLA。"},
+    ],
+    "files": [
+        {"loc": ref(CFG, "DefaultBuildHandlerChain"), "what": "过滤器链：一个请求进门要过的所有关卡"},
+        {"loc": ref("staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go", "CreateResource"), "what": "create 语义的 HTTP 层"},
+        {"loc": ref(REG, "Create"), "what": "通用 CRUD 语义（命名、TTL、错误翻译）"},
+        {"loc": ref(STORE, "Create"), "what": "落到 etcd 的最后一步"},
+        {"loc": ref(ALG, "SchedulePod"), "what": "调度决策全部逻辑"},
+        {"loc": ref(S1, "ScheduleOne"), "what": "调度编排：取队列 → 调度 → 绑定"},
+        {"loc": ref(KUBELET, "SyncPod"), "what": "kubelet 侧的事务脚本"},
+        {"loc": ref("pkg/kubelet/kuberuntime/kuberuntime_manager.go", "SyncPod"), "what": "九步落容器"},
+    ],
+    "params": [
+        {"name": "--request-timeout", "default": "60s", "loc": line_ref(CFG, 478, "RequestTimeout"), "note": "非长请求的服务端写超时；客户端先超时会造成「请求失败但对象已创建」"},
+        {"name": "--min-request-timeout", "default": "1800", "loc": line_ref(CFG, 479, "MinRequestTimeout"), "note": "watch 的 timeoutSeconds 下限，也是「为什么 watch 不会永远挂着」"},
+        {"name": "RuntimeRequestTimeout", "default": "2m", "loc": dflt("pkg/kubelet/apis/config/v1beta1/defaults.go", "RuntimeRequestTimeout"), "note": "单次 CRI 调用超时，镜像大时最先撞到它"},
+        {"name": "--max-request-body-bytes", "default": "3MiB", "loc": line_ref(CFG, 499, "MaxRequestBodyBytes"), "note": "注释说明：etcd 建议 1.5MB，JSON→proto 转码可能体积翻倍，所以给 2 倍余量"},
+    ],
+    "flow": [s["title"] for s in STEPS],
+    "why": [
+        {"t": "p", "x": "<b>为什么写入要同步到 etcd 才返回？</b>因为返回成功就必须意味着「这个对象以后一定还在」。如果先返回再异步写，客户端会看到「创建成功但对象消失」，所有依赖创建成功的编排都会错乱。"},
+        {"t": "p", "x": "<b>为什么调度和执行要异步？</b>因为它们慢且可能失败多次。把「记录意图」和「实现意图」解耦，是 K8s 能容忍节点掉线、镜像拉取失败、调度无解的前提：意图永久有效，实现反复重试。"},
+        {"t": "p", "x": "<b>为什么绑定要「假设」？</b>因为调度器缓存是它自己的世界。若不做 assume，两个 Pod 可能在同一瞬间被调度到同一个只剩 1 核的节点上 —— 缓存没来得及更新。assume 把「预留」变成一次本地原子写。"},
+    ],
+    "pitfalls": [
+        {"wrong": "apply 返回成功就说明容器起来了", "right": "apply 成功只到第 10 步。之后还有调度（可能 Pending）、绑定、kubelet 拉镜像（可能 ImagePullBackOff）、CRI 启动（可能 CrashLoopBackOff）。", "loc": ref(STORE, "Create")},
+        {"wrong": "Pod 卡 Pending 是 kubelet 的问题", "right": "Pending 意味着还没绑定节点，此时 kubelet 完全没参与。要看的是 scheduler 的 Events（FailedScheduling）。", "loc": ref(ALG, "SchedulePod")},
+        {"wrong": "创建时带上 resourceVersion 更安全", "right": "创建时带非 0 的 resourceVersion 会被直接拒绝（ErrResourceVersionSetOnCreate）。版本号只对更新有意义。", "loc": ref(STORE, "Create")},
+    ],
+}
+
+M3 = {
+    "id": "m3",
+    "nav": "03 存储层：etcd 与缓存",
+    "tag": "STORAGE",
+    "title": "真正的数据库只有 etcd，但读的人从不直接找它",
+    "lead": "etcd 存的是「key → 一段 protobuf 字节」，K8s 存的是「对象」。中间那一层翻译、加密、版本号、缓存，全在 apiserver 里。",
+    "analogy": "etcd 是保险库的保险箱，只认编号和铁盒；apiserver 是柜员，负责把「客户资料」装进铁盒、登记编号、并且在大厅里放一份常用资料的复印件（watch cache），大部分人查资料根本不用进保险库。",
+    "def": "存储层分三段：<b>registry</b>（对象语义）→ <b>storage.Interface</b>（KV 语义 + watch 语义）→ <b>etcd3 client</b>（Raft + MVCC）。resourceVersion 就是 etcd 的 ModRevision，是整套并发控制的唯一真相。",
+    "purpose": [
+        {"t": "p", "x": "为什么读不直接打 etcd？因为 LIST 一个有几万 Pod 的集群，每次都读 etcd 会直接把 etcd 打崩，而且 etcd 的读也要走 Raft 读索引。watch cache 让 LIST 变成一次内存快照拷贝。"},
+        {"t": "tbl", "head": ["操作", "走哪条路", "源码"], "rows": [
+            ["GET 单个对象", "watch cache（命中则直接返回），未命中回落 etcd", ref(CACHER, "GetList")],
+            ["LIST", "watch cache 内存快照 + 按 resourceVersion 做一致性校验", ref(CACHER, "GetList")],
+            ["WATCH", "watch cache 补历史 + 挂到 dispatcher 收增量", ref(CACHER, "Watch")],
+            ["CREATE", "etcd 事务：ModRevision == 0 才写", ref(STORE, "Create")],
+            ["UPDATE", "etcd 事务：ModRevision == 旧版本 才写", ref(STORE, "GuaranteedUpdate")],
+            ["DELETE", "etcd 事务：ModRevision == 旧版本 才删", ref(STORE, "Delete")],
+        ]},
+        {"t": "note", "kind": "comment", "x": "源码注释原话：" + "「" + "Cacher is responsible for serving WATCH and LIST requests for a given resource from its internal cache and updating its cache in the background based on the underlying storage contents." + "」（" + ref(CACHER, "Cacher") + "）"},
+    ],
+    "files": [
+        {"loc": ref(STORE, "GuaranteedUpdate"), "what": "带重试的更新：读 → 改 → CAS，冲突就重来"},
+        {"loc": ref(STORE, "Get"), "what": "单对象读，带一致性选项"},
+        {"loc": ref(CACHER, "NewCacherFromConfig"), "what": "缓存初始化：按资源建环形缓冲"},
+        {"loc": ref(CACHER, "processEvent"), "what": "把 etcd 事件塞进缓存并更新 resourceVersion"},
+        {"loc": ref(CACHER, "Watch"), "what": "watch 的入口：先补历史再订阅"},
+        {"loc": ref("vendor/go.etcd.io/etcd/client/v3/kubernetes/client.go", "OptimisticPut"), "what": "CAS 的真实展开：If(ModRevision==rev).Then(Put)"},
+    ],
+    "params": [
+        {"name": "--watch-cache", "default": "true", "loc": flag("watch-cache"), "note": "关掉会让每次 LIST 打到 etcd；只在排障时短暂关闭"},
+        {"name": "--etcd-compaction-interval", "default": "5m", "loc": flag("etcd-compaction-interval"), "note": "etcd 历史版本压缩间隔，决定「能 watch 到多久以前的版本」"},
+        {"name": "DefaultCompactInterval", "default": "5 * time.Minute", "loc": line_ref("staging/src/k8s.io/apiserver/pkg/storage/storagebackend/config.go", 39, "5 * time.Minute"), "note": "上面那个 flag 的默认值来源"},
+        {"name": "--watch-cache-max-events", "default": "见 options", "loc": flag("watch-cache-max-events"), "note": "单资源缓存事件上限；注释说明缓存大小现在是动态的，旧 flag 已废弃"},
+    ],
+    "flow": [
+        "写：registry → storage.Interface.Create → 编码 protobuf →（可选）加密 transform → etcd txn(ModRevision==0) → 返回 revision",
+        "读：Cacher.GetList 命中 → 返回内存快照；未命中 → 回落 etcd3.Get → 顺手填缓存",
+        "watch：Cacher.Watch → 从缓存补齐 since 之后的事件 → 注册到 watcher 列表 → 后续事件由 dispatchEvents 广播",
+        "压缩：etcd 定期 compaction，把 5 分钟前的历史版本删掉；太旧的 resourceVersion 会得到 410 Gone，客户端必须重新 LIST",
+    ],
+    "why": [
+        {"t": "p", "x": "<b>为什么 resourceVersion 不透明？</b>因为它就是 etcd 的全局单调 revision。K8s 故意不承诺它是数字、不承诺连续，这样后端换成别的存储时语义不用变。"},
+        {"t": "p", "x": "<b>为什么 LIST 也要带 resourceVersion？</b>带上 `resourceVersion=0` 表示「我接受任意旧数据」，可以完全走缓存；带上具体值表示「必须至少这么新」，缓存不够新就得等或回落 etcd。这就是 `--resource-version` 与分页 continue token 的来源。"},
+        {"t": "p", "x": "<b>为什么更新要 GuaranteedUpdate 而不是简单 PUT？</b>因为读-改-写之间有窗口。它把「读到的版本」带进事务做比较，冲突就重新读、重新改，直到成功或用尽重试。"},
+    ],
+    "pitfalls": [
+        {"wrong": "etcd 里存的是 YAML/JSON", "right": "存的是 protobuf 编码的对象，且 key 形如 /registry/pods/<ns>/<name>。用 etcdctl 看到的是乱码，这是正常的。", "loc": ref(STORE, "Create")},
+        {"wrong": "LIST 慢就该关掉 watch cache", "right": "关掉只会更慢，且把压力全推给 etcd。LIST 慢通常是分页没做好或客户端没带 resourceVersion=0。", "loc": flag("watch-cache")},
+        {"wrong": "watch 断了会丢事件", "right": "watch 带 resourceVersion 续传，从断点继续；只有版本已被压缩（410 Gone）才必须重新 LIST。", "loc": ref(CACHER, "Watch")},
+    ],
+}

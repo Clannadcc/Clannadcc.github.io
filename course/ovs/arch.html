@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模块 1 · 进程模型 — OVS 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+  .chain { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 4px 0; margin: 16px 0; }
+  .chain-row { display: grid; grid-template-columns: 1fr 150px; gap: 12px; padding: 9px 18px; border-bottom: 1px dashed var(--line); font-size: 13.5px; align-items: baseline; }
+  .chain-row:last-child { border-bottom: none; }
+  .chain-row .f { font-family: var(--mono); font-size: 12.4px; }
+  .chain-row .w { font-family: var(--mono); font-size: 11.5px; color: var(--teal); text-align: right; }
+  .chain-row.deep-1 { padding-left: 34px; }
+  .chain-row.deep-2 { padding-left: 54px; background: var(--surface-2); }
+  .chain-row.deep-3 { padding-left: 74px; }
+  .cls-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+  .cls-card .n { font-family: var(--mono); font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .cls-card .d { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">OVS 源码学习报告<small>commit e77c3bac9 · v4.0.90</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 进程模型</a>
+    <a href="packet.html">2 · 数据包生命周期</a>
+    <a href="ovsdb.html">3 · OVSDB</a>
+    <a href="ofproto.html">4 · OpenFlow 协议栈</a>
+    <a href="datapath.html">5 · Datapath 接口层</a>
+    <div class="nav-label">手册</div>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+  </nav>
+</aside>
+
+<main class="main">
+
+  <div class="topbar">
+    <div class="crumb">/ arch.html · 模块 1</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>模块 1 · 整体架构与进程模型</h1>
+  <p class="lead">先搞清楚"到底有几个程序在跑、谁说了算"。这一节不讲任何转发逻辑，只讲组织关系——但它是后面所有内容的地基。</p>
+
+  <h2>一、用一个类比建立直觉</h2>
+
+  <div class="card">
+    <div class="card-h">OVS 是一家快递公司</div>
+    <ul style="margin-bottom:0">
+      <li><strong>Controller（SDN 控制器）</strong> = 总部。只下发"分拣规则"，从不碰包裹。</li>
+      <li><strong>ovs-vswitchd</strong> = 分公司经理。把总部的规则翻译成分拣机能懂的语言；遇到没见过的地址，亲自判断一次。</li>
+      <li><strong>datapath（内核模块）</strong> = 分拣机。每秒几百万次照表执行，<strong>完全不思考</strong>。</li>
+      <li><strong>ovsdb-server</strong> = 档案室。存"有几条传送带、几个出货口、限速多少"。</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    记住这句话，后面所有性能问题都能归到它：<b>分拣机不会思考，经理不搬包裹。</b>这条边界就是"控制面 / 数据面"的分界线。
+  </div>
+
+  <h2>二、源码里到底有几个进程</h2>
+
+  <p>答案是<strong>三个独立进程 + 一个内核模块</strong>，彼此之间<strong>没有函数调用，只有 socket</strong>。<span class="badge src">源码</span></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>进程</th><th>入口</th><th>和谁说话</th><th>协议</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ovsdb-server</td><td class="mono">ovsdb/ovsdb-server.c:713 main()</td><td>所有客户端</td><td>JSON-RPC over unix socket</td></tr>
+        <tr><td class="mono">ovs-vswitchd</td><td class="mono">vswitchd/ovs-vswitchd.c:80 main()</td><td>ovsdb-server（客户端）<br>datapath（netlink）</td><td>OVSDB / Generic Netlink</td></tr>
+        <tr><td class="mono">controller</td><td>第三方程序</td><td>ovs-vswitchd</td><td>OpenFlow over TCP 6653</td></tr>
+        <tr><td class="mono">datapath</td><td>内核模块（不在本仓库）</td><td>ovs-vswitchd、网卡</td><td>netlink + skb</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="vsctl">一个反直觉的点：vswitchd 不读配置文件</h3>
+
+  <p>它把自己注册成 OVSDB 的<strong>只读副本 + 写入者</strong>，并用一把名为 <code>ovs_vswitchd</code> 的数据库锁保证单实例：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">vswitchd/bridge.c:436-442 · bridge_init()</span></div>
+<pre><span class="ln">436</span>void
+<span class="ln">437</span>bridge_init(const char *remote)
+<span class="ln">438</span>{
+<span class="ln">439</span>    idl = ovsdb_idl_create(remote, &amp;ovsrec_idl_class, true, true);
+<span class="ln">440</span>    idl_seqno = ovsdb_idl_get_seqno(idl);
+<span class="ln">441</span>    ovsdb_idl_set_lock(idl, "ovs_vswitchd");
+<span class="ln">442</span>    ovsdb_idl_verify_write_only(idl);</pre>
+  </div>
+
+  <p>第二个 vswitchd 启动时抢不到锁，会在主循环里检测到并<strong>自废武功</strong>——把所有网桥都销毁然后直接 return：</p>
+
+  <div class="src folded">
+    <div class="src-h"><span class="path">vswitchd/bridge.c:3373-3394 · bridge_run()</span></div>
+<pre><span class="ln">3373</span>    if (ovsdb_idl_is_lock_contended(idl)) {
+<span class="ln">3374</span>        static struct vlog_rate_limit rl = VLOG_RATE_LIMIT_INIT(1, 1);
+<span class="ln">3377</span>        VLOG_ERR_RL(&amp;rl, "another ovs-vswitchd process is running, "
+<span class="ln">3378</span>                    "disabling this process (pid %ld) until it goes away",
+<span class="ln">3379</span>                    (long int) getpid());
+<span class="ln">3381</span>        HMAP_FOR_EACH_SAFE (br, node, &amp;all_bridges) {
+<span class="ln">3382</span>            bridge_destroy(br, false);
+<span class="ln">3383</span>        }
+<span class="ln">3388</span>        return;</pre>
+  </div>
+
+  <div class="note warn">
+    <b>由此可得</b>：想靠"起两个 ovs-vswitchd 做高可用"是不可行的，它设计上就是单活。要冗余只能在进程管理层面（systemd 重启）+ 配置恢复层面（<code>flow-restore-wait</code>）做。
+  </div>
+
+  <h2 id="bridge">三、启动链：从 main() 到一个能转发包的 datapath</h2>
+
+  <p>这是本模块最该背下来的东西，<strong>七层套娃</strong>，每一层都在解决一个不同的问题：</p>
+
+  <div class="chain">
+    <div class="chain-row"><span class="f">main() — 建 unixctl、daemonize</span><span class="w">ovs-vswitchd.c:80</span></div>
+    <div class="chain-row"><span class="f">bridge_init(remote) — 连 OVSDB、加锁、注册命令</span><span class="w">:122 → bridge.c:436</span></div>
+    <div class="chain-row"><span class="f">while (!exiting) { run / wait / poll_block }</span><span class="w">:125-149</span></div>
+    <div class="chain-row deep-1"><span class="f">bridge_run() — idl_run() 拉配置</span><span class="w">bridge.c:3362</span></div>
+    <div class="chain-row deep-2"><span class="f">bridge_run__() — 遍历所有网桥</span><span class="w">:3341</span></div>
+    <div class="chain-row deep-3"><span class="f">ofproto_type_run(type) / ofproto_run(br)</span><span class="w">:3351 / :3357</span></div>
+    <div class="chain-row deep-3"><span class="f">bridge_reconfigure() → ofproto_create()</span><span class="w">:863 → :936</span></div>
+    <div class="chain-row deep-2"><span class="f">ofproto_create() → class-&gt;construct()</span><span class="w">ofproto.c:484 → :558</span></div>
+    <div class="chain-row deep-1"><span class="f">open_dpif_backer() → 真正建 datapath</span><span class="w">ofproto-dpif.c:1801</span></div>
+  </div>
+
+  <h3>关键一跳：datapath_type 决定走哪条代码路径</h3>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto.c:457-460 · ofproto_normalize_type()</span></div>
+<pre><span class="ln">457</span>const char *
+<span class="ln">458</span>ofproto_normalize_type(const char *type)
+<span class="ln">459</span>{
+<span class="ln">460</span>    return type &amp;&amp; type[0] ? type : "system";
+<span class="ln">461</span>}</pre>
+  </div>
+
+  <p>就这四行，决定了 OVS 的两种人生：<strong>空字符串 → <code>system</code>（内核 datapath）；显式写 <code>netdev</code> → 用户态 datapath（DPDK / AF_XDP）</strong>。</p>
+
+  <div class="note danger">
+    <b>最常见的配置事故</b>：配了 DPDK 却没生效。九成原因是 <code>Bridge.datapath_type</code> 没设成 <code>netdev</code>——它默认是空字符串，也就是 <code>system</code>。DPDK 的 <code>dpdk-init</code> 只是把网卡驱动接管了，桥没切到 netdev 就还是走内核。
+  </div>
+
+  <h3 id="kernel">open_dpif_backer：真正把数据面建起来的地方</h3>
+
+  <p><code>ofproto_create()</code> 里最后一行 <code>ofproto-&gt;ofproto_class-&gt;construct(ofproto)</code>（<code>ofproto.c:558</code>）是所有重活的入口。到了 <code>ofproto-dpif</code> 的 <code>construct()</code>（<code>ofproto-dpif.c:1791</code>），第一件事就是开 datapath：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif.c:757-805 · open_dpif_backer()</span></div>
+<pre><span class="ln">757</span>    backer_name = xasprintf("ovs-%s", type);
+<span class="ln">759</span>    /* Remove any existing datapaths, since we assume we're the only
+<span class="ln">760</span>     * userspace controlling the datapath. */
+<span class="ln">762</span>    dp_enumerate_names(type, &amp;names);
+<span class="ln">773</span>        if (dpif_open(name, type, &amp;old_dpif)) { ... }
+<span class="ln">774</span>            dpif_delete(old_dpif);
+<span class="ln">782</span>    error = dpif_create_and_open(backer_name, type, &amp;backer-&gt;dpif);
+<span class="ln">790</span>    backer-&gt;udpif = udpif_create(backer, backer-&gt;dpif);
+<span class="ln">800</span>    backer-&gt;recv_set_enable = !ofproto_get_flow_restore_wait();
+<span class="ln">804</span>        dpif_flow_flush(backer-&gt;dpif);
+<span class="ln">829</span>    error = dpif_recv_set(backer-&gt;dpif, backer-&gt;recv_set_enable);
+<span class="ln">838</span>        udpif_set_threads(backer-&gt;udpif, n_handlers, n_revalidators);</pre>
+  </div>
+
+  <p>五行代码，五个关键事实：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>行号</th><th>动作</th><th>为什么你该关心</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">:757</td><td>名字拼成 <code>ovs-system</code></td><td><code>ovs-dpctl show</code> 里看到的那个 datapath 名字来源</td></tr>
+        <tr><td class="mono">:762-777</td><td>删除同类型下<strong>其它</strong> datapath</td><td>注释原文："we assume we're the only userspace controlling the datapath"。多实例共享会互相踩</td></tr>
+        <tr><td class="mono">:782</td><td><code>dpif_create_and_open()</code></td><td>建立与内核/netdev 的连接，类型串（system/netdev）在这里生效</td></tr>
+        <tr><td class="mono">:790</td><td><code>udpif_create()</code></td><td>创建 upcall 处理引擎，后面 handler/revalidator 线程都挂在它下面</td></tr>
+        <tr><td class="mono">:829</td><td><code>dpif_recv_set()</code></td><td><strong>打开 upcall 通道</strong>，内核从此开始往用户态送包</td></tr>
+        <tr><td class="mono">:804</td><td><code>dpif_flow_flush()</code></td><td>每次启动清空内核流表 → "重启后首包变慢"是设计行为</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>四、三层"插件表"：OVS 可移植性的秘密</h2>
+
+  <p>OVS 用三组函数指针（本质是 C 的虚表）把所有平台差异抽掉了：</p>
+
+  <div class="grid c3">
+    <div class="cls-card">
+      <div class="n">ofproto_class</div>
+      <div class="d"><code>ofproto/ofproto-provider.h</code><br><strong>只有 1 个实现</strong>：<code>ofproto_dpif_class</code>（<code>ofproto-dpif.c:7462</code>，注册于 <code>ofproto.c:345</code>）</div>
+    </div>
+    <div class="cls-card">
+      <div class="n">dpif_class</div>
+      <div class="d"><code>lib/dpif-provider.h</code><br><code>dpif_netlink_class</code>（<code>dpif-netlink.c:3664</code>，名字 <code>"system"</code>）<br><code>dpif_netdev_class</code>（<code>dpif-netdev.c</code>）</div>
+    </div>
+    <div class="cls-card">
+      <div class="n">netdev_class</div>
+      <div class="d"><code>lib/netdev-provider.h</code><br><code>netdev-linux</code> / <code>netdev-dpdk</code> / <code>netdev-dummy</code> / <code>netdev-afxdp</code></div>
+    </div>
+  </div>
+
+  <div class="src">
+    <div class="src-h"><span class="path">lib/dpif-netlink.c:3664-3670 · dpif_netlink_class</span></div>
+<pre><span class="ln">3664</span>const struct dpif_class dpif_netlink_class = {
+<span class="ln">3665</span>    "system",
+<span class="ln">3666</span>    false,                      /* cleanup_required */
+<span class="ln">3667</span>    NULL,                       /* init */
+<span class="ln">3668</span>    dpif_netlink_enumerate,
+<span class="ln">3669</span>    NULL,
+<span class="ln">3670</span>    dpif_netlink_open,</pre>
+  </div>
+
+  <p>注意 <code>:3665</code> 这个字符串——它就是 <code>datapath_type</code> 里的 <code>"system"</code>。类型名和实现是通过这个字段绑定的，<strong>不是靠 <code>if/else</code> 判断</strong>。</p>
+
+  <div class="note">
+    <span class="badge inf">推断</span> 这套三重虚表是 OVS 能同时支持 Linux 内核、DPDK、AF_XDP、用户态 socket、FreeBSD/NetBSD 的根本原因：换数据面只需要换 <code>dpif_class</code> + <code>netdev_class</code>，9543 行的 <code>ofproto.c</code> 一行都不用改。<b>源码里没有直接这么写</b>，是基于注册表结构的判断。
+  </div>
+
+  <h2 id="threads">五、线程模型：谁在并发</h2>
+
+  <p><code>ovs-vswitchd</code> 是<strong>多线程 + 每线程 poll loop</strong>，没有事件循环库（不用 libevent），全靠手写的 <code>run()/wait()/poll_block()</code> 三件套：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">vswitchd/ovs-vswitchd.c:125-149 · main 主循环</span></div>
+<pre><span class="ln">125</span>    while (!exit_args.exiting) {
+<span class="ln">127</span>        memory_run();
+<span class="ln">136</span>        bridge_run();
+<span class="ln">137</span>        unixctl_server_run(unixctl);
+<span class="ln">138</span>        netdev_run();
+<span class="ln">140</span>        memory_wait();
+<span class="ln">141</span>        bridge_wait();
+<span class="ln">142</span>        unixctl_server_wait(unixctl);
+<span class="ln">143</span>        netdev_wait();
+<span class="ln">148</span>        poll_block();          <span class="cm">/* 阻塞到有事件，超时由 wait 注册 */</span>
+<span class="ln">149</span>    }</pre>
+  </div>
+
+  <p>除了主线程，还有两类工作线程，数量在 <code>udpif_set_threads()</code> 里算出来：</p>
+
+  <div class="src">
+    <div class="src-h"><span class="path">ofproto/ofproto-dpif-upcall.c:707-721 · udpif_set_threads()</span></div>
+<pre><span class="ln">707</span>        int threads = MAX(count_cpu_cores(), 2);
+<span class="ln">709</span>        n_revalidators_requested = MAX(n_revalidators_, 0);
+<span class="ln">710</span>        n_handlers_requested = MAX(n_handlers_, 0);
+<span class="ln">712</span>        if (!n_revalidators_requested) {
+<span class="ln">713</span>            n_revalidators_requested = n_handlers_requested
+<span class="ln">714</span>                    ? MAX(threads - (int) n_handlers_requested, 1)
+<span class="ln">715</span>                    : threads / 4 + 1;
+<span class="ln">716</span>        }
+<span class="ln">718</span>        if (!n_handlers_requested) {
+<span class="ln">719</span>            n_handlers_requested = MAX(threads -
+<span class="ln">720</span>                                       (int) n_revalidators_requested, 1);
+<span class="ln">721</span>        }</pre>
+  </div>
+
+  <p>即<strong>默认 revalidator ≈ 核数/4+1，剩下的都给 handler</strong>。这两个值可由 <code>other_config:n-handler-threads</code> / <code>n-revalidator-threads</code> 覆盖（<code>ofproto/ofproto.c:821-822</code>）。</p>
+
+  <h2>六、常见误区</h2>
+
+  <div class="card">
+    <div class="card-h">① 以为 handler 线程越多越快</div>
+    <p style="margin-bottom:0">内核 datapath 的 upcall 队列是 per-CPU 的，handler 数超过核数只会增加锁竞争。而且还有 <code>dpif_handlers_set()</code>（<code>upcall.c:742</code>）这一层限制。64 核机器设 128 个 handler 不会更快。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-h">② 以为 ovs-vswitchd 重启不影响流量</div>
+    <p style="margin-bottom:0"><code>open_dpif_backer()</code> 启动时会 <code>dpif_flow_flush()</code>（<code>:804</code>）把内核流表清空。所以重启后所有流都要重新 upcall。要平滑，用 <code>other_config:flow-restore-wait=true</code>——但注意此时 <code>recv_set_enable=false</code>（<code>:800</code>），<strong>upcall 也不收</strong>，等于黑洞，必须配合流表恢复流程使用。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-h">③ 以为 ofproto 和 ofproto-dpif 是两个实现</div>
+    <p style="margin-bottom:0"><code>ofproto.c</code> 只是<strong>通用框架</strong>（端口管理、流表容器、OpenFlow 消息处理骨架），<code>ofproto-dpif.c</code> 是它唯一的 backend。二者不是"两层可替换实现"，而是"框架 + 唯一实现"。历史上曾有 <code>ofproto-netdev</code> 等，现已合并。</p>
+  </div>
+
+  <div class="footer">
+    Open vSwitch source study · commit <a href="#">e77c3bac9</a> · v4.0.90<br>
+    本页源码引用：ovs-vswitchd.c / bridge.c / ofproto.c / ofproto-dpif.c / dpif-netlink.c / ofproto-dpif-upcall.c
+  </div>
+
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

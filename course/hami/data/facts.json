@@ -1,0 +1,2406 @@
+{
+ "meta": {
+  "version": "v2.11.0",
+  "head": "57bccfc9380f49f4cdea4bb7240e4e73333f1fd6 2026-12-07 19:26:33 +0000",
+  "coreHead": "f0288c05339a5bbd568e534141688978a2b45c4f",
+  "goFiles": 167,
+  "goLoc": 52282,
+  "cFiles": 49,
+  "cLoc": 19437,
+  "vendors": [
+   "amd",
+   "ascend",
+   "awsneuron",
+   "biren",
+   "cambricon",
+   "enflame",
+   "googletpu",
+   "hygon",
+   "iluvatar",
+   "kunlun",
+   "metax",
+   "mthreads",
+   "nvidia",
+   "tecorigin",
+   "vastai"
+  ]
+ },
+ "symbols": {
+  "scheduler_main_start": {
+   "loc": "cmd/scheduler/main.go:160",
+   "line": 160,
+   "text": "func start(ctx context.Context) error {"
+  },
+  "extenderRouter": {
+   "loc": "cmd/scheduler/main.go:304",
+   "line": 304,
+   "text": "func extenderRouter(s *scheduler.Scheduler) *httprouter.Router {"
+  },
+  "clusterRouter": {
+   "loc": "cmd/scheduler/main.go:315",
+   "line": 315,
+   "text": "func clusterRouter(s *scheduler.Scheduler) *httprouter.Router {"
+  },
+  "NewScheduler": {
+   "loc": "pkg/scheduler/scheduler.go:173",
+   "line": 173,
+   "text": "func NewScheduler() *Scheduler {"
+  },
+  "SchedulerStart": {
+   "loc": "pkg/scheduler/scheduler.go:924",
+   "line": 924,
+   "text": "func (s *Scheduler) Start() error {"
+  },
+  "RegisterFromNodeAnnotations": {
+   "loc": "pkg/scheduler/scheduler.go:1048",
+   "line": 1048,
+   "text": "func (s *Scheduler) RegisterFromNodeAnnotations() {"
+  },
+  "register": {
+   "loc": "pkg/scheduler/scheduler.go:1097",
+   "line": 1097,
+   "text": "func (s *Scheduler) register(labelSelector labels.Selector) {"
+  },
+  "WatchAllocateTimeouts": {
+   "loc": "pkg/scheduler/scheduler.go:1081",
+   "line": 1081,
+   "text": "func (s *Scheduler) WatchAllocateTimeouts() {"
+  },
+  "webhookHandle": {
+   "loc": "pkg/scheduler/webhook.go:65",
+   "line": 65,
+   "text": "func (h *webhook) Handle(ctx context.Context, req admission.Request) admission.Response {"
+  },
+  "handleUpdate": {
+   "loc": "pkg/scheduler/webhook.go:214",
+   "line": 214,
+   "text": "func (h *webhook) handleUpdate(ctx context.Context, req admission.Request, pod *corev1.Pod) admission.Response {"
+  },
+  "schedulerOwnedAnnotation": {
+   "loc": "pkg/scheduler/webhook.go:311",
+   "line": 311,
+   "text": "func schedulerOwnedAnnotation(pod *corev1.Pod) (string, bool) {"
+  },
+  "canWriteNodes": {
+   "loc": "pkg/scheduler/webhook.go:253",
+   "line": 253,
+   "text": "func canWriteNodes(ctx context.Context, user authenticationv1.UserInfo) bool {"
+  },
+  "fitResourceQuota": {
+   "loc": "pkg/scheduler/webhook.go:356",
+   "line": 356,
+   "text": "func fitResourceQuota(pod *corev1.Pod) error {"
+  },
+  "injectSuperpodAffinity": {
+   "loc": "pkg/scheduler/webhook.go:389",
+   "line": 389,
+   "text": "func injectSuperpodAffinity(pod *corev1.Pod) {"
+  },
+  "PredicateRoute": {
+   "loc": "pkg/scheduler/routes/route.go:53",
+   "line": 53,
+   "text": "func PredicateRoute(s *scheduler.Scheduler) httprouter.Handle {"
+  },
+  "BindRoute": {
+   "loc": "pkg/scheduler/routes/route.go:115",
+   "line": 115,
+   "text": "func Bind(s *scheduler.Scheduler) httprouter.Handle {"
+  },
+  "maxRequestSize": {
+   "loc": "pkg/scheduler/routes/route.go:35",
+   "line": 35,
+   "text": "const maxRequestSize = 1024 * 1024 // 1MB limit"
+  },
+  "Filter": {
+   "loc": "pkg/scheduler/scheduler.go:1943",
+   "line": 1943,
+   "text": "func (s *Scheduler) Filter(args extenderv1.ExtenderArgs) (*extenderv1.ExtenderFilterResult, error) {"
+  },
+  "authoritativePod": {
+   "loc": "pkg/scheduler/scheduler.go:1893",
+   "line": 1893,
+   "text": "func (s *Scheduler) authoritativePod(claimed *corev1.Pod) (*corev1.Pod, error) {"
+  },
+  "Bind": {
+   "loc": "pkg/scheduler/scheduler.go:1743",
+   "line": 1743,
+   "text": "func (s *Scheduler) Bind(args extenderv1.ExtenderBindingArgs) (*extenderv1.ExtenderBindingResult, error) {"
+  },
+  "verifyBindTarget": {
+   "loc": "pkg/scheduler/scheduler.go:1709",
+   "line": 1709,
+   "text": "func (s *Scheduler) verifyBindTarget(args extenderv1.ExtenderBindingArgs, current *corev1.Pod) error {"
+  },
+  "acquireNodeLocks": {
+   "loc": "pkg/scheduler/scheduler.go:1679",
+   "line": 1679,
+   "text": "func (s *Scheduler) acquireNodeLocks(node *corev1.Node, pod *corev1.Pod) error {"
+  },
+  "calcScore": {
+   "loc": "pkg/scheduler/score.go:515",
+   "line": 515,
+   "text": "func (s *Scheduler) calcScore(nodes *map[string]*NodeUsage, resourceReqs device.PodDeviceRequests, task *corev1.Pod, failedNodes map[string]string) (*policy.NodeScoreList, error) {"
+  },
+  "calcScoreWithOptions": {
+   "loc": "pkg/scheduler/score.go:519",
+   "line": 519,
+   "text": "func (s *Scheduler) calcScoreWithOptions(nodes *map[string]*NodeUsage, resourceReqs device.PodDeviceRequests, task *corev1.Pod, failedNodes map[string]string, recordEvents bool, detailedFailureReason bool) (*policy.NodeScoreList, error) {"
+  },
+  "scoreNode": {
+   "loc": "pkg/scheduler/score.go:443",
+   "line": 443,
+   "text": "func (s *Scheduler) scoreNode(nodeID string, node *NodeUsage, resourceReqs device.PodDeviceRequests, task *corev1.Pod, userNodePolicy string, pref *policy.PreferredNodeAffinity, weights util.DeviceScoringWeights) nodeScoreResult {"
+  },
+  "fitInDevices": {
+   "loc": "pkg/scheduler/score.go:94",
+   "line": 94,
+   "text": "func fitInDevices(node *NodeUsage, requests device.ContainerDeviceRequests, pod *corev1.Pod, nodeInfo *device.NodeInfo, devinput *device.PodDevices, weights util.DeviceScoringWeights) (bool, string) {"
+  },
+  "resolveNodeSchedulerPolicy": {
+   "loc": "pkg/scheduler/score.go:160",
+   "line": 160,
+   "text": "func resolveNodeSchedulerPolicy(task *corev1.Pod) string {"
+  },
+  "applyTaintTolerationScore": {
+   "loc": "pkg/scheduler/score.go:215",
+   "line": 215,
+   "text": "func (s *Scheduler) applyTaintTolerationScore(res *policy.NodeScoreList, task *corev1.Pod) {"
+  },
+  "ComputeDefaultScore": {
+   "loc": "pkg/scheduler/policy/node_policy.go:157",
+   "line": 157,
+   "text": "func (ns *NodeScore) ComputeDefaultScore(devices DeviceUsageList) {"
+  },
+  "OverrideScore": {
+   "loc": "pkg/scheduler/policy/node_policy.go:117",
+   "line": 117,
+   "text": "func (ns *NodeScore) OverrideScore(previous []*device.DeviceUsage, policy string) {"
+  },
+  "NodeScoreLess": {
+   "loc": "pkg/scheduler/policy/node_policy.go:55",
+   "line": 55,
+   "text": "func (l NodeScoreList) Less(i, j int) bool {"
+  },
+  "ComputeScore": {
+   "loc": "pkg/scheduler/policy/gpu_policy.go:200",
+   "line": 200,
+   "text": "func (ds *DeviceListsScore) ComputeScore(requests device.ContainerDeviceRequests, weights util.DeviceScoringWeights) {"
+  },
+  "DeviceUsageLess": {
+   "loc": "pkg/scheduler/policy/gpu_policy.go:77",
+   "line": 77,
+   "text": "func (l DeviceUsageList) Less(i, j int) bool {"
+  },
+  "DevicesInterface": {
+   "loc": "pkg/device/devices.go:34",
+   "line": 34,
+   "text": "type Devices interface {"
+  },
+  "InitNvidiaDevice": {
+   "loc": "pkg/device/nvidia/device.go:215",
+   "line": 215,
+   "text": "func InitNvidiaDevice(nvconfig NvidiaConfig) *NvidiaGPUDevices {"
+  },
+  "MutateAdmission": {
+   "loc": "pkg/device/nvidia/device.go:417",
+   "line": 417,
+   "text": "func (dev *NvidiaGPUDevices) MutateAdmission(ctr *corev1.Container, p *corev1.Pod) (bool, error) {"
+  },
+  "mutateContainerResource": {
+   "loc": "pkg/device/nvidia/device.go:535",
+   "line": 535,
+   "text": "func (dev *NvidiaGPUDevices) mutateContainerResource(ctr *corev1.Container) bool {"
+  },
+  "defaultExclusiveCoreIfNeeded": {
+   "loc": "pkg/device/nvidia/device.go:554",
+   "line": 554,
+   "text": "func (dev *NvidiaGPUDevices) defaultExclusiveCoreIfNeeded(ctr *corev1.Container) bool {"
+  },
+  "GenerateResourceRequests": {
+   "loc": "pkg/device/nvidia/device.go:656",
+   "line": 656,
+   "text": "func (dev *NvidiaGPUDevices) GenerateResourceRequests(ctr *corev1.Container) (device.ContainerDeviceRequest, error) {"
+  },
+  "NvidiaFit": {
+   "loc": "pkg/device/nvidia/device.go:983",
+   "line": 983,
+   "text": "func (nv *NvidiaGPUDevices) Fit(devices []*device.DeviceUsage, request device.ContainerDeviceRequest, pod *corev1.Pod, nodeInfo *device.NodeInfo, allocated *device.PodDevices) (bool, map[string]device.ContainerDevices, string) {"
+  },
+  "nvidiaFitInner": {
+   "loc": "pkg/device/nvidia/device.go:1030",
+   "line": 1030,
+   "text": "func (nv *NvidiaGPUDevices) fit(devices []*device.DeviceUsage, request device.ContainerDeviceRequest, pod *corev1.Pod, nodeInfo *device.NodeInfo, allocated *device.PodDevices) (bool, map[string]device.ContainerDevices, string) {"
+  },
+  "PatchAnnotations": {
+   "loc": "pkg/device/nvidia/device.go:641",
+   "line": 641,
+   "text": "func (dev *NvidiaGPUDevices) PatchAnnotations(pod *corev1.Pod, annoinput *map[string]string, pd device.PodDevices) map[string]string {"
+  },
+  "GetNodeDevices": {
+   "loc": "pkg/device/nvidia/device.go:344",
+   "line": 344,
+   "text": "func (dev *NvidiaGPUDevices) GetNodeDevices(n corev1.Node) ([]*device.DeviceInfo, error) {"
+  },
+  "NvidiaLockNode": {
+   "loc": "pkg/device/nvidia/device.go:330",
+   "line": 330,
+   "text": "func (dev *NvidiaGPUDevices) LockNode(n *corev1.Node, p *corev1.Pod) error {"
+  },
+  "InitDevicesWithConfig": {
+   "loc": "pkg/scheduler/config/config.go:159",
+   "line": 159,
+   "text": "func InitDevicesWithConfig(config *Config) error {"
+  },
+  "InitDevices": {
+   "loc": "pkg/scheduler/config/config.go:464",
+   "line": 464,
+   "text": "func InitDevices() {"
+  },
+  "EncodeNodeDevices": {
+   "loc": "pkg/device/devices.go:417",
+   "line": 417,
+   "text": "func EncodeNodeDevices(dlist []*DeviceInfo) string {"
+  },
+  "MarshalNodeDevices": {
+   "loc": "pkg/device/devices.go:448",
+   "line": 448,
+   "text": "func MarshalNodeDevices(dlist []*DeviceInfo) string {"
+  },
+  "UnMarshalNodeDevices": {
+   "loc": "pkg/device/devices.go:473",
+   "line": 473,
+   "text": "func UnMarshalNodeDevices(str string) ([]*DeviceInfo, error) {"
+  },
+  "EncodePodDevices": {
+   "loc": "pkg/device/devices.go:507",
+   "line": 507,
+   "text": "func EncodePodDevices(checklist map[string]string, pd PodDevices) map[string]string {"
+  },
+  "DecodePodDevices": {
+   "loc": "pkg/device/devices.go:576",
+   "line": 576,
+   "text": "func DecodePodDevices(checklist map[string]string, annos map[string]string) (PodDevices, error) {"
+  },
+  "DecodeContainerDevices": {
+   "loc": "pkg/device/devices.go:517",
+   "line": 517,
+   "text": "func DecodeContainerDevices(str string) (ContainerDevices, error) {"
+  },
+  "SplitSymbolContainer": {
+   "loc": "pkg/device/devices.go:262",
+   "line": 262,
+   "text": "OneContainerMultiDeviceSplitSymbol = \":\""
+  },
+  "SplitSymbolPod": {
+   "loc": "pkg/device/devices.go:265",
+   "line": 265,
+   "text": "OnePodMultiContainerSplitSymbol = \";\""
+  },
+  "Allocate": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1422",
+   "line": 1422,
+   "text": "func (plugin *NvidiaDevicePlugin) Allocate(ctx context.Context, reqs *kubeletdevicepluginv1beta1.AllocateRequest) (_ *kubeletdevicepluginv1beta1.AllocateResponse, err error) {"
+  },
+  "ListAndWatch": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1168",
+   "line": 1168,
+   "text": "func (plugin *NvidiaDevicePlugin) ListAndWatch(e *kubeletdevicepluginv1beta1.Empty, s kubeletdevicepluginv1beta1.DevicePlugin_ListAndWatchServer) error {"
+  },
+  "Register": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1128",
+   "line": 1128,
+   "text": "func (plugin *NvidiaDevicePlugin) Register(kubeletSocket string) error {"
+  },
+  "RegisterInAnnotation": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/register.go:278",
+   "line": 278,
+   "text": "func (plugin *NvidiaDevicePlugin) RegisterInAnnotation() (bool, error) {"
+  },
+  "deviceSplitCountDefault": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/register.go:184",
+   "line": 184,
+   "text": "deviceSplitCount := uint(10)"
+  },
+  "envMemLimit": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1604",
+   "line": 1604,
+   "text": "limitKey := fmt.Sprintf(\"CUDA_DEVICE_MEMORY_LIMIT_%v\", i)"
+  },
+  "envSmLimit": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1607",
+   "line": 1607,
+   "text": "response.Envs[\"CUDA_DEVICE_SM_LIMIT\"] = fmt.Sprint(devreq[0].Usedcores)"
+  },
+  "envSharedCache": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1608",
+   "line": 1608,
+   "text": "response.Envs[\"CUDA_DEVICE_MEMORY_SHARED_CACHE\"] = fmt.Sprintf(\"%s/vgpu/%s\", hostHookPath, sharedCacheName)"
+  },
+  "envOversub": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1610",
+   "line": 1610,
+   "text": "response.Envs[\"CUDA_OVERSUBSCRIBE\"] = \"true\""
+  },
+  "mountLibvgpu": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1633",
+   "line": 1633,
+   "text": "&kubeletdevicepluginv1beta1.Mount{ContainerPath: fmt.Sprintf(\"%s/vgpu/libvgpu.so\", hostHookPath),"
+  },
+  "mountPreload": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1682",
+   "line": 1682,
+   "text": "response.Mounts = append(response.Mounts, &kubeletdevicepluginv1beta1.Mount{ContainerPath: \"/etc/ld.so.preload\","
+  },
+  "envDisableControl": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:1674",
+   "line": 1674,
+   "text": "response.Envs[\"CUDA_DISABLE_CONTROL\"] = \"true\""
+  },
+  "popNextContainerDevices": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/util.go:71",
+   "line": 71,
+   "text": "func popNextContainerDevices(pod *corev1.Pod, podSingleDev device.PodSingleDevice) (corev1.Container, device.ContainerDevices, error) {"
+  },
+  "validateContainerAllocation": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/util.go:93",
+   "line": 93,
+   "text": "func (plugin *NvidiaDevicePlugin) validateContainerAllocation(ctr *corev1.Container, allocated device.ContainerDevices) error {"
+  },
+  "patchErasedAnnotation": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/util.go:228",
+   "line": 228,
+   "text": "func patchErasedAnnotation(pod *corev1.Pod, dtype string, podSingleDev device.PodSingleDevice) error {"
+  },
+  "PodAllocationTrySuccess": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/util.go:465",
+   "line": 465,
+   "text": "func PodAllocationTrySuccess(nodeName string, devName string, lockName string, pod *corev1.Pod) {"
+  },
+  "updatePodAnnotationsAndReleaseLock": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/util.go:476",
+   "line": 476,
+   "text": "func updatePodAnnotationsAndReleaseLock(nodeName string, pod *corev1.Pod, lockName string, deviceBindPhase string) {"
+  },
+  "GetPendingPod": {
+   "loc": "pkg/util/util.go:100",
+   "line": 100,
+   "text": "func GetPendingPod(ctx context.Context, node string) (*corev1.Pod, error) {"
+  },
+  "checkPendingPod": {
+   "loc": "pkg/util/util.go:116",
+   "line": 116,
+   "text": "func checkPendingPod(pod *corev1.Pod, node string) error {"
+  },
+  "GetAllocatePodByNode": {
+   "loc": "pkg/util/util.go:132",
+   "line": 132,
+   "text": "func GetAllocatePodByNode(ctx context.Context, nodeName string) (*corev1.Pod, error) {"
+  },
+  "NodeLockKey": {
+   "loc": "pkg/util/nodelock/nodelock.go:40",
+   "line": 40,
+   "text": "NodeLockKey = \"hami.io/mutex.lock\""
+  },
+  "NodeLockTimeout": {
+   "loc": "pkg/util/nodelock/nodelock.go:56",
+   "line": 56,
+   "text": "NodeLockTimeout time.Duration = time.Minute * 5"
+  },
+  "setupNodeLockTimeout": {
+   "loc": "pkg/util/nodelock/nodelock.go:119",
+   "line": 119,
+   "text": "func setupNodeLockTimeout() {"
+  },
+  "LockNode": {
+   "loc": "pkg/util/nodelock/nodelock.go:295",
+   "line": 295,
+   "text": "func LockNode(nodeName string, lockname string, pods *corev1.Pod) error {"
+  },
+  "setNodeLockLocked": {
+   "loc": "pkg/util/nodelock/nodelock.go:147",
+   "line": 147,
+   "text": "func setNodeLockLocked(nodeName string, lockname string, pods *corev1.Pod) error {"
+  },
+  "ReleaseNodeLock": {
+   "loc": "pkg/util/nodelock/nodelock.go:188",
+   "line": 188,
+   "text": "func ReleaseNodeLock(nodeName string, lockname string, pod *corev1.Pod, skipNodeLockOwnerCheck bool) error {"
+  },
+  "monitorMetricsBind": {
+   "loc": "cmd/vGPUmonitor/main.go:81",
+   "line": 81,
+   "text": "rootCmd.Flags().StringVar(&metricsBindAddress, \"metrics-bind-address\", \":9394\", \"The TCP address that the vGPUmonitor should bind to for serving prometheus metrics(e.g. 127.0.0.1:9394, :9394)\")"
+  },
+  "watchAndFeedback": {
+   "loc": "cmd/vGPUmonitor/feedback.go:149",
+   "line": 149,
+   "text": "func watchAndFeedback(ctx context.Context, lister *nvidia.ContainerLister, migLockSignal <-chan struct{}, lockExistFn func() bool) error {"
+  },
+  "CheckPriority": {
+   "loc": "cmd/vGPUmonitor/feedback.go:63",
+   "line": 63,
+   "text": "func CheckPriority(utSwitchOn map[string]UtilizationPerDevice, p int, c *nvidia.ContainerUsage) bool {"
+  },
+  "CheckBlocking": {
+   "loc": "cmd/vGPUmonitor/feedback.go:50",
+   "line": 50,
+   "text": "func CheckBlocking(utSwitchOn map[string]UtilizationPerDevice, p int, c *nvidia.ContainerUsage) bool {"
+  },
+  "initialize_dlsym": {
+   "loc": "libvgpu/src/libvgpu.c:42",
+   "line": 42,
+   "text": "static void initialize_dlsym(void) {"
+  },
+  "cuMemAlloc_v2": {
+   "loc": "libvgpu/src/cuda/memory.c:522",
+   "line": 522,
+   "text": "CUresult cuMemAlloc_v2(CUdeviceptr* dptr, size_t bytesize) {"
+  },
+  "cuLaunchKernel": {
+   "loc": "libvgpu/src/cuda/memory.c:1007",
+   "line": 1007,
+   "text": "CUresult cuLaunchKernel ( CUfunction f, unsigned int  gridDimX, unsigned int  gridDimY, unsigned int  gridDimZ, unsigned int  blockDimX, unsigned int  blockDimY, unsigned int  blockDimZ, unsigned int  sharedMemBytes, CUstream hStream, void** kernelParams, void** extra ){"
+  },
+  "check_oom": {
+   "loc": "libvgpu/src/cuda/memory.c:14",
+   "line": 14,
+   "text": "int check_oom() {"
+  },
+  "oom_check": {
+   "loc": "libvgpu/src/allocator/allocator.c:61",
+   "line": 61,
+   "text": "int oom_check(const int dev, size_t addon) {"
+  },
+  "reserve_device_memory": {
+   "loc": "libvgpu/src/allocator/allocator.c:94",
+   "line": 94,
+   "text": "int reserve_device_memory(CUdevice dev, size_t size) {"
+  },
+  "rate_limiter": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:39",
+   "line": 39,
+   "text": "void rate_limiter(int64_t grids, int64_t blocks) {"
+  },
+  "change_token": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:87",
+   "line": 87,
+   "text": "static void change_token(int64_t delta, int device_id) {"
+  },
+  "delta": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:101",
+   "line": 101,
+   "text": "static int64_t delta(int up_limit, int user_current, int64_t share, int device_id) {"
+  },
+  "utilization_watcher": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:311",
+   "line": 311,
+   "text": "void* utilization_watcher() {"
+  },
+  "init_utilization_watcher": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:360",
+   "line": 360,
+   "text": "void init_utilization_watcher() {"
+  },
+  "choose_watcher_interval": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.c:299",
+   "line": 299,
+   "text": "static void choose_watcher_interval(const int *limits, unsigned int count, struct timespec *out) {"
+  },
+  "g_cycle": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.h:9",
+   "line": 9,
+   "text": "static const struct timespec g_cycle = {"
+  },
+  "g_wait": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.h:14",
+   "line": 14,
+   "text": "static const struct timespec g_wait = {"
+  },
+  "g_idle_wait": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_utilization_watcher.h:19",
+   "line": 19,
+   "text": "static const struct timespec g_idle_wait = {"
+  },
+  "set_env_utilization_switch": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1346",
+   "line": 1346,
+   "text": "int set_env_utilization_switch() {"
+  },
+  "do_init_device_memory_limits": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:62",
+   "line": 62,
+   "text": "void do_init_device_memory_limits(uint64_t*, int);"
+  },
+  "do_init_device_sm_limits": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:298",
+   "line": 298,
+   "text": "void do_init_device_sm_limits(uint64_t *arr, int len) {"
+  },
+  "try_create_shrreg": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1358",
+   "line": 1358,
+   "text": "void try_create_shrreg() {"
+  },
+  "shrregCacheEnv": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.h:27",
+   "line": 27,
+   "text": "#define MULTIPROCESS_SHARED_REGION_CACHE_ENV   \"CUDA_DEVICE_MEMORY_SHARED_CACHE\""
+  },
+  "macroMemLimit": {
+   "loc": "libvgpu/src/include/memory_limit.h:12",
+   "line": 12,
+   "text": "#define CUDA_DEVICE_MEMORY_LIMIT \"CUDA_DEVICE_MEMORY_LIMIT\""
+  },
+  "macroSmLimit": {
+   "loc": "libvgpu/src/include/memory_limit.h:14",
+   "line": 14,
+   "text": "#define CUDA_DEVICE_SM_LIMIT \"CUDA_DEVICE_SM_LIMIT\""
+  },
+  "macroEnsureRunning": {
+   "loc": "libvgpu/src/include/memory_limit.h:21",
+   "line": 21,
+   "text": "#define ENSURE_RUNNING() {                                \\"
+  },
+  "vgpuInitPreload": {
+   "loc": "docker/vgpu-init.sh:73",
+   "line": 73,
+   "text": "printf '%s/libvgpu.so\\n' \"$DEST_DIR\" > \"$DEST_DIR/ld.so.preload\""
+  },
+  "cudaLibraryEntry": {
+   "loc": "libvgpu/src/cuda/hook.c:11",
+   "line": 11,
+   "text": "cuda_entry_t cuda_library_entry[] = {"
+  },
+  "kernel_charged": {
+   "loc": "libvgpu/src/cuda/memory.c:996",
+   "line": 996,
+   "text": "static int kernel_charged(CUstream stream) {"
+  },
+  "pre_launch_kernel": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:316",
+   "line": 316,
+   "text": "void pre_launch_kernel() {"
+  },
+  "hostHookPathInit": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:96",
+   "line": 96,
+   "text": "hostHookPath, _ = os.LookupEnv(\"HOOK_PATH\")"
+  },
+  "sharedCacheName": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/limits.go:56",
+   "line": 56,
+   "text": "sharedCacheName = \"usage.cache\""
+  },
+  "ConfigFilePath": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/server.go:92",
+   "line": 92,
+   "text": "ConfigFilePath = \"/config/config.json\""
+  },
+  "GetGPUSchedulerPolicyByPod": {
+   "loc": "pkg/util/util.go:499",
+   "line": 499,
+   "text": "func GetGPUSchedulerPolicyByPod(defaultPolicy string, task *corev1.Pod) string {"
+  },
+  "GetLibPath": {
+   "loc": "pkg/device-plugin/nvidiadevice/nvinternal/plugin/util.go:42",
+   "line": 42,
+   "text": "func GetLibPath() string {"
+  },
+  "recordKernelInterval": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1573",
+   "line": 1573,
+   "text": "char* _record_kernel_interval_env = getenv(\"RECORD_KERNEL_INTERVAL\");"
+  },
+  "taskPriorityEnv": {
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1515",
+   "line": 1515,
+   "text": "char *_priority_env = getenv(CUDA_TASK_PRIORITY_ENV);"
+  },
+  "dlsymHookSection": {
+   "loc": "libvgpu/src/cuda/hook.c:433",
+   "line": 433,
+   "text": "pfn = __dlsym_hook_section(NULL, real_symbol);"
+  },
+  "MakefileBuild": {
+   "loc": "Makefile:59",
+   "line": 59,
+   "text": "build: $(CMDS) $(DEVICES)"
+  },
+  "MakefileTest": {
+   "loc": "Makefile:73",
+   "line": 73,
+   "text": "test:"
+  },
+  "MakefileDocker": {
+   "loc": "Makefile:35",
+   "line": 35,
+   "text": "docker:"
+  },
+  "validateCmd": {
+   "loc": "cmd/scheduler/validate.go:30",
+   "line": 30,
+   "text": "Use:   \"validate\","
+  },
+  "Weight": {
+   "loc": "pkg/util/types.go:142",
+   "line": 142,
+   "text": "Weight int = 10"
+  },
+  "DefaultTopologyScoreWeight": {
+   "loc": "pkg/scheduler/config/config.go:58",
+   "line": 58,
+   "text": "const DefaultTopologyScoreWeight float32 = 20"
+  },
+  "DefaultTimeout": {
+   "loc": "pkg/util/client/options.go:32",
+   "line": 32,
+   "text": "DefaultTimeout int     = 0 // seconds, 0 means no timeout, follow the default behavior of kubernetes client."
+  }
+ },
+ "schedulerFlags": [
+  {
+   "n": "http_bind",
+   "kind": "StringVar",
+   "d": "\"127.0.0.1:8080\"",
+   "loc": "cmd/scheduler/main.go:77",
+   "line": 77
+  },
+  {
+   "n": "extender-bind",
+   "kind": "StringVar",
+   "d": "\"127.0.0.1:9444\"",
+   "loc": "cmd/scheduler/main.go:78",
+   "line": 78
+  },
+  {
+   "n": "cert_file",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:79",
+   "line": 79
+  },
+  {
+   "n": "key_file",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:80",
+   "line": 80
+  },
+  {
+   "n": "scheduler-name",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:81",
+   "line": 81
+  },
+  {
+   "n": "node-scheduler-policy",
+   "kind": "StringVar",
+   "d": "util.NodeSchedulerPolicyBinpack.String()",
+   "loc": "cmd/scheduler/main.go:82",
+   "line": 82
+  },
+  {
+   "n": "gpu-scheduler-policy",
+   "kind": "StringVar",
+   "d": "util.GPUSchedulerPolicySpread.String()",
+   "loc": "cmd/scheduler/main.go:83",
+   "line": 83
+  },
+  {
+   "n": "node-affinity-score-weight",
+   "kind": "Float32Var",
+   "d": "0.0",
+   "loc": "cmd/scheduler/main.go:84",
+   "line": 84
+  },
+  {
+   "n": "taint-toleration-score-weight",
+   "kind": "Float32Var",
+   "d": "0.0",
+   "loc": "cmd/scheduler/main.go:85",
+   "line": 85
+  },
+  {
+   "n": "metrics-bind-address",
+   "kind": "StringVar",
+   "d": "\":9395\"",
+   "loc": "cmd/scheduler/main.go:86",
+   "line": 86
+  },
+  {
+   "n": "node-label-selector",
+   "kind": "StringToStringVar",
+   "d": "nil",
+   "loc": "cmd/scheduler/main.go:87",
+   "line": 87
+  },
+  {
+   "n": "topology-tier-labels",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:88",
+   "line": 88
+  },
+  {
+   "n": "topology-mode",
+   "kind": "StringVar",
+   "d": "util.TopologyModeSoft",
+   "loc": "cmd/scheduler/main.go:89",
+   "line": 89
+  },
+  {
+   "n": "topology-score-weight",
+   "kind": "Float32Var",
+   "d": "config.DefaultTopologyScoreWeight",
+   "loc": "cmd/scheduler/main.go:90",
+   "line": 90
+  },
+  {
+   "n": "kube-qps",
+   "kind": "Float32Var",
+   "d": "client.DefaultQPS",
+   "loc": "cmd/scheduler/main.go:92",
+   "line": 92
+  },
+  {
+   "n": "kube-burst",
+   "kind": "IntVar",
+   "d": "client.DefaultBurst",
+   "loc": "cmd/scheduler/main.go:93",
+   "line": 93
+  },
+  {
+   "n": "kube-timeout",
+   "kind": "IntVar",
+   "d": "client.DefaultTimeout",
+   "loc": "cmd/scheduler/main.go:94",
+   "line": 94
+  },
+  {
+   "n": "profiling",
+   "kind": "BoolVar",
+   "d": "false",
+   "loc": "cmd/scheduler/main.go:95",
+   "line": 95
+  },
+  {
+   "n": "profiling-bind-address",
+   "kind": "StringVar",
+   "d": "\"127.0.0.1:6060\"",
+   "loc": "cmd/scheduler/main.go:96",
+   "line": 96
+  },
+  {
+   "n": "node-lock-timeout",
+   "kind": "DurationVar",
+   "d": "nodelock.NodeLockTimeout",
+   "loc": "cmd/scheduler/main.go:97",
+   "line": 97
+  },
+  {
+   "n": "node-lock-retry-timeout",
+   "kind": "DurationVar",
+   "d": "28*time.Second",
+   "loc": "cmd/scheduler/main.go:98",
+   "line": 98
+  },
+  {
+   "n": "force-overwrite-default-scheduler",
+   "kind": "BoolVar",
+   "d": "true",
+   "loc": "cmd/scheduler/main.go:99",
+   "line": 99
+  },
+  {
+   "n": "device-plugin-namespace",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:100",
+   "line": 100
+  },
+  {
+   "n": "device-plugin-service-account",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:101",
+   "line": 101
+  },
+  {
+   "n": "leader-elect",
+   "kind": "BoolVar",
+   "d": "false",
+   "loc": "cmd/scheduler/main.go:103",
+   "line": 103
+  },
+  {
+   "n": "leader-elect-resource-name",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:104",
+   "line": 104
+  },
+  {
+   "n": "leader-elect-resource-namespace",
+   "kind": "StringVar",
+   "d": "\"\"",
+   "loc": "cmd/scheduler/main.go:105",
+   "line": 105
+  },
+  {
+   "n": "legacy-metrics",
+   "kind": "BoolVar",
+   "d": "false",
+   "loc": "cmd/scheduler/main.go:106",
+   "line": 106
+  }
+ ],
+ "values": [
+  {
+   "n": "overwriteEnv",
+   "d": "\"false\"",
+   "section": "securityContextConstraints",
+   "loc": "charts/hami/values.yaml:73",
+   "line": 73
+  },
+  {
+   "n": "nodeSchedulerPolicy",
+   "d": "binpack",
+   "section": "defaultSchedulerPolicy",
+   "loc": "charts/hami/values.yaml:77",
+   "line": 77
+  },
+  {
+   "n": "gpuSchedulerPolicy",
+   "d": "spread",
+   "section": "defaultSchedulerPolicy",
+   "loc": "charts/hami/values.yaml:80",
+   "line": 80
+  },
+  {
+   "n": "nodeAffinityScoreWeight",
+   "d": "0",
+   "section": "defaultSchedulerPolicy",
+   "loc": "charts/hami/values.yaml:83",
+   "line": 83
+  },
+  {
+   "n": "taintTolerationScoreWeight",
+   "d": "0",
+   "section": "defaultSchedulerPolicy",
+   "loc": "charts/hami/values.yaml:87",
+   "line": 87
+  },
+  {
+   "n": "metricsBindAddress",
+   "d": "\":9395\"",
+   "section": "defaultSchedulerPolicy",
+   "loc": "charts/hami/values.yaml:89",
+   "line": 89
+  },
+  {
+   "n": "metricsBindAddress",
+   "d": "\":9394\"",
+   "section": "monitor",
+   "loc": "charts/hami/values.yaml:345",
+   "line": 345
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"metax-tech.com/gpu\"",
+   "section": "metax",
+   "loc": "charts/hami/values.yaml:594",
+   "line": 594
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "hygon",
+   "loc": "charts/hami/values.yaml:610",
+   "line": 610
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"cambricon.com/vmlu\"",
+   "section": "cambricon",
+   "loc": "charts/hami/values.yaml:623",
+   "line": 623
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "\"cambricon.com/mlu.smlu.vmemory\"",
+   "section": "cambricon",
+   "loc": "charts/hami/values.yaml:627",
+   "line": 627
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "\"cambricon.com/mlu.smlu.vcore\"",
+   "section": "cambricon",
+   "loc": "charts/hami/values.yaml:630",
+   "line": 630
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"amd.com/gpu\"",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:634",
+   "line": 634
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "\"amd.com/gpumem\"",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:636",
+   "line": 636
+  },
+  {
+   "n": "resourceMemoryPercentageName",
+   "d": "\"amd.com/gpumem-percentage\"",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:641",
+   "line": 641
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "\"amd.com/gpucores\"",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:643",
+   "line": 643
+  },
+  {
+   "n": "runtimeClassName",
+   "d": "\"\"",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:645",
+   "line": 645
+  },
+  {
+   "n": "defaultGPUNum",
+   "d": "1",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:648",
+   "line": 648
+  },
+  {
+   "n": "defaultMemory",
+   "d": "0",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:650",
+   "line": 650
+  },
+  {
+   "n": "defaultCores",
+   "d": "0",
+   "section": "amd",
+   "loc": "charts/hami/values.yaml:652",
+   "line": 652
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"aws.amazon.com/neuron\"",
+   "section": "awsneuron",
+   "loc": "charts/hami/values.yaml:663",
+   "line": 663
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "\"aws.amazon.com/neuroncore\"",
+   "section": "awsneuron",
+   "loc": "charts/hami/values.yaml:666",
+   "line": 666
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"kunlunxin.com/xpu\"",
+   "section": "kunlun",
+   "loc": "charts/hami/values.yaml:673",
+   "line": 673
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"mthreads.com/vgpu\"",
+   "section": "mthreads",
+   "loc": "charts/hami/values.yaml:704",
+   "line": 704
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "\"mthreads.com/sgpu-memory\"",
+   "section": "mthreads",
+   "loc": "charts/hami/values.yaml:706",
+   "line": 706
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "\"mthreads.com/sgpu-core\"",
+   "section": "mthreads",
+   "loc": "charts/hami/values.yaml:708",
+   "line": 708
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"vastaitech.com/va\"",
+   "section": "vastai",
+   "loc": "charts/hami/values.yaml:714",
+   "line": 714
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"birentech.com/gpu\"",
+   "section": "biren",
+   "loc": "charts/hami/values.yaml:721",
+   "line": 721
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"tecorigin.com/gpucore\"",
+   "section": "tecorigin",
+   "loc": "charts/hami/values.yaml:728",
+   "line": 728
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"google.com/tpu\"",
+   "section": "googletpu",
+   "loc": "charts/hami/values.yaml:735",
+   "line": 735
+  },
+  {
+   "n": "adoptExistingMIGInstances",
+   "d": "false",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:746",
+   "line": 746
+  },
+  {
+   "n": "defaultMemory",
+   "d": "0",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:778",
+   "line": 778
+  },
+  {
+   "n": "defaultCores",
+   "d": "0",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:783",
+   "line": 783
+  },
+  {
+   "n": "defaultGPUNum",
+   "d": "1",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:786",
+   "line": 786
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:790",
+   "line": 790
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"nvidia.com/gpu\"",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:793",
+   "line": 793
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "\"nvidia.com/gpumem\"",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:795",
+   "line": 795
+  },
+  {
+   "n": "resourceMemoryPercentageName",
+   "d": "\"nvidia.com/gpumem-percentage\"",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:798",
+   "line": 798
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "\"nvidia.com/gpucores\"",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:801",
+   "line": 801
+  },
+  {
+   "n": "resourcePriorityName",
+   "d": "\"nvidia.com/priority\"",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:806",
+   "line": 806
+  },
+  {
+   "n": "deviceSplitCount",
+   "d": "10",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:810",
+   "line": 810
+  },
+  {
+   "n": "deviceMemoryScaling",
+   "d": "1",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:814",
+   "line": 814
+  },
+  {
+   "n": "deviceCoreScaling",
+   "d": "1",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:818",
+   "line": 818
+  },
+  {
+   "n": "enableNumaTopology",
+   "d": "false",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:826",
+   "line": 826
+  },
+  {
+   "n": "runtimeClassName",
+   "d": "\"\"",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:829",
+   "line": 829
+  },
+  {
+   "n": "gpuCorePolicy",
+   "d": "default",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:836",
+   "line": 836
+  },
+  {
+   "n": "libCudaLogLevel",
+   "d": "1",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:841",
+   "line": 841
+  },
+  {
+   "n": "limitDelivery",
+   "d": "file",
+   "section": "nvidia",
+   "loc": "charts/hami/values.yaml:848",
+   "line": 848
+  },
+  {
+   "n": "resourceCountName",
+   "d": "\"nvidia.com/remote-gpu\"",
+   "section": "remotegpu",
+   "loc": "charts/hami/values.yaml:865",
+   "line": 865
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "\"nvidia.com/remote-gpu-memory\"",
+   "section": "remotegpu",
+   "loc": "charts/hami/values.yaml:871",
+   "line": 871
+  },
+  {
+   "n": "runtimeClassName",
+   "d": "\"\"",
+   "section": "remotegpu",
+   "loc": "charts/hami/values.yaml:924",
+   "line": 924
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend910A-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:977",
+   "line": 977
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend910A-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:978",
+   "line": 978
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:981",
+   "line": 981
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend910B2-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:999",
+   "line": 999
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend910B2-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1000",
+   "line": 1000
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1003",
+   "line": 1003
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend910B3-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1022",
+   "line": 1022
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend910B3-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1023",
+   "line": 1023
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1026",
+   "line": 1026
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend910B4-1-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1041",
+   "line": 1041
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend910B4-1-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1042",
+   "line": 1042
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1045",
+   "line": 1045
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend910B4-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1060",
+   "line": 1060
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend910B4-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1061",
+   "line": 1061
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1064",
+   "line": 1064
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend310P-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1079",
+   "line": 1079
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend310P-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1080",
+   "line": 1080
+  },
+  {
+   "n": "memoryFactor",
+   "d": "1",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1083",
+   "line": 1083
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "huawei.com/Ascend910C-memory",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1102",
+   "line": 1102
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "huawei.com/Ascend910C-core",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1103",
+   "line": 1103
+  },
+  {
+   "n": "runtimeClassName",
+   "d": "\"\"",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1127",
+   "line": 1127
+  },
+  {
+   "n": "deviceSplitCount",
+   "d": "10",
+   "section": "ascend",
+   "loc": "charts/hami/values.yaml:1133",
+   "line": 1133
+  },
+  {
+   "n": "resourceCountName",
+   "d": "iluvatar.ai/MR-V100-vgpu",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1191",
+   "line": 1191
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "iluvatar.ai/MR-V100.vMem",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1192",
+   "line": 1192
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "iluvatar.ai/MR-V100.vCore",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1193",
+   "line": 1193
+  },
+  {
+   "n": "resourceCountName",
+   "d": "iluvatar.ai/MR-V100A-vgpu",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1196",
+   "line": 1196
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "iluvatar.ai/MR-V100A.vMem",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1197",
+   "line": 1197
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "iluvatar.ai/MR-V100A.vCore",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1198",
+   "line": 1198
+  },
+  {
+   "n": "resourceCountName",
+   "d": "iluvatar.ai/MR-V50-vgpu",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1201",
+   "line": 1201
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "iluvatar.ai/MR-V50.vMem",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1202",
+   "line": 1202
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "iluvatar.ai/MR-V50.vCore",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1203",
+   "line": 1203
+  },
+  {
+   "n": "resourceCountName",
+   "d": "iluvatar.ai/MR-V50A-vgpu",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1206",
+   "line": 1206
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "iluvatar.ai/MR-V50A.vMem",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1207",
+   "line": 1207
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "iluvatar.ai/MR-V50A.vCore",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1208",
+   "line": 1208
+  },
+  {
+   "n": "resourceCountName",
+   "d": "iluvatar.ai/BI-V150-vgpu",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1211",
+   "line": 1211
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "iluvatar.ai/BI-V150.vMem",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1212",
+   "line": 1212
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "iluvatar.ai/BI-V150.vCore",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1213",
+   "line": 1213
+  },
+  {
+   "n": "resourceCountName",
+   "d": "iluvatar.ai/BI-V100-vgpu",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1216",
+   "line": 1216
+  },
+  {
+   "n": "resourceMemoryName",
+   "d": "iluvatar.ai/BI-V100.vMem",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1217",
+   "line": 1217
+  },
+  {
+   "n": "resourceCoreName",
+   "d": "iluvatar.ai/BI-V100.vCore",
+   "section": "iluvatar",
+   "loc": "charts/hami/values.yaml:1218",
+   "line": 1218
+  }
+ ],
+ "annotations": [
+  {
+   "n": "AssignedTimeAnnotations",
+   "v": "hami.io/vgpu-time",
+   "loc": "pkg/util/types.go:20",
+   "line": 20
+  },
+  {
+   "n": "AssignedNodeAnnotations",
+   "v": "hami.io/vgpu-node",
+   "loc": "pkg/util/types.go:21",
+   "line": 21
+  },
+  {
+   "n": "BindTimeAnnotations",
+   "v": "hami.io/bind-time",
+   "loc": "pkg/util/types.go:22",
+   "line": 22
+  },
+  {
+   "n": "DeviceBindPhase",
+   "v": "hami.io/bind-phase",
+   "loc": "pkg/util/types.go:23",
+   "line": 23
+  },
+  {
+   "n": "AllocationIDAnnotation",
+   "v": "hami.io/vgpu-allocation-id",
+   "loc": "pkg/util/types.go:28",
+   "line": 28
+  },
+  {
+   "n": "HAMiRoleLabel",
+   "v": "hami.io/scheduler-role",
+   "loc": "pkg/util/types.go:48",
+   "line": 48
+  },
+  {
+   "n": "PodGroupLabel",
+   "v": "scheduling.x-k8s.io/pod-group",
+   "loc": "pkg/util/types.go:62",
+   "line": 62
+  },
+  {
+   "n": "NodeSchedulerPolicyAnnotationKey",
+   "v": "hami.io/node-scheduler-policy",
+   "loc": "pkg/util/types.go:96",
+   "line": 96
+  },
+  {
+   "n": "GPUSchedulerPolicyAnnotationKey",
+   "v": "hami.io/gpu-scheduler-policy",
+   "loc": "pkg/util/types.go:98",
+   "line": 98
+  },
+  {
+   "n": "DeviceScoringWeightsAnnotationKey",
+   "v": "hami.io/device-scoring-weights",
+   "loc": "pkg/util/types.go:100",
+   "line": 100
+  },
+  {
+   "n": "NumaAlignmentAnnotationKey",
+   "v": "hami.io/numa-alignment",
+   "loc": "pkg/util/types.go:104",
+   "line": 104
+  },
+  {
+   "n": "TaskIDLabel",
+   "v": "hami.io/taskid",
+   "loc": "pkg/util/types.go:107",
+   "line": 107
+  },
+  {
+   "n": "SuperPodIDLabel",
+   "v": "hami.io/superpodid",
+   "loc": "pkg/util/types.go:109",
+   "line": 109
+  },
+  {
+   "n": "RackIDLabel",
+   "v": "hami.io/rackid",
+   "loc": "pkg/util/types.go:111",
+   "line": 111
+  },
+  {
+   "n": "SuperpodTotalRequestLabel",
+   "v": "hami.io/superpod-total-request",
+   "loc": "pkg/util/types.go:113",
+   "line": 113
+  },
+  {
+   "n": "TopologyModeAnnotationKey",
+   "v": "hami.io/topology-mode",
+   "loc": "pkg/util/types.go:117",
+   "line": 117
+  },
+  {
+   "n": "TopologyHighestTierAnnotationKey",
+   "v": "hami.io/topology-highest-tier-allowed",
+   "loc": "pkg/util/types.go:120",
+   "line": 120
+  },
+  {
+   "n": "TopologyGroupAnnotationKey",
+   "v": "hami.io/topology-group",
+   "loc": "pkg/util/types.go:124",
+   "line": 124
+  },
+  {
+   "n": "HandshakeAnnos",
+   "v": "hami.io/node-handshake",
+   "loc": "pkg/device/nvidia/device.go:44",
+   "line": 44
+  },
+  {
+   "n": "RegisterAnnos",
+   "v": "hami.io/node-nvidia-register",
+   "loc": "pkg/device/nvidia/device.go:45",
+   "line": 45
+  },
+  {
+   "n": "RegisterGPUPairScore",
+   "v": "hami.io/node-nvidia-score",
+   "loc": "pkg/device/nvidia/device.go:46",
+   "line": 46
+  },
+  {
+   "n": "GPUInUse",
+   "v": "nvidia.com/use-gputype",
+   "loc": "pkg/device/nvidia/device.go:48",
+   "line": 48
+  },
+  {
+   "n": "GPUNoUse",
+   "v": "nvidia.com/nouse-gputype",
+   "loc": "pkg/device/nvidia/device.go:49",
+   "line": 49
+  },
+  {
+   "n": "NumaBind",
+   "v": "nvidia.com/numa-bind",
+   "loc": "pkg/device/nvidia/device.go:50",
+   "line": 50
+  },
+  {
+   "n": "NodeLockNvidia",
+   "v": "hami.io/mutex.lock",
+   "loc": "pkg/device/nvidia/device.go:51",
+   "line": 51
+  },
+  {
+   "n": "GPUUseUUID",
+   "v": "nvidia.com/use-gpuuuid",
+   "loc": "pkg/device/nvidia/device.go:53",
+   "line": 53
+  },
+  {
+   "n": "GPUNoUseUUID",
+   "v": "nvidia.com/nouse-gpuuuid",
+   "loc": "pkg/device/nvidia/device.go:55",
+   "line": 55
+  },
+  {
+   "n": "AllocateMode",
+   "v": "nvidia.com/vgpu-mode",
+   "loc": "pkg/device/nvidia/device.go:56",
+   "line": 56
+  },
+  {
+   "n": "AllocatedDevicesAnnotation",
+   "v": "hami.io/vgpu-devices-allocated",
+   "loc": "pkg/device/nvidia/device.go:61",
+   "line": 61
+  },
+  {
+   "n": "LimitDeliveryAnnotation",
+   "v": "hami.io/limit-delivery",
+   "loc": "pkg/device/nvidia/device.go:64",
+   "line": 64
+  }
+ ],
+ "structs": [
+  {
+   "type": "Scheduler",
+   "loc": "pkg/scheduler/scheduler.go:80",
+   "fields": [
+    {
+     "name": "*nodeManager",
+     "type": "(embedded)",
+     "line": 81
+    },
+    {
+     "name": "podManager",
+     "type": "*device.PodManager",
+     "line": 82
+    },
+    {
+     "name": "quotaManager",
+     "type": "*device.QuotaManager",
+     "line": 83
+    },
+    {
+     "name": "leaderManager",
+     "type": "leaderelection.LeaderManager",
+     "line": 84
+    },
+    {
+     "name": "stopCh",
+     "type": "chan struct{}",
+     "line": 86
+    },
+    {
+     "name": "stopOnce",
+     "type": "sync.Once",
+     "line": 87
+    },
+    {
+     "name": "nodeNotify",
+     "type": "chan struct{}",
+     "line": 88
+    },
+    {
+     "name": "leaderNotify",
+     "type": "chan struct{}",
+     "line": 89
+    },
+    {
+     "name": "kubeClient",
+     "type": "kubernetes.Interface",
+     "line": 91
+    },
+    {
+     "name": "informerFactory",
+     "type": "informers.SharedInformerFactory",
+     "line": 92
+    },
+    {
+     "name": "podLister",
+     "type": "listerscorev1.PodLister",
+     "line": 93
+    },
+    {
+     "name": "nodeLister",
+     "type": "listerscorev1.NodeLister",
+     "line": 94
+    },
+    {
+     "name": "quotaLister",
+     "type": "listerscorev1.ResourceQuotaLister",
+     "line": 95
+    },
+    {
+     "name": "leaseLister",
+     "type": "coordinationv1.LeaseLister",
+     "line": 96
+    },
+    {
+     "name": "replicaSetLister",
+     "type": "appslisters.ReplicaSetLister",
+     "line": 97
+    },
+    {
+     "name": "statefulSetLister",
+     "type": "appslisters.StatefulSetLister",
+     "line": 98
+    },
+    {
+     "name": "jobLister",
+     "type": "batchlisters.JobLister",
+     "line": 99
+    },
+    {
+     "name": "superpodInformerMu",
+     "type": "sync.Mutex",
+     "line": 100
+    },
+    {
+     "name": "superpodInformersSynced",
+     "type": "bool",
+     "line": 101
+    },
+    {
+     "name": "superpodInformerTimeout",
+     "type": "time.Duration",
+     "line": 102
+    },
+    {
+     "name": "topology",
+     "type": "atomic.Pointer[topologyView]",
+     "line": 106
+    },
+    {
+     "name": "pdbLister",
+     "type": "policylisters.PodDisruptionBudgetLister",
+     "line": 108
+    },
+    {
+     "name": "pdbSynced",
+     "type": "cache.InformerSynced",
+     "line": 109
+    },
+    {
+     "name": "podIndexer",
+     "type": "cache.Indexer",
+     "line": 110
+    },
+    {
+     "name": "overviewstatus",
+     "type": "map[string]*NodeUsage",
+     "line": 112
+    },
+    {
+     "name": "printedLog",
+     "type": "map[string]bool",
+     "line": 117
+    },
+    {
+     "name": "eventRecorder",
+     "type": "record.EventRecorder",
+     "line": 118
+    },
+    {
+     "name": "started",
+     "type": "uint32 // 0 = false, 1 = true",
+     "line": 119
+    },
+    {
+     "name": "lock",
+     "type": "sync.RWMutex",
+     "line": 121
+    },
+    {
+     "name": "synced",
+     "type": "atomic.Bool",
+     "line": 122
+    },
+    {
+     "name": "lastSyncSuccessTime",
+     "type": "atomic.Int64",
+     "line": 124
+    },
+    {
+     "name": "allocLock",
+     "type": "sync.Mutex",
+     "line": 130
+    },
+    {
+     "name": "refitWrites",
+     "type": "map[k8stypes.UID]refitWrite",
+     "line": 134
+    },
+    {
+     "name": "filterWrites",
+     "type": "map[k8stypes.UID]filterWrite",
+     "line": 138
+    },
+    {
+     "name": "preemptionPlans",
+     "type": "map[k8stypes.UID]*preemptionPlan",
+     "line": 142
+    },
+    {
+     "name": "releasedReservations",
+     "type": "map[k8stypes.UID]releasedReservation",
+     "line": 147
+    },
+    {
+     "name": "releasedMu",
+     "type": "sync.Mutex",
+     "line": 148
+    },
+    {
+     "name": "allocationCleanups",
+     "type": "sync.WaitGroup",
+     "line": 152
+    },
+    {
+     "name": "allocationCleanupBackoff",
+     "type": "time.Duration",
+     "line": 155
+    },
+    {
+     "name": "timeoutLock",
+     "type": "sync.Mutex",
+     "line": 159
+    },
+    {
+     "name": "timedOutPods",
+     "type": "map[k8stypes.UID]string",
+     "line": 160
+    },
+    {
+     "name": "filterFailureLock",
+     "type": "sync.Mutex",
+     "line": 165
+    },
+    {
+     "name": "filterFailures",
+     "type": "map[k8stypes.UID]filterFailure",
+     "line": 166
+    },
+    {
+     "name": "allocationMetrics",
+     "type": "*metrics.SchedulerOutcomeMetrics",
+     "line": 168
+    },
+    {
+     "name": "allocationMetricsOnce",
+     "type": "sync.Once",
+     "line": 169
+    }
+   ]
+  },
+  {
+   "type": "DeviceUsage",
+   "loc": "pkg/device/devices.go:118",
+   "fields": [
+    {
+     "name": "ID",
+     "type": "string",
+     "line": 119
+    },
+    {
+     "name": "Index",
+     "type": "uint",
+     "line": 120
+    },
+    {
+     "name": "Used",
+     "type": "int64",
+     "line": 121
+    },
+    {
+     "name": "Count",
+     "type": "int64",
+     "line": 122
+    },
+    {
+     "name": "Usedmem",
+     "type": "int64",
+     "line": 123
+    },
+    {
+     "name": "Totalmem",
+     "type": "int64",
+     "line": 124
+    },
+    {
+     "name": "Totalcore",
+     "type": "int64",
+     "line": 125
+    },
+    {
+     "name": "Usedcores",
+     "type": "int64",
+     "line": 126
+    },
+    {
+     "name": "Mode",
+     "type": "string",
+     "line": 127
+    },
+    {
+     "name": "MigProfiles",
+     "type": "[]MigProfile",
+     "line": 128
+    },
+    {
+     "name": "MigAllocationsInUse",
+     "type": "[]MigAllocation",
+     "line": 129
+    },
+    {
+     "name": "MigTemplate",
+     "type": "[]Geometry // Deprecated: unused by dynamic NVIDIA MIG.",
+     "line": 130
+    },
+    {
+     "name": "MigUsage",
+     "type": "MigInUse   // Deprecated: unused by dynamic NVIDIA MIG.",
+     "line": 131
+    },
+    {
+     "name": "Numa",
+     "type": "int",
+     "line": 132
+    },
+    {
+     "name": "Type",
+     "type": "string",
+     "line": 133
+    },
+    {
+     "name": "DeviceVendor",
+     "type": "string",
+     "line": 134
+    },
+    {
+     "name": "Health",
+     "type": "bool",
+     "line": 135
+    },
+    {
+     "name": "PodInfos",
+     "type": "[]*PodInfo",
+     "line": 136
+    },
+    {
+     "name": "CustomInfo",
+     "type": "map[string]any",
+     "line": 137
+    }
+   ]
+  },
+  {
+   "type": "DeviceInfo",
+   "loc": "pkg/device/devices.go:140",
+   "fields": [
+    {
+     "name": "ID",
+     "type": "string",
+     "line": 141
+    },
+    {
+     "name": "Index",
+     "type": "uint",
+     "line": 142
+    },
+    {
+     "name": "Count",
+     "type": "int64",
+     "line": 143
+    },
+    {
+     "name": "Devmem",
+     "type": "int64",
+     "line": 144
+    },
+    {
+     "name": "Devcore",
+     "type": "int64",
+     "line": 145
+    },
+    {
+     "name": "Type",
+     "type": "string",
+     "line": 146
+    },
+    {
+     "name": "Numa",
+     "type": "int",
+     "line": 147
+    },
+    {
+     "name": "Mode",
+     "type": "string",
+     "line": 148
+    },
+    {
+     "name": "MIGProfiles",
+     "type": "[]MigProfile",
+     "line": 149
+    },
+    {
+     "name": "MIGTemplate",
+     "type": "[]Geometry     `json:\"migtemplate,omitempty\"` // Deprecated.",
+     "line": 150
+    },
+    {
+     "name": "Health",
+     "type": "bool",
+     "line": 151
+    },
+    {
+     "name": "DeviceVendor",
+     "type": "string",
+     "line": 152
+    },
+    {
+     "name": "CustomInfo",
+     "type": "map[string]any",
+     "line": 153
+    },
+    {
+     "name": "DevicePairScore",
+     "type": "DevicePairScore",
+     "line": 156
+    }
+   ]
+  },
+  {
+   "type": "ContainerDevice",
+   "loc": "pkg/device/devices.go:221",
+   "fields": [
+    {
+     "name": "Idx",
+     "type": "int",
+     "line": 223
+    },
+    {
+     "name": "UUID",
+     "type": "string",
+     "line": 224
+    },
+    {
+     "name": "Type",
+     "type": "string",
+     "line": 225
+    },
+    {
+     "name": "Usedmem",
+     "type": "int64",
+     "line": 226
+    },
+    {
+     "name": "Usedcores",
+     "type": "int64",
+     "line": 227
+    },
+    {
+     "name": "Slots",
+     "type": "int64",
+     "line": 230
+    },
+    {
+     "name": "CustomInfo",
+     "type": "map[string]any",
+     "line": 231
+    }
+   ]
+  },
+  {
+   "type": "ContainerDeviceRequest",
+   "loc": "pkg/device/devices.go:234",
+   "fields": [
+    {
+     "name": "Nums",
+     "type": "int64",
+     "line": 235
+    },
+    {
+     "name": "Type",
+     "type": "string",
+     "line": 236
+    },
+    {
+     "name": "Memreq",
+     "type": "int64",
+     "line": 237
+    },
+    {
+     "name": "MemPercentagereq",
+     "type": "int64",
+     "line": 238
+    },
+    {
+     "name": "Coresreq",
+     "type": "int64",
+     "line": 239
+    },
+    {
+     "name": "TotalCoresreq",
+     "type": "int64",
+     "line": 242
+    }
+   ]
+  },
+  {
+   "type": "PodInfo",
+   "loc": "pkg/device/pods.go:29",
+   "fields": [
+    {
+     "name": "*corev1.Pod",
+     "type": "(embedded)",
+     "line": 30
+    },
+    {
+     "name": "NodeID",
+     "type": "string",
+     "line": 31
+    },
+    {
+     "name": "Devices",
+     "type": "PodDevices",
+     "line": 32
+    },
+    {
+     "name": "RawDevices",
+     "type": "PodDevices",
+     "line": 33
+    },
+    {
+     "name": "InitContainerResourceReleased",
+     "type": "bool",
+     "line": 34
+    },
+    {
+     "name": "Traceparent",
+     "type": "string",
+     "line": 37
+    }
+   ]
+  },
+  {
+   "type": "NodeUsage",
+   "loc": "pkg/scheduler/nodes.go:30",
+   "fields": [
+    {
+     "name": "Node",
+     "type": "*corev1.Node",
+     "line": 31
+    },
+    {
+     "name": "NodeInfo",
+     "type": "*device.NodeInfo",
+     "line": 32
+    },
+    {
+     "name": "Devices",
+     "type": "policy.DeviceUsageList",
+     "line": 33
+    }
+   ]
+  },
+  {
+   "type": "NvidiaConfig",
+   "loc": "pkg/device/nvidia/device.go:120",
+   "fields": [
+    {
+     "name": "NodeDefaultConfig",
+     "type": "",
+     "line": 122
+    },
+    {
+     "name": "ResourceCountName",
+     "type": "string",
+     "line": 123
+    },
+    {
+     "name": "ResourceMemoryName",
+     "type": "string",
+     "line": 124
+    },
+    {
+     "name": "ResourceCoreName",
+     "type": "string",
+     "line": 125
+    },
+    {
+     "name": "ResourceMemoryPercentageName",
+     "type": "string",
+     "line": 126
+    },
+    {
+     "name": "ResourcePriority",
+     "type": "string",
+     "line": 127
+    },
+    {
+     "name": "OverwriteEnv",
+     "type": "bool",
+     "line": 128
+    },
+    {
+     "name": "DefaultMemory",
+     "type": "int64",
+     "line": 129
+    },
+    {
+     "name": "DefaultCores",
+     "type": "int64",
+     "line": 130
+    },
+    {
+     "name": "DefaultGPUNum",
+     "type": "int64",
+     "line": 131
+    },
+    {
+     "name": "MemoryFactor",
+     "type": "int64",
+     "line": 132
+    },
+    {
+     "name": "DisableCoreLimit",
+     "type": "bool",
+     "line": 134
+    },
+    {
+     "name": "MigProfileAllowlist",
+     "type": "[]device.AllowedMigProfiles",
+     "line": 135
+    },
+    {
+     "name": "AdoptExistingMIGInstances",
+     "type": "bool",
+     "line": 139
+    },
+    {
+     "name": "GPUCorePolicy",
+     "type": "GPUCoreUtilizationPolicy",
+     "line": 141
+    },
+    {
+     "name": "RuntimeClassName",
+     "type": "string",
+     "line": 143
+    }
+   ]
+  }
+ ],
+ "cGetenv": [
+  {
+   "env": "env_name",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:199",
+   "line": 199
+  },
+  {
+   "env": "\"GPU_CORE_UTILIZATION_POLICY\"",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1348",
+   "line": 1348
+  },
+  {
+   "env": "MULTIPROCESS_SHARED_REGION_CACHE_ENV",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1401",
+   "line": 1401
+  },
+  {
+   "env": "MULTIPROCESS_SHARED_REGION_HOOK_PATH_ENV",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1406",
+   "line": 1406
+  },
+  {
+   "env": "MULTIPROCESS_SHARED_REGION_POD_UID_ENV",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1407",
+   "line": 1407
+  },
+  {
+   "env": "MULTIPROCESS_SHARED_REGION_CONTAINER_NAME_ENV",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1408",
+   "line": 1408
+  },
+  {
+   "env": "CUDA_TASK_PRIORITY_ENV",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1515",
+   "line": 1515
+  },
+  {
+   "env": "\"RECORD_KERNEL_INTERVAL\"",
+   "loc": "libvgpu/src/multiprocess/multiprocess_memory_limit.c:1573",
+   "line": 1573
+  },
+  {
+   "env": "\"LIBVGPU_HOSTPID_BROKER\"",
+   "loc": "libvgpu/src/libvgpu.c:965",
+   "line": 965
+  },
+  {
+   "env": "\"LIBVGPU_DRIVER_ADMISSION\"",
+   "loc": "libvgpu/src/libvgpu.c:966",
+   "line": 966
+  },
+  {
+   "env": "\"LIBVGPU_HOSTPID_BROKER\"",
+   "loc": "libvgpu/src/libvgpu.c:1030",
+   "line": 1030
+  },
+  {
+   "env": "\"CUDA_VISIBLE_DEVICES\"",
+   "loc": "libvgpu/src/utils.c:352",
+   "line": 352
+  },
+  {
+   "env": "\"CUDA_VISIBLE_DEVICES\"",
+   "loc": "libvgpu/src/utils.c:374",
+   "line": 374
+  },
+  {
+   "env": "\"CUDA_VISIBLE_DEVICES\"",
+   "loc": "libvgpu/src/utils.c:384",
+   "line": 384
+  },
+  {
+   "env": "\"CUDA_VISIBLE_DEVICES\"",
+   "loc": "libvgpu/src/utils.c:399",
+   "line": 399
+  }
+ ],
+ "cDefines": [
+  {
+   "n": "CUDA_DEVICE_MEMORY_LIMIT",
+   "def": "#define CUDA_DEVICE_MEMORY_LIMIT \"CUDA_DEVICE_MEMORY_LIMIT\"",
+   "loc": "libvgpu/src/include/memory_limit.h:12",
+   "line": 12
+  },
+  {
+   "n": "CUDA_DEVICE_SM_LIMIT",
+   "def": "#define CUDA_DEVICE_SM_LIMIT \"CUDA_DEVICE_SM_LIMIT\"",
+   "loc": "libvgpu/src/include/memory_limit.h:14",
+   "line": 14
+  },
+  {
+   "n": "ENSURE_RUNNING",
+   "def": "#define ENSURE_RUNNING() {                                \\",
+   "loc": "libvgpu/src/include/memory_limit.h:21",
+   "line": 21
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · 命令行与运维入口 · libpcap 源码学习报告</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">libpcap 源码学习报告<small>1.11.0-PRE-GIT · 15021c44</small></div>
+  <nav class="nav">
+    <a href="index.html">全景架构</a>
+    <div class="nav-label">模块详解</div>
+    <a href="arch.html">1 · 架构与线程模型</a>
+    <a href="flow.html">2 · 主流程</a>
+    <a href="format.html">3 · 文件与持久化</a>
+    <a href="proto.html">4 · 对外协议</a>
+    <a href="engine.html">5 · BPF 执行引擎</a>
+    <a href="fastpath.html">6 · 高性能路径</a>
+    <a href="resource.html">7 · 资源控制</a>
+    <a href="cli.html">8 · 命令行入口</a>
+    <a href="build.html">9 · 构建与测试</a>
+    <div class="nav-label">手册</div>
+    <a href="structs.html">数据结构浏览器</a>
+    <a href="params.html">参数手册</a>
+    <a href="glossary.html">术语表</a>
+    <a href="check.html">自检清单</a>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="crumb">course / libpcap / 模块 8</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">深色模式</button>
+  </div>
+
+  <h1>8 · 命令行与运维入口</h1>
+  <p class="lead">libpcap 是库，本身没有 <code>libpcap</code> 这条命令。它的「命令行入口」由三部分组成：<b>testprogs/</b>（20 个验证程序，覆盖每个 API 边界）、<b>rpcapd</b>（唯一可常驻的服务）、<b>pcap-config</b>（编译期依赖查询）。</p>
+
+  <div class="analogy">
+    <code>testprogs/</code> 像汽车出厂前的<b>台架测试台</b>：不是给你日常开的，而是逐项验证「方向盘能转吗、刹车有没有、雨刮会不会卡住」。你要排查「为什么我的程序抓不到包」，最快的办法不是读 6000 行 pcap-linux.c，而是先用对应的测试程序看现象能否复现。
+  </div>
+
+  <h2>testprogs：按症状选工具</h2>
+  <p>下面每个程序的用途来自它自己的 usage 字符串（原文引自源码），不是猜测。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:210px">程序</th><th style="width:330px">用法（源码原文）</th><th>典型用途</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">filtertest</td><td class="mono">[-dgO] [ -F file ] [ -m netmask] [ -s snaplen ] dlt [expression]</td><td>只测<b>编译</b>：给定 DLT 与表达式，看生成的字节码。<code>-d</code> 打印指令、<code>-O</code> 关优化——排查「过滤结果不符预期」的第一站</td></tr>
+        <tr><td class="mono">opentest</td><td class="mono">[-Ipa] [ -i interface ] [ -s snaplen ] [ -B bufsize ]</td><td>测 <code>pcap_open_live()</code> 全参数组合，验证权限、snaplen、buffer 是否生效</td></tr>
+        <tr><td class="mono">capturetest</td><td class="mono">[ ... ]</td><td>端到端抓包（打开 → 读 → 统计），最接近真实使用</td></tr>
+        <tr><td class="mono">findalldevstest</td><td class="mono">（无参数）</td><td>列出所有设备及地址/标志，验证 <code>pcap_findalldevs()</code>。抓不到包时先跑它看设备名对不对</td></tr>
+        <tr><td class="mono">nonblocktest</td><td class="mono">[ -i interface ]</td><td>验证非阻塞模式下 <code>pcap_next_ex()</code> 是否立即返回 0</td></tr>
+        <tr><td class="mono">selpolltest</td><td class="mono">[ -sptnq ] [ -i interface ] [expression]</td><td>验证 <code>select()/poll()</code> 在 <code>pcap_get_selectable_fd()</code> 上的行为——写事件循环前必看</td></tr>
+        <tr><td class="mono">threadsignaltest</td><td class="mono">[ -n ] [ -i interface ] [ expression ]</td><td>验证多线程/信号场景下 <code>pcap_breakloop()</code> 能否唤醒阻塞读</td></tr>
+        <tr><td class="mono">reactivatetest</td><td class="mono">（无参数）</td><td>验证「已激活句柄再激活」是否被正确拒绝</td></tr>
+        <tr><td class="mono">activatetest</td><td class="mono">（无参数）</td><td>验证 <code>pcap_activate()</code> 返回码（权限、无此设备等）分支</td></tr>
+        <tr><td class="mono">writecaptest</td><td class="mono">-D -L [ -i interface ] [ -s snaplen ] [ -w file ] [ -y dlt ] [expression]</td><td>验证「抓包 + 落盘 + 换 DLT」的组合</td></tr>
+        <tr><td class="mono">valgrindtest</td><td class="mono">[-aI] [ -F file ] [ -i interface ] [ expression ]</td><td>配合 valgrind 跑，检查内存错误（不是功能测试）</td></tr>
+        <tr><td class="mono">can_set_rfmon_test</td><td class="mono">&lt;device&gt;</td><td>验证无线网卡能否进监听模式</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>为什么值得先跑它们：</b>这些程序全部只用公开 API，没有内部依赖。如果 <code>capturetest</code> 能抓到包而你的程序不能，问题一定在你的参数或调用顺序；如果它也抓不到，问题在环境（权限/设备名/内核）。这一步能把排查范围砍一半。
+  </div>
+
+  <h3>fuzz 与 BPF 子目录</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:150px">目录</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">testprogs/fuzz</td><td>libFuzzer 目标，喂随机字节给过滤器编译器与文件解析器</td></tr>
+        <tr><td class="mono">testprogs/BPF</td><td>BPF 相关测试脚本</td></tr>
+        <tr><td class="mono">tests/</td><td>6 个畸形 pcap/pcapng 样本 + 期望的拒绝行为（回归用）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>rpcapd：唯一常驻服务</h2>
+  <div class="src">
+    <div class="src-h"><span class="path">rpcapd/rpcapd.c:125-167 用法（节选）</span></div>
+    <pre><span class="ln">125</span>	<span class="st">" "</span>  PROGRAM_NAME <span class="st">" [-b &lt;address&gt;] [-p &lt;port&gt;] [-t &lt;data_port&gt;] [-4] [-l &lt;host_list&gt;]\n"</span>
+<span class="ln">131</span>	<span class="st">"  -p &lt;port&gt;       the port to bind to.\n"</span>
+<span class="ln">132</span>	<span class="st">"                  Default: binds to port "</span> RPCAP_DEFAULT_NETPORT <span class="st">"\n\n"</span>
+<span class="ln">158</span>#<span class="kw">ifdef</span> HAVE_OPENSSL
+<span class="ln">159</span>	<span class="st">"  -S              encrypt all communication with SSL (implements rpcaps://)\n"</span>
+<span class="ln">160</span>	<span class="st">"  -C              enable compression\n"</span>
+<span class="ln">166</span>	<span class="st">"  -s &lt;config_file&gt; save the current configuration to file\n\n"</span>
+<span class="ln">167</span>	<span class="st">"  -f &lt;config_file&gt; load the current configuration from file; all switches\n"</span></pre>
+  </div>
+
+  <p>关键开关与含义：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:130px">开关</th><th style="width:150px">默认</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">-p &lt;port&gt;</td><td class="mono">2002</td><td>监听端口 <span class="cite">rpcap-protocol.h:37</span></td></tr>
+        <tr><td class="mono">-l &lt;file&gt;</td><td>无（不限）</td><td>允许连接的主机白名单，一行一个</td></tr>
+        <tr><td class="mono">-n</td><td>关</td><td>允许 NULL 认证（通常配合 <code>-l</code> 限定来源）</td></tr>
+        <tr><td class="mono">-f / -s</td><td>无</td><td>从文件读配置 / 把当前配置存文件 <span class="cite">rpcapd/fileconf.c:69</span><span class="cite">rpcapd/fileconf.c:491</span></td></tr>
+        <tr><td class="mono">-S / -C</td><td>关</td><td>仅当编译时带 OpenSSL：SSL 加密与压缩</td></tr>
+        <tr><td class="mono">-d / -i</td><td>前台</td><td>守护进程模式 / inetd 模式（仅 UNIX）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note warn">
+    <b>安全默认值提醒：</b><code>-S</code> 是<b>编译期条件功能</b>。若构建时没有 OpenSSL，<code>HAVE_OPENSSL</code> 未定义，这段 usage 都不会打印，<code>rpcaps://</code> 也不可用——此时 rpcap 全程明文。部署前务必确认 <code>rpcapd -h</code> 的输出里有没有 <code>-S</code>。
+  </div>
+
+  <h3>服务化模板（仓库自带）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:230px">文件</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">org.tcpdump.rpcapd.plist</td><td>macOS launchd 服务定义</td></tr>
+        <tr><td class="mono">rpcapd@.service</td><td>systemd 模板单元（<code>systemctl start rpcapd@eth0</code> 式用法）</td></tr>
+        <tr><td class="mono">rpcapd.socket</td><td>systemd socket 激活</td></tr>
+        <tr><td class="mono">rpcapd.xinetd.conf / rpcapd.inetd.conf</td><td>传统 inetd 配置</td></tr>
+        <tr><td class="mono">ChmodBPF/</td><td>macOS 上给 <code>/dev/bpf*</code> 授权限的启动项</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>pcap-config：编译期依赖查询</h2>
+  <p>安装后会得到一个脚本，用来回答「我要链 libpcap 需要加什么参数」：</p>
+  <div class="src">
+    <div class="src-h"><span class="path">pcap-config.in:18-23 支持的查询</span></div>
+    <pre><span class="ln">18</span>	echo <span class="st">"Usage: pcap-config [ --help ] [ --version ] [ --cflags ]"</span>
+<span class="ln">19</span>	echo <span class="st">"                   [ --libs | --additional-libs ]"</span>
+<span class="ln">20</span>	echo <span class="st">"                   [ --static | --static-pcap-only ]"</span></pre>
+  </div>
+  <p>典型用法：<code>cc $(pcap-config --cflags) foo.c $(pcap-config --libs)</code>。注意 <code>--static</code> 与 <code>--static-pcap-only</code> 的区别：前者连依赖库一起给，后者只给 libpcap 自身——静态链接到别的项目里时需要后者。</p>
+
+  <h2>六个必答问题</h2>
+  <div class="six">
+    <div class="c"><h4>作用</h4><p>提供「验证 API 行为」和「部署远程抓包服务」两类入口；库本身不提供日常 CLI。</p></div>
+    <div class="c"><h4>关键文件</h4><p><code>testprogs/*.c</code>、<code>rpcapd/rpcapd.c</code>、<code>pcap-config.in</code>、<code>ChmodBPF/</code>。</p></div>
+    <div class="c"><h4>关键参数</h4><p>rpcapd：<code>-p 2002</code>、<code>-l</code> 白名单、<code>-n</code> 空认证、<code>-f/-s</code> 配置文件、<code>-S</code>（需 OpenSSL）。</p></div>
+    <div class="c"><h4>调用链</h4><p>testprogs 直接调公开 API；rpcapd 收包后按 rpcap 协议回传；pcap-config 只输出编译参数。</p></div>
+    <div class="c"><h4>为什么这样设计</h4><p>库里每个 API 边界都配一个可执行验证程序，把「文档说不清的行为」变成可运行的断言；rpcapd 单独成进程，避免把网络服务塞进库。</p></div>
+    <div class="c"><h4>常见误区</h4><p>① 以为装了 libpcap 就有 <code>tcpdump</code>（那是另一个项目）；② 以为 <code>-S</code> 总是可用；③ 用 <code>--static-pcap-only</code> 却忘了自己链依赖。</p></div>
+  </div>
+
+  <div class="footer">
+    <div>上一章：<a href="resource.html">7 · 资源控制</a> · 下一章：<a href="build.html">9 · 构建与测试</a></div>
+  </div>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

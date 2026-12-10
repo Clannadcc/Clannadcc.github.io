@@ -1,0 +1,504 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>How to use chatgpt to generate dialgram | clannadcc's Blog</title><meta name="author" content="clannadcc"><meta name="copyright" content="clannadcc"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="use gpt4 to generate diagram in 10 seconds, mermaid, plantUML, and other powerful visualization language  mermaid use gpt4 generate a calculator ask gpt4 for mermaid code using please generate UML cla">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use chatgpt to generate dialgram">
+<meta property="og:url" content="https://clannadcc.github.io/post/Dialgram%20GPT4.html">
+<meta property="og:site_name" content="clannadcc&#39;s Blog">
+<meta property="og:description" content="use gpt4 to generate diagram in 10 seconds, mermaid, plantUML, and other powerful visualization language  mermaid use gpt4 generate a calculator ask gpt4 for mermaid code using please generate UML cla">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://clannadcc.github.io/img/cover-5.svg">
+<meta property="article:published_time" content="2023-11-17T06:07:02.000Z">
+<meta property="article:modified_time" content="2023-11-17T06:07:02.000Z">
+<meta property="article:author" content="clannadcc">
+<meta property="article:tag" content="chatgpt, diagram">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://clannadcc.github.io/img/cover-5.svg"><link rel="shortcut icon" href="/favicon.ico"><link rel="canonical" href="https://clannadcc.github.io/post/Dialgram%20GPT4.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=4.13.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.min.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"找不到您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  noticeOutdate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false},
+  copy: {
+    success: '复制成功',
+    error: '复制错误',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'fancybox',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.11.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyload: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'How to use chatgpt to generate dialgram',
+  isPost: true,
+  isHome: false,
+  isHighlightShrink: false,
+  isToc: true,
+  postUpdate: '2023-11-17 14:07:02'
+}</script><script>(win=>{
+      win.saveToLocal = {
+        set: (key, value, ttl) => {
+          if (ttl === 0) return
+          const now = Date.now()
+          const expiry = now + ttl * 86400000
+          const item = {
+            value,
+            expiry
+          }
+          localStorage.setItem(key, JSON.stringify(item))
+        },
+      
+        get: key => {
+          const itemStr = localStorage.getItem(key)
+      
+          if (!itemStr) {
+            return undefined
+          }
+          const item = JSON.parse(itemStr)
+          const now = Date.now()
+      
+          if (now > item.expiry) {
+            localStorage.removeItem(key)
+            return undefined
+          }
+          return item.value
+        }
+      }
+    
+      win.getScript = (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        script.onerror = reject
+        script.onload = script.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          script.onload = script.onreadystatechange = null
+          resolve()
+        }
+
+        Object.keys(attr).forEach(key => {
+          script.setAttribute(key, attr[key])
+        })
+
+        document.head.appendChild(script)
+      })
+    
+      win.getCSS = (url, id = false) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onerror = reject
+        link.onload = link.onreadystatechange = function() {
+          const loadState = this.readyState
+          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
+          link.onload = link.onreadystatechange = null
+          resolve()
+        }
+        document.head.appendChild(link)
+      })
+    
+      win.activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      win.activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+      const t = saveToLocal.get('theme')
+    
+          const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches
+          const isLightMode = window.matchMedia('(prefers-color-scheme: light)').matches
+          const isNotSpecified = window.matchMedia('(prefers-color-scheme: no-preference)').matches
+          const hasNoSupport = !isDarkMode && !isLightMode && !isNotSpecified
+
+          if (t === undefined) {
+            if (isLightMode) activateLightMode()
+            else if (isDarkMode) activateDarkMode()
+            else if (isNotSpecified || hasNoSupport) {
+              const now = new Date()
+              const hour = now.getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            window.matchMedia('(prefers-color-scheme: dark)').addListener(e => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else if (t === 'light') activateLightMode()
+          else activateDarkMode()
+        
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        if (asideStatus === 'hide') {
+          document.documentElement.classList.add('hide-aside')
+        } else {
+          document.documentElement.classList.remove('hide-aside')
+        }
+      }
+    
+      const detectApple = () => {
+        if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
+          document.documentElement.classList.add('apple')
+        }
+      }
+      detectApple()
+    })(window)</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img is-center"><img src="/data/avt.jpeg" onerror="onerror=null;src='/img/friend_404.gif'" alt="avatar"/></div><div class="sidebar-site-data site-data is-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">99</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><hr class="custom-hr"/><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/page/wiki/"><i class="fa-fw fas fa-book-open"></i><span> 知识库</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/page/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url('/img/cover-5.svg')"><nav id="nav"><span id="blog-info"><a href="/" title="clannadcc's Blog"><span class="site-name">clannadcc's Blog</span></a></span><div id="menus"><div id="search-button"><a class="site-page social-icon search" href="javascript:void(0);"><i class="fas fa-search fa-fw"></i><span> 搜索</span></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/page/wiki/"><i class="fa-fw fas fa-book-open"></i><span> 知识库</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/page/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><a class="site-page" href="javascript:void(0);"><i class="fas fa-bars fa-fw"></i></a></div></div></nav><div id="post-info"><h1 class="post-title">How to use chatgpt to generate dialgram</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2023-11-17T06:07:02.000Z" title="发表于 2023-11-17 14:07:02">2023-11-17</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2023-11-17T06:07:02.000Z" title="更新于 2023-11-17 14:07:02">2023-11-17</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title="How to use chatgpt to generate dialgram"><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">阅读量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="post-content" id="article-container"><p>use gpt4 to generate diagram in 10 seconds, mermaid, plantUML, and other powerful visualization language</p>
+<hr>
+<h1 id="mermaid"><a href="#mermaid" class="headerlink" title="mermaid"></a>mermaid</h1><ol>
+<li>use gpt4 generate a <code>calculator</code></li>
+<li>ask gpt4 for mermaid code using <code>please generate UML class in mermaid syntax</code></li>
+<li>ask gpt4 for mermaid code using <code>please generate flow chat for print_hello function</code></li>
+</ol>
+<h1 id="PlantUML"><a href="#PlantUML" class="headerlink" title="PlantUML"></a>PlantUML</h1><p>ask cursor or chatgpt to generate plantuml code for the graph using <code>gernate plantUML for this file</code> or <code>使用plantUML语法画出__init__函数的流程图</code>  or <code>draw sequence dialgram in plantuml</code>and then use online visualization at <a target="_blank" rel="noopener" href="http://www.plantuml.com/plantuml/uml/JP1HJiCm38RVSueyUjhO0NX0Gzm03X2vZbUofaaLfqY0k3isAzhU_lpwFjljIJgslixPKKOH__Bilzt3o3qGWbIQmZdkt3w4L58F0NRknstewvknUovK8yCiuy4lBOM9FrM8_DTIMjwvtKasahjvrmJA3gb4m1WRY-Wp9-bSO42QSXsrG29UbFIF7gxMmTzmORKZTjJSc3vWMC-IljXmgs-xBrABRSuLeu0OK8UBthhEYu16QwGtC_G_78zFsxdRoxxuFzeiT-AYRlu5">online generator</a></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line">@startuml  </span><br><span class="line">class CA &#123;  </span><br><span class="line">-get_ca(sock_fd)  </span><br><span class="line">+__init__()  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">class RSA &#123;  </span><br><span class="line">+encode(msg, pri_key)  </span><br><span class="line">+decode(cipher)  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">class socket &#123;  </span><br><span class="line">+socket()  </span><br><span class="line">+bind(address)  </span><br><span class="line">+listen(backlog)  </span><br><span class="line">+accept() : (socket, address)  </span><br><span class="line">+send(data)  </span><br><span class="line">+recv(bufsize) : data  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">class json &#123;  </span><br><span class="line">+loads(s) : obj  </span><br><span class="line">+dumps(obj) : str  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">CA ..&gt; socket  </span><br><span class="line">CA ..&gt; RSA  </span><br><span class="line">CA ..&gt; json  </span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<h2 id="类图"><a href="#类图" class="headerlink" title="类图"></a>类图</h2><p>![[Pasted image 20230508233225.png]]</p>
+<h2 id="流程图"><a href="#流程图" class="headerlink" title="流程图"></a>流程图</h2><p>![[Pasted image 20230508234308.png]]</p>
+<p>![[Pasted image 20230508232846.png]]</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">@startuml</span><br><span class="line">start</span><br><span class="line">if (condition1) then (yes)</span><br><span class="line">  :Action 1;</span><br><span class="line">else (no)</span><br><span class="line">  if (condition2) then (yes)</span><br><span class="line">    :Action 2;</span><br><span class="line">  else (no)</span><br><span class="line">    :Action 3;</span><br><span class="line">  endif</span><br><span class="line">endif</span><br><span class="line">stop</span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<h2 id="时序图"><a href="#时序图" class="headerlink" title="时序图"></a>时序图</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">@startuml</span><br><span class="line">title &quot;get_ca Sequence Diagram&quot;</span><br><span class="line"></span><br><span class="line">actor Client</span><br><span class="line">Client -&gt; CA : sock_fd</span><br><span class="line"></span><br><span class="line">activate CA</span><br><span class="line">activate sock_fd</span><br><span class="line"></span><br><span class="line">Client -&gt; sock_fd : request data</span><br><span class="line">sock_fd -&gt; CA : recv_data(request)</span><br><span class="line"></span><br><span class="line">CA -&gt; CA : generate certificate info</span><br><span class="line">CA -&gt; RSA : rsa.encode(j_certi_info, pri_key)</span><br><span class="line">RSA -&gt; RSA : encryption</span><br><span class="line">RSA --&gt; CA : encoded message</span><br><span class="line">CA -&gt; sock_fd : send_data(encoded)</span><br><span class="line"></span><br><span class="line">sock_fd -&gt; Client : certificate info</span><br><span class="line"></span><br><span class="line">deactivate CA</span><br><span class="line">deactivate sock_fd</span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<p>![[Pasted image 20230508233439.png]]</p>
+<h2 id="ER图"><a href="#ER图" class="headerlink" title="ER图"></a>ER图</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line">@startuml</span><br><span class="line">entity area &#123;</span><br><span class="line">  + areaId [PK]</span><br><span class="line">  --</span><br><span class="line">  areaCode</span><br><span class="line">  areaName</span><br><span class="line">  level</span><br><span class="line">  cityCode</span><br><span class="line">  center</span><br><span class="line">  parentId</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">entity customization &#123;</span><br><span class="line">  + id [PK]</span><br><span class="line">  --</span><br><span class="line">  uid</span><br><span class="line">  start_areaName</span><br><span class="line">  end_areaName</span><br><span class="line">  start_date</span><br><span class="line">  days</span><br><span class="line">  number</span><br><span class="line">  percapita_consumption</span><br><span class="line">  person_name</span><br><span class="line">  phone</span><br><span class="line">  remarks</span><br><span class="line">  status</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">area ||--o&#123; customization</span><br><span class="line">@enduml</span><br></pre></td></tr></table></figure>
+
+<p>![[Pasted image 20230513181253.png]]</p>
+<h1 id="Graphviz"><a href="#Graphviz" class="headerlink" title="Graphviz"></a>Graphviz</h1><h1 id="Example"><a href="#Example" class="headerlink" title="Example"></a>Example</h1><pre class="mermaid">graph LR
+A[Packet Sniffer] --> B[Capture Packets];
+B --> C{Packet Type}
+C -- IP --> D{Protocol}
+C -- TCP --> E{Flags}
+E -- FIN --> F[FIN Scan Detection]
+E -- NULL --> G[NULL Scan Detection]
+E -- XMAS --> H[XMAS Scan Detection]
+D -- HTTP --> I[HTTP Check]
+D -- FTP --> J[FTP Check]
+D -- SSH --> K[SSH Check]
+D -- Telnet --> L[Telnet Check]
+D -- DNS --> M[DNS Check]
+D -- SMTP --> N[SMTP Check]</pre>
+
+<pre class="mermaid">classDiagram
+    class CA{
+        +__init__()
+        +get_ca(sock_fd)
+    }
+    class RSA{
+        +encode(data, key)
+        +decode(data, key)
+    }
+    class socket{
+        +socket()
+        +bind(address)
+        +listen(backlog)
+        +accept()
+        +send(data)
+        +recv(bufsize)
+        +close()
+    }
+    class json{
+        +loads(s)
+        +dumps(obj)
+    }
+    class datetime{
+        +date(year, month, day)
+    }
+    class struct{
+        +pack(format, v1, v2, ...)
+        +unpack(format, buffer)
+        +calcsize(format)
+    }
+    class bytes{
+        +bytes(string, encoding)
+    }
+    class str{
+        +split(sep)
+    }
+    class int{
+        +__mod__(other)
+        +__floordiv__(other)
+    }
+    class print{
+        +print(*objects, sep=' ', end='\n', file=sys.stdout, flush=False)
+    }
+    class sys{
+        +stdout
+    }
+    CA --> RSA
+    CA --> socket
+    CA --> json
+    CA --> datetime
+    CA --> struct
+    CA --> bytes
+    CA --> str
+    CA --> int
+    CA --> print
+    print --> sys</pre>
+
+<pre class="mermaid">classDiagram
+    class Response {
+        << (D,green) Response >>
+        - max_rtt: any
+        - min_rtt: any
+        - avg_rtt: any
+        - packet_lost: any
+        - ret_code: any
+        - messages: any[]
+        - packet_size: any
+        - timeout: any
+        - dest: any
+        - dest_ip: any
+        + __init__()
+        + __str__(): str
+        + to_dict(): dict
+        + is_reached(): bool
+        + print_messages()
+    }</pre>
+
+<pre class="mermaid">graph TD
+    Start[Start] --> A(Call print_messages)
+    A --> B{Any messages?}
+    B -- Yes --> C(Loop through messages)
+    C --> D(Print message)
+    D --> B
+    B -- No --> End[End]</pre>
+
+<pre class="mermaid">graph TD;
+    A(input string s) --get frequency of each character--> B(freqs)
+    B --calculate entropy for each character frequency--> C(entropy)
+    C --sum entropy values for all characters--> D(final entropy value)
+    D --return final entropy value--> E(output entropy)</pre>
+
+<pre class="mermaid">
+graph TD
+A[num1] -->|operator| B(operator)
+C[num2] -->|operator| B(operator)
+B(operator) -->|result| D[result]</pre>
+
+<pre class="mermaid">classDiagram
+class Ping {
++timeout : int
++packet_size : int
++own_id : Type[int, None]
++udp : bool
++bind : Type[None, tuple]
++quiet : bool
+-max_wait : int
+-seq_number : int
++_to_ip(addr: str) : str
++_is_valid_ip(addr: str) : bool
++_checksum(source_string: str) : str
++__init__(timeout: int, packet_size: int, own_id: Type[int, None], udp: bool, bind: Type[None, tuple], quiet: bool) : None
+}</pre>
+
+<pre class="mermaid">classDiagram
+    class Response {
+        << (D,green) Response >>
+        - max_rtt: any
+        - min_rtt: any
+        - avg_rtt: any
+        - packet_lost: any
+        - ret_code: any
+        - messages: any[]
+        - packet_size: any
+        - timeout: any
+        - dest: any
+        - dest_ip: any
+        + __init__()
+        + __str__(): str
+        + to_dict(): dict
+        + is_reached(): bool
+        + print_messages()
+    }</pre>
+
+<pre class="mermaid">classDiagram
+    class QMainWindow{
+        +__init__()
+    }
+    
+    QMainWindow <|-- MainWindow
+    
+    class Ui_MainWindow {
+        +setupUi()
+    }
+    
+    MainWindow *-- Ui_MainWindow
+
+    class Settings
+
+    MainWindow *-- Settings
+    
+    class UIFunctions {
+        +selectMenu()
+        +resetStyle()
+        +toggleMenu()
+        +toggleLeftBox()
+        +toggleRightBox()
+        +resize_grips()
+        +uiDefinitions()
+        +theme()
+    }
+    
+    MainWindow *-- UIFunctions
+    
+    class AppFunctions {
+        +setThemeHack()
+    }
+    
+    MainWindow *-- AppFunctions</pre>
+<pre class="mermaid">classDiagram
+    class Packet {
+        <<Data Type>>
+        -srcIP: str
+        -protocol: int
+        -rawData: str
+        -flags: int
+        +Packet(in_packet: scapy.layers.l2.Ether): void
+    }
+    class Main {
+        <<Controller>>
+        -scan_check(in_packet: Packet): str
+    }
+    Packet -- Main</pre>
+
+
+<pre class="mermaid">graph TD
+A(Start) --> B{Packet Captured?}
+B -->|Yes| C(Extract Payload)
+C --> D{Signature Matched?}
+D -->|Yes| E(Generate Alert)
+D -->|No| C
+B -->|No| A</pre>
+
+
+<pre class="mermaid">classDiagram
+    class AES{
+        - KEY : String
+        - MIX_COLUMN_MATRIX : List[List[int]]
+        - INV_MIX_COLUMN_MATRIX : List[List[int]]
+        - RCON : List[int]
+        - w_key : List[int]
+        - SBOX : Tuple[int, ...]
+        + encrypt(plaintext : bytes) : bytes
+        + decrypt(ciphertext : bytes) : bytes
+        - _expand_key() : None
+        - _sub_bytes(state : List[int]) : List[int]
+        - _shift_rows(state : List[int]) : List[int]
+        - _mix_columns(state : List[int], matrix : List[List[int]]) : List[int]
+        - _add_round_key(state : List[int], round_key : List[int]) : List[int]
+        - _inv_sub_bytes(state : List[int]) : List[int]
+        - _inv_shift_rows(state : List[int]) : List[int]
+        - _inv_mix_columns(state : List[int]) : List[int]
+    }</pre>
+<pre class="mermaid">classDiagram
+    class Client
+    class RSA
+    class AES
+    class Socket
+    class datetime
+    class json
+    class struct
+    class bytes
+    class str
+
+    Client --|> RSA
+    Client --|> AES
+    Client --|> Socket
+    Client --> bytes
+    Client --> str
+    RSA --> datetime
+    RSA --> json
+    RSA --> bytes
+    RSA --> str
+    AES --> bytes
+    AES --> str
+    Socket --> struct</pre>
+
+<pre class="mermaid">classDiagram
+    class Client
+    class RSA
+    class AES
+    class Socket
+    class datetime
+    class json
+    class struct
+    class bytes
+    class str
+
+    Client --|> RSA
+    Client --|> AES
+    Client --|> Socket
+    Client --> bytes
+    Client --> str
+    RSA --> datetime
+    RSA --> json
+    RSA --> bytes
+    RSA --> str
+    AES --> bytes
+    AES --> str
+    Socket --> struct</pre>
+
+<pre class="mermaid">classDiagram
+    class CA {
+        -port: int
+        -BUF_SIZE: int
+        +send_data(sock, data)
+        +recv_data(sock)
+        +str2utf8(data)
+        +utf82str(data)
+        +get_ca(sock_fd)
+    }
+    class RSA {
+        +encode(data, key)
+        +decode(data, key)
+    }
+    class datetime {
+        +date(year, month, day)
+    }
+
+    class socket
+    class json
+    class struct
+
+    CA --> RSA : uses
+    CA --> datetime : uses
+    CA --> socket : uses
+    CA --> json : uses
+    CA --> struct : uses</pre>
+
+
+
+<script src="/mermaid/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'default',flowchart:{useMaxWidth:false,htmlLabels:true}});</script>
+
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://clannadcc.github.io">clannadcc</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://clannadcc.github.io/post/Dialgram%20GPT4.html">https://clannadcc.github.io/post/Dialgram%20GPT4.html</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来自 <a href="https://clannadcc.github.io" target="_blank">clannadcc's Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/chatgpt-diagram/">chatgpt, diagram</a></div><div class="post_share"><div class="social-share" data-image="/img/cover-5.svg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.3/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.3/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><div class="prev-post pull-left"><a href="/post/source-code-roadmap.html" title="源码分析 · 栏目路线图"><img class="cover" src="/img/cover-3.svg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="pagination-info"><div class="label">上一篇</div><div class="prev_info">源码分析 · 栏目路线图</div></div></a></div><div class="next-post pull-right"><a href="/post/hello-world.html" title="Hello World"><img class="cover" src="/img/cover-5.svg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="pagination-info"><div class="label">下一篇</div><div class="next_info">Hello World</div></div></a></div></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="is-center"><div class="avatar-img"><img src="/data/avt.jpeg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info__name">clannadcc</div><div class="author-info__description">把一件小事拆成十几个环节，每个环节都小到可以单独读完。</div></div><div class="card-info-data site-data is-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">99</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">10</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Clannadcc"><i class="fab fa-github"></i><span>GitHub</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">源码研读写架构与主流程，故障排查给可直接抄的步骤。两栏都在导航里。</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#mermaid"><span class="toc-number">1.</span> <span class="toc-text">mermaid</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#PlantUML"><span class="toc-number">2.</span> <span class="toc-text">PlantUML</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B1%BB%E5%9B%BE"><span class="toc-number">2.1.</span> <span class="toc-text">类图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E5%9B%BE"><span class="toc-number">2.2.</span> <span class="toc-text">流程图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%97%B6%E5%BA%8F%E5%9B%BE"><span class="toc-number">2.3.</span> <span class="toc-text">时序图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#ER%E5%9B%BE"><span class="toc-number">2.4.</span> <span class="toc-text">ER图</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Graphviz"><span class="toc-number">3.</span> <span class="toc-text">Graphviz</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Example"><span class="toc-number">4.</span> <span class="toc-text">Example</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/post/flashinfer-source-code-course.html" title="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel"><img src="/img/cover-1.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel"/></a><div class="content"><a class="title" href="/post/flashinfer-source-code-course.html" title="FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel">FlashInfer × FlashAttention 源码课 · Prefill/Decode 为什么要两套 Kernel</a><time datetime="2026-12-09T06:30:00.000Z" title="发表于 2026-12-09 14:30:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/nanogpt-source-code-course.html" title="nanoGPT 源码课 · 330 行读懂 Transformer"><img src="/img/cover-4.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="nanoGPT 源码课 · 330 行读懂 Transformer"/></a><div class="content"><a class="title" href="/post/nanogpt-source-code-course.html" title="nanoGPT 源码课 · 330 行读懂 Transformer">nanoGPT 源码课 · 330 行读懂 Transformer</a><time datetime="2026-12-09T03:30:00.000Z" title="发表于 2026-12-09 11:30:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"><img src="/img/cover-5.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码"/></a><div class="content"><a class="title" href="/post/zhisuan-network-source-code-course.html" title="智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码">智算组网全景课 · 从 8 卡服务器到万卡集群的硬件方案与 NCCL 选路源码</a><time datetime="2026-12-09T03:00:00.000Z" title="发表于 2026-12-09 11:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/mooncake-source-code-course.html" title="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅"><img src="/img/cover-3.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅"/></a><div class="content"><a class="title" href="/post/mooncake-source-code-course.html" title="Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅">Mooncake 源码课 · 一块 KV cache 从 Prefill 显存到 Decode 显存的 18 步之旅</a><time datetime="2026-12-09T03:00:00.000Z" title="发表于 2026-12-09 11:00:00">2026-12-09</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记"><img src="/img/cover-2.svg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="CPython 源码课 · 一行 print 的 16 步诞生记"/></a><div class="content"><a class="title" href="/post/cpython-source-code-course.html" title="CPython 源码课 · 一行 print 的 16 步诞生记">CPython 源码课 · 一行 print 的 16 步诞生记</a><time datetime="2026-12-08T12:00:00.000Z" title="发表于 2026-12-08 20:00:00">2026-12-08</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2023 - 2026 By clannadcc</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="浅色和深色模式转换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=4.13.0"></script><script src="/js/main.js?v=4.13.0"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.umd.min.js"></script><div class="js-pjax"></div><script src="/js/custom.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="is-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据库加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章" type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=4.13.0"></script></div></div></body></html>
