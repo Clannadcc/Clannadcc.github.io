@@ -5,7 +5,7 @@ window.DPDK_DATA = {
   "version": [
    "24.03.0-rc3"
   ],
-  "repo": "/Users/cooldercoolder/git/dpdk"
+  "repo": "/Users/clannad/git/dpdk"
  },
  "mbuf_fields": [
   {

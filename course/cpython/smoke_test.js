@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
-const root = '/Users/cooldercoolder/git/hexo/source/course/cpython';
+const root = '/Users/clannad/git/hexo/source/course/cpython';
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/course/cpython/', pretendToBeVisual: true });
 const { window } = dom;
