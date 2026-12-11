@@ -274,6 +274,13 @@ aside:
 
 # busuanzi count for PV / UV in site
 # 訪問人數
+#
+# 数据服务：默认的 busuanzi.ibruce.info 自 2024 年起长期 502（实测 2026-12
+# 连续 3 次 502，取数接口 /busuanzi?jsonpCallback=... 完全不可用），
+# 表现为「本站访客数 / 本站总访问量」永久转圈。这里切到 Vercount——
+# 它是 busuanzi 的兼容实现，同时认 busuanzi_value_* 和 vercount_value_*
+# 两套元素 id，所以主题模板无需改动。
+# 覆盖点在下方 CDN.option.busuanzi。
 busuanzi:
   site_uv: true
   site_pv: true
@@ -951,7 +958,8 @@ CDN:
     # artalk_css:
     # artalk_js:
     # blueimp_md5:
-    # busuanzi:
+    # busuanzi: 指向 Vercount，替代长期 502 的官方源
+    busuanzi: https://events.vercount.one/js
     # canvas_fluttering_ribbon:
     # canvas_nest:
     # canvas_ribbon:
