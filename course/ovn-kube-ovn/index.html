@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>读懂云原生网络的三层：OVS → OVN → Kube-OVN</title>
+<meta name="description" content="面向初学者的 OVS / OVN / Kube-OVN 源码导读：九个模块每节都按数据面 → 控制面 → 编排面三层递进讲同一件事。三层全景架构图、一个 Pod 接到网里的 15 段分步动画、结构体浏览器、参数手册与自检清单。全部行号由脚本从源码校验生成。">
+<meta name="author" content="clannadcc">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='24'>🌐</text></svg>">
+</head>
+<body>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <a class="home" href="/" title="返回站点首页">← Clannadcc</a>
+      <div class="kicker">course / ovn-kube-ovn</div>
+      <h1>读懂云原生网络的三层</h1>
+      <!-- 版本号由 app.js 从 data.js 渲染。写死在这里的话，
+           仓库一更新就会与页面正文里的 commit 不符，而且没人会记得改。 -->
+      <div class="ver" id="ver"></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="btn menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+      <div class="crumb" id="crumb"><b>全景与读法</b></div>
+      <button class="btn" id="themeBtn" title="切换深浅色">◐ 深色</button>
+    </div>
+
+    <div class="wrap">
+      <section class="page active" id="p0"></section>
+      <section class="page" id="m1"></section>
+      <section class="page" id="m2"></section>
+      <section class="page" id="m3"></section>
+      <section class="page" id="m4"></section>
+      <section class="page" id="m5"></section>
+      <section class="page" id="m6"></section>
+      <section class="page" id="m7"></section>
+      <section class="page" id="m8"></section>
+      <section class="page" id="m9"></section>
+      <section class="page" id="p10"></section>
+      <section class="page" id="p11"></section>
+      <section class="page" id="p12"></section>
+      <section class="page" id="p13"></section>
+    </div>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
