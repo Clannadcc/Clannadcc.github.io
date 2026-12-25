@@ -434,6 +434,7 @@
   "nanogpt",
   "nvidia-device-plugin",
   "nvidia-stack",
+  "ovn-kube-ovn",
   "ovs",
   "sglang",
   "vllm",
