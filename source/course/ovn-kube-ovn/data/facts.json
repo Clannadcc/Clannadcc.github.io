@@ -1,0 +1,6551 @@
+{
+ "repos": {
+  "ovs": {
+   "commit": "e77c3bac93f5f62234e5e586b6b02488a43e4557",
+   "date": "2026-11-11",
+   "subject": "checkpatch: Fix subject length checks for patch files.",
+   "path": "/Users/clannad/git/ovs",
+   "head": "e77c3bac93",
+   "version": "4.0.90"
+  },
+  "ovn": {
+   "commit": "a88571ffad25cccce2f56fe3fd9a49a194e581b7",
+   "date": "2026-12-15",
+   "subject": "northd: Test grouping of flows with port keys.",
+   "path": "/Users/clannad/git/ovn",
+   "head": "a88571ffad",
+   "version": "26.09.90"
+  },
+  "kube-ovn": {
+   "commit": "7e8e9b415464cb089ae838264576833f46eff8aa",
+   "date": "2026-12-23",
+   "subject": "fix(deps): update module github.com/onsi/ginkgo/v2 to v2.40.1 (master) (#8429)",
+   "path": "/Users/clannad/git/kube-ovn",
+   "head": "7e8e9b4154",
+   "version": "v1.18.0"
+  }
+ },
+ "overall": {
+  "ovs": {
+   "files": 667,
+   "lines": 387793
+  },
+  "ovn": {
+   "files": 276,
+   "lines": 168492
+  },
+  "kube-ovn": {
+   "files": 886,
+   "lines": 216023
+  }
+ },
+ "volume": {
+  "ovs": {
+   "m1": {
+    "files": 499,
+    "lines": 331228
+   },
+   "m2": {
+    "files": 444,
+    "lines": 292621
+   },
+   "m3": {
+    "files": 455,
+    "lines": 281605
+   },
+   "m4": {
+    "files": 444,
+    "lines": 292621
+   },
+   "m5": {
+    "files": 444,
+    "lines": 292621
+   },
+   "m6": {
+    "files": 400,
+    "lines": 242998
+   },
+   "m7": {
+    "files": 405,
+    "lines": 249168
+   },
+   "m8": {
+    "files": 11,
+    "lines": 15844
+   },
+   "m9": {
+    "files": 70,
+    "lines": 32623
+   }
+  },
+  "ovn": {
+   "m1": {
+    "files": 208,
+    "lines": 126352
+   },
+   "m2": {
+    "files": 155,
+    "lines": 102825
+   },
+   "m3": {
+    "files": 119,
+    "lines": 70034
+   },
+   "m4": {
+    "files": 142,
+    "lines": 79845
+   },
+   "m5": {
+    "files": 89,
+    "lines": 56318
+   },
+   "m6": {
+    "files": 142,
+    "lines": 79845
+   },
+   "m7": {
+    "files": 155,
+    "lines": 102825
+   },
+   "m8": {
+    "files": 99,
+    "lines": 76787
+   },
+   "m9": {
+    "files": 20,
+    "lines": 24861
+   }
+  },
+  "kube-ovn": {
+   "m1": {
+    "files": 164,
+    "lines": 81862
+   },
+   "m2": {
+    "files": 153,
+    "lines": 84923
+   },
+   "m3": {
+    "files": 375,
+    "lines": 43548
+   },
+   "m4": {
+    "files": 149,
+    "lines": 73846
+   },
+   "m5": {
+    "files": 88,
+    "lines": 34347
+   },
+   "m6": {
+    "files": 31,
+    "lines": 16069
+   },
+   "m7": {
+    "files": 139,
+    "lines": 79498
+   },
+   "m8": {
+    "files": 47,
+    "lines": 8324
+   },
+   "m9": {
+    "files": 107,
+    "lines": 24854
+   }
+  }
+ },
+ "entries": {
+  "ovs": [
+   {
+    "name": "ovs-vswitchd",
+    "file": "vswitchd/ovs-vswitchd.c",
+    "lines": 324,
+    "main": 80
+   },
+   {
+    "name": "ovsdb-server",
+    "file": "ovsdb/ovsdb-server.c",
+    "lines": 3208,
+    "main": 713
+   },
+   {
+    "name": "ovs-vsctl",
+    "file": "utilities/ovs-vsctl.c",
+    "lines": 3333,
+    "main": 152
+   },
+   {
+    "name": "ovs-ofctl",
+    "file": "utilities/ovs-ofctl.c",
+    "lines": 5197,
+    "main": 172
+   },
+   {
+    "name": "ovs-appctl",
+    "file": "utilities/ovs-appctl.c",
+    "lines": 349,
+    "main": 54
+   },
+   {
+    "name": "ovs-dpctl",
+    "file": "utilities/ovs-dpctl.c",
+    "lines": 235,
+    "main": 58
+   }
+  ],
+  "ovn": [
+   {
+    "name": "ovn-northd",
+    "file": "northd/ovn-northd.c",
+    "lines": 1341,
+    "main": 826
+   },
+   {
+    "name": "ovn-controller",
+    "file": "controller/ovn-controller.c",
+    "lines": 10015,
+    "main": 8512
+   },
+   {
+    "name": "ovn-nbctl",
+    "file": "utilities/ovn-nbctl.c",
+    "lines": 9742,
+    "main": 9715
+   },
+   {
+    "name": "ovn-sbctl",
+    "file": "utilities/ovn-sbctl.c",
+    "lines": 1726,
+    "main": 1698
+   },
+   {
+    "name": "ovn-trace",
+    "file": "utilities/ovn-trace.c",
+    "lines": 3972,
+    "main": 107
+   }
+  ],
+  "kube-ovn": [
+   {
+    "name": "acl_sample/acl_sample",
+    "file": "cmd/acl_sample/acl_sample.go",
+    "lines": 162,
+    "main": 51
+   },
+   {
+    "name": "bfdd_supervisor/bfdd_supervisor",
+    "file": "cmd/bfdd_supervisor/bfdd_supervisor.go",
+    "lines": 219,
+    "main": 29
+   },
+   {
+    "name": "cni/cni",
+    "file": "cmd/cni/cni.go",
+    "lines": 265,
+    "main": 28
+   },
+   {
+    "name": "controller/cmdmain",
+    "file": "cmd/controller/cmdmain.go",
+    "lines": 30,
+    "main": 17
+   },
+   {
+    "name": "daemon/cniserver",
+    "file": "cmd/daemon/cniserver.go",
+    "lines": 246,
+    "main": 31
+   },
+   {
+    "name": "ipsec/main",
+    "file": "cmd/ipsec/main.go",
+    "lines": 76,
+    "main": 21
+   },
+   {
+    "name": "ko-helper/main",
+    "file": "cmd/ko-helper/main.go",
+    "lines": 144,
+    "main": 91
+   },
+   {
+    "name": "kubectl-ko/main",
+    "file": "cmd/kubectl-ko/main.go",
+    "lines": 29,
+    "main": 14
+   },
+   {
+    "name": "nm_helper/main",
+    "file": "cmd/nm_helper/main.go",
+    "lines": 16,
+    "main": 10
+   },
+   {
+    "name": "tproxy/main",
+    "file": "cmd/tproxy/main.go",
+    "lines": 19,
+    "main": 11
+   },
+   {
+    "name": "vpc-egress-gateway-observer/main",
+    "file": "cmd/vpc-egress-gateway-observer/main.go",
+    "lines": 37,
+    "main": 15
+   }
+  ]
+ },
+ "schemas": {
+  "ovn-nb": {
+   "version": "7",
+   "count": 39,
+   "columns": 252,
+   "tables": [
+    {
+     "name": "ACL",
+     "columns": 15,
+     "max_rows": null
+    },
+    {
+     "name": "Address_Set",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "BFD",
+     "columns": 8,
+     "max_rows": null
+    },
+    {
+     "name": "Chassis_Template_Var",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Connection",
+     "columns": 7,
+     "max_rows": null
+    },
+    {
+     "name": "Copp",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "DHCP_Options",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "DHCP_Relay",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "DNS",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Forwarding_Group",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "Gateway_Chassis",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "HA_Chassis",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "HA_Chassis_Group",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Load_Balancer",
+     "columns": 8,
+     "max_rows": null
+    },
+    {
+     "name": "Load_Balancer_Group",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "Load_Balancer_Health_Check",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Router",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Router_Policy",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Router_Port",
+     "columns": 13,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Router_Static_Route",
+     "columns": 9,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Switch",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Switch_Port",
+     "columns": 18,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Switch_Port_Health_Check",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "Meter",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Meter_Band",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Mirror",
+     "columns": 7,
+     "max_rows": null
+    },
+    {
+     "name": "Mirror_Rule",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "NAT",
+     "columns": 14,
+     "max_rows": null
+    },
+    {
+     "name": "NB_Global",
+     "columns": 12,
+     "max_rows": 1
+    },
+    {
+     "name": "Network_Function",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "Network_Function_Group",
+     "columns": 7,
+     "max_rows": null
+    },
+    {
+     "name": "Network_Function_Health_Check",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Port_Group",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "QoS",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "SSL",
+     "columns": 8,
+     "max_rows": 1
+    },
+    {
+     "name": "Sample",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "Sample_Collector",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Sampling_App",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Static_MAC_Binding",
+     "columns": 4,
+     "max_rows": null
+    }
+   ],
+   "file": "ovn-nb.ovsschema"
+  },
+  "ovn-sb": {
+   "version": "21",
+   "count": 39,
+   "columns": 223,
+   "tables": [
+    {
+     "name": "ACL_ID",
+     "columns": 1,
+     "max_rows": null
+    },
+    {
+     "name": "Address_Set",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Advertised_MAC_Binding",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Advertised_Route",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "BFD",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "Chassis",
+     "columns": 8,
+     "max_rows": null
+    },
+    {
+     "name": "Chassis_Private",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Chassis_Template_Var",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "Connection",
+     "columns": 9,
+     "max_rows": null
+    },
+    {
+     "name": "Controller_Event",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "DHCP_Options",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "DHCPv6_Options",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "DNS",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Datapath_Binding",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "ECMP_Nexthop",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Encap",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "FDB",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Gateway_Chassis",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "HA_Chassis",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "HA_Chassis_Group",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "IGMP_Group",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "IP_Multicast",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "Learned_Route",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Load_Balancer",
+     "columns": 9,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_DP_Group",
+     "columns": 1,
+     "max_rows": null
+    },
+    {
+     "name": "Logical_Flow",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "MAC_Binding",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Meter",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Meter_Band",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Mirror",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "Multicast_Group",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Port_Binding",
+     "columns": 23,
+     "max_rows": null
+    },
+    {
+     "name": "Port_Group",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "RBAC_Permission",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "RBAC_Role",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "SB_Global",
+     "columns": 7,
+     "max_rows": 1
+    },
+    {
+     "name": "SSL",
+     "columns": 8,
+     "max_rows": 1
+    },
+    {
+     "name": "Service_Monitor",
+     "columns": 15,
+     "max_rows": null
+    },
+    {
+     "name": "Static_MAC_Binding",
+     "columns": 5,
+     "max_rows": null
+    }
+   ],
+   "file": "ovn-sb.ovsschema"
+  },
+  "ovn-ic-nb": {
+   "version": "1",
+   "count": 7,
+   "columns": 42,
+   "tables": [
+    {
+     "name": "Connection",
+     "columns": 7,
+     "max_rows": null
+    },
+    {
+     "name": "IC_NB_Global",
+     "columns": 6,
+     "max_rows": 1
+    },
+    {
+     "name": "SSL",
+     "columns": 8,
+     "max_rows": 1
+    },
+    {
+     "name": "Transit_Router",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Transit_Router_Port",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "Transit_Switch",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Transit_Switch_Port",
+     "columns": 7,
+     "max_rows": null
+    }
+   ],
+   "file": "ovn-ic-nb.ovsschema"
+  },
+  "ovn-ic-sb": {
+   "version": "2",
+   "count": 11,
+   "columns": 70,
+   "tables": [
+    {
+     "name": "Address_Set",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Availability_Zone",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "Connection",
+     "columns": 7,
+     "max_rows": null
+    },
+    {
+     "name": "Datapath_Binding",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Encap",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Gateway",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "IC_SB_Global",
+     "columns": 5,
+     "max_rows": 1
+    },
+    {
+     "name": "Port_Binding",
+     "columns": 10,
+     "max_rows": null
+    },
+    {
+     "name": "Route",
+     "columns": 8,
+     "max_rows": null
+    },
+    {
+     "name": "SSL",
+     "columns": 8,
+     "max_rows": 1
+    },
+    {
+     "name": "Service_Monitor",
+     "columns": 12,
+     "max_rows": null
+    }
+   ],
+   "file": "ovn-ic-sb.ovsschema"
+  },
+  "ovs": {
+   "version": "8",
+   "count": 19,
+   "columns": 190,
+   "tables": [
+    {
+     "name": "AutoAttach",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Bridge",
+     "columns": 22,
+     "max_rows": null
+    },
+    {
+     "name": "CT_Timeout_Policy",
+     "columns": 2,
+     "max_rows": null
+    },
+    {
+     "name": "CT_Zone",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "Controller",
+     "columns": 17,
+     "max_rows": null
+    },
+    {
+     "name": "Datapath",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Flow_Sample_Collector_Set",
+     "columns": 5,
+     "max_rows": null
+    },
+    {
+     "name": "Flow_Table",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "IPFIX",
+     "columns": 10,
+     "max_rows": null
+    },
+    {
+     "name": "Interface",
+     "columns": 35,
+     "max_rows": null
+    },
+    {
+     "name": "Manager",
+     "columns": 8,
+     "max_rows": null
+    },
+    {
+     "name": "Mirror",
+     "columns": 11,
+     "max_rows": null
+    },
+    {
+     "name": "NetFlow",
+     "columns": 6,
+     "max_rows": null
+    },
+    {
+     "name": "Open_vSwitch",
+     "columns": 17,
+     "max_rows": 1
+    },
+    {
+     "name": "Port",
+     "columns": 22,
+     "max_rows": null
+    },
+    {
+     "name": "QoS",
+     "columns": 4,
+     "max_rows": null
+    },
+    {
+     "name": "Queue",
+     "columns": 3,
+     "max_rows": null
+    },
+    {
+     "name": "SSL",
+     "columns": 5,
+     "max_rows": 1
+    },
+    {
+     "name": "sFlow",
+     "columns": 6,
+     "max_rows": null
+    }
+   ],
+   "file": "vswitchd/vswitch.ovsschema"
+  }
+ },
+ "crds": [
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_bgp-confs.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_dnsnameresolvers.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_evpn-confs.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_ippools.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_ips.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_iptables-dnat-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_iptables-eips.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_iptables-fip-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_iptables-snat-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_ovn-dnat-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_ovn-eips.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_ovn-fips.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_ovn-snat-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_provider-networks.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_qos-policies.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_router-lb-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_security-groups.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_subnets.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_switch-lb-rules.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_vips.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_vlans.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_vpc-dnses.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_vpc-egress-gateways.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_vpc-nat-gateways.yaml",
+   "kind": "CustomResourceDefinition"
+  },
+  {
+   "file": "charts/kube-ovn-v2/crds/kubeovn.io_vpcs.yaml",
+   "kind": "CustomResourceDefinition"
+  }
+ ],
+ "ovsOtherConfig": [
+  {
+   "name": "stats-update-interval",
+   "line": 88,
+   "desc": "Interval for updating statistics to the database, in milliseconds. This option will affect the update of the statistics column in the following tables: Port , Interface , Mirror . Default value is 5000 ms. Getting statistics more frequently can be achieved via OpenFlow.",
+   "defaultText": ""
+  },
+  {
+   "name": "flow-restore-wait",
+   "line": 104,
+   "desc": "When ovs-vswitchd starts up, it has an empty flow table and therefore it handles all arriving packets in its default fashion according to its configuration, by dropping them or sending them to an OpenFlow controller or switching them as a standalone switch. This behavior is ordinarily desirable. However, if ovs-vswitchd is restarting as part of a ``hot-upgrade,'' then this leads to a relatively long period during which packets are mishandled. This option allows for improvement. When ovs-vswitchd",
+   "defaultText": ""
+  },
+  {
+   "name": "flow-limit",
+   "line": 165,
+   "desc": "The maximum number of flows allowed in the datapath flow table. Internally OVS will choose a flow limit which will likely be lower than this number, based on real time network conditions. Tweaking this value is discouraged unless you know exactly what you're doing. The default is 200000.",
+   "defaultText": "200000"
+  },
+  {
+   "name": "max-idle",
+   "line": 179,
+   "desc": "The maximum time (in ms) that idle flows will remain cached in the datapath. Internally OVS will check the validity and activity for datapath flows regularly and may expire flows quicker than this number, based on real time network conditions. Tweaking this value is discouraged unless you know exactly what you're doing. The default is 10000.",
+   "defaultText": "10000"
+  },
+  {
+   "name": "max-revalidator",
+   "line": 193,
+   "desc": "The maximum time (in ms) that revalidator threads will wait before executing flow revalidation. Note that this is maximum allowed value. Actual timeout used by OVS is minimum of max-idle and max-revalidator values. Tweaking this value is discouraged unless you know exactly what you're doing. The default is 500.",
+   "defaultText": "500"
+  },
+  {
+   "name": "min-revalidate-pps",
+   "line": 207,
+   "desc": "Set minimum pps that flow must have in order to be revalidated when revalidation duration exceeds half of max-revalidator config variable. Setting to 0 means always revalidate flows regardless of pps. The default is 5.",
+   "defaultText": "5"
+  },
+  {
+   "name": "offloaded-stats-delay",
+   "line": 219,
+   "desc": "Set worst case delay (in ms) it might take before statistics of offloaded flows are updated. Offloaded flows younger than this delay will always be revalidated regardless of . The default is 2000.",
+   "defaultText": "2000"
+  },
+  {
+   "name": "hw-offload",
+   "line": 232,
+   "desc": "Set this value to true to enable netdev flow offload. The default value is false . Changing this value requires restarting the daemon Currently Open vSwitch supports hardware offloading on Linux systems. On other systems, this value is ignored. This functionality is considered 'experimental'. Depending on which OpenFlow matches and actions are configured, which kernel version is used, and what hardware is available, Open vSwitch may not be able to offload functionality to hardware. In order to d",
+   "defaultText": ""
+  },
+  {
+   "name": "hw-offload-priority",
+   "line": 257,
+   "desc": "This configuration sets the order of the hardware offload providers to try when multiple exist for a given datapath implementation. The argument provided should be a list of comma-separated hardware offload provider names. If implementations are missing from the list, they are added at the end in undefined order. The default value is tc,dpdk . Changing this value requires restarting the daemon if hardware offload is already enabled.",
+   "defaultText": ""
+  },
+  {
+   "name": "n-offload-threads",
+   "line": 276,
+   "desc": "Set this value to the number of threads created to manage hardware offloads. The default value is 1 . Changing this value requires restarting the daemon. This is only relevant for userspace datapath and only if is enabled.",
+   "defaultText": ""
+  },
+  {
+   "name": "tc-policy",
+   "line": 292,
+   "desc": "Specified the policy used with HW offloading. Options: none Add software rule and offload rule to HW. skip_sw Offload rule to HW only. skip_hw Add software rule without offloading rule to HW. This is only relevant if is enabled. The default value is none .",
+   "defaultText": ""
+  },
+  {
+   "name": "dpdk-init",
+   "line": 316,
+   "desc": "Set this value to true or try to enable runtime support for DPDK ports. The vswitch must have compile-time support for DPDK as well. A value of true will cause the ovs-vswitchd process to abort if DPDK cannot be initialized. A value of try will allow the ovs-vswitchd process to continue running even if DPDK cannot be initialized. The default value is false . Changing this value requires restarting the daemon If this value is false at startup, any dpdk ports which are configured in the bridge wil",
+   "defaultText": ""
+  },
+  {
+   "name": "dpdk-lcore-mask",
+   "line": 340,
+   "desc": "Specifies the CPU cores where dpdk lcore threads should be spawned. The DPDK lcore threads are used for DPDK library tasks, such as library internal message processing, logging, etc. Value should be in the form of a hex string (so '0x123') similar to the 'taskset' mask input. The lowest order bit corresponds to the first CPU core. A set bit means the corresponding core is available and an lcore thread will be created and pinned to it. If the input does not cover all cores, those uncovered cores ",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-cpu-mask",
+   "line": 375,
+   "desc": "Specifies CPU mask for setting the cpu affinity of PMD (Poll Mode Driver) threads. Value should be in the form of hex string, similar to the dpdk EAL '-c COREMASK' option input or the 'taskset' mask input. The lowest order bit corresponds to the first CPU core. A set bit means the corresponding core is available and a pmd thread will be created and pinned to it. If the input does not cover all cores, those uncovered cores are considered not set. If not specified, one pmd thread will be created f",
+   "defaultText": ""
+  },
+  {
+   "name": "dpdk-alloc-mem",
+   "line": 394,
+   "desc": "Specifies the amount of memory to preallocate from the hugepage pool, regardless of socket. It is recommended that dpdk-socket-mem is used instead.",
+   "defaultText": ""
+  },
+  {
+   "name": "dpdk-socket-mem",
+   "line": 403,
+   "desc": "Specifies the amount of memory to preallocate from the hugepage pool, on a per-socket basis. The specifier is a comma-separated string, in ascending order of CPU socket. E.g. On a four socket system 1024,0,2048 would set socket 0 to preallocate 1024MB, socket 1 to preallocate 0MB, socket 2 to preallocate 2048MB and socket 3 (no value given) to preallocate 0MB. If and are not specified, neither will be used and there will be no default value for each numa node. DPDK defaults will be used instead.",
+   "defaultText": ""
+  },
+  {
+   "name": "dpdk-socket-limit",
+   "line": 428,
+   "desc": "Limits the maximum amount of memory that can be used from the hugepage pool, on a per-socket basis. The specifier is a comma-separated list of memory limits per socket. 0 will disable the limit for a particular socket. If not specified, OVS will not configure limits by default. Changing this value requires restarting the daemon.",
+   "defaultText": ""
+  },
+  {
+   "name": "dpdk-hugepage-dir",
+   "line": 444,
+   "desc": "Specifies the path to the hugetlbfs mount point. If not specified, this will be guessed by the DPDK library (default is /dev/hugepages). Changing this value requires restarting the daemon.",
+   "defaultText": "/dev/hugepages)"
+  },
+  {
+   "name": "dpdk-probe-at-init",
+   "line": 456,
+   "desc": "Specifies whether DPDK should probe all devices available at the time DPDK is initialized. When set to false (the default), OVS will instruct DPDK to skip probing devices at initialization, unless already contains allowed or blocked devices. This is required when declaring DPDK ports using the class=eth,mac=XX:XX:XX:XX:XX:XX syntax. Enabling this option implies higher resource consumption, as OVS may not use all probed devices. It may also cause undesired side effects such as additional interrup",
+   "defaultText": "false"
+  },
+  {
+   "name": "dpdk-extra",
+   "line": 487,
+   "desc": "Specifies additional eal command line arguments for DPDK. The default is empty. Changing this value requires restarting the daemon",
+   "defaultText": "empty"
+  },
+  {
+   "name": "vhost-sock-dir",
+   "line": 498,
+   "desc": "Specifies a relative path from to the vhost-user unix domain socket files. If this value is unset, the sockets are put directly in . Changing this value requires restarting the daemon.",
+   "defaultText": ""
+  },
+  {
+   "name": "vhost-iommu-support",
+   "line": 511,
+   "desc": "vHost IOMMU is a security feature, which restricts the vhost memory that a virtio device may access. vHost IOMMU support is disabled by default, due to a bug in QEMU implementations of the vhost REPLY_ACK protocol, (on which vHost IOMMU relies) prior to v2.9.1. Setting this value to true enables vHost IOMMU support for vHost User Client ports in OvS-DPDK, starting from DPDK v17.11. Changing this value requires restarting the daemon.",
+   "defaultText": ""
+  },
+  {
+   "name": "vhost-postcopy-support",
+   "line": 526,
+   "desc": "vHost post-copy is a feature which allows switching live migration of VM attached to dpdkvhostuserclient port to post-copy mode if default pre-copy migration can not be converged or takes too long to converge. Setting this value to true enables vHost post-copy support for all dpdkvhostuserclient ports. Available starting from DPDK v18.11 and QEMU 2.12. Changing this value requires restarting the daemon.",
+   "defaultText": ""
+  },
+  {
+   "name": "per-port-memory",
+   "line": 542,
+   "desc": "By default OVS DPDK uses a shared memory model wherein devices that have the same MTU and socket values can share the same mempool. Setting this value to true changes this behaviour. Per port memory allow DPDK devices to use private memory per device. This can provide greater transparency as regards memory usage but potentially at the cost of greater memory requirements. Changing this value requires restarting the daemon if dpdk-init has already been set to true.",
+   "defaultText": ""
+  },
+  {
+   "name": "shared-mempool-config",
+   "line": 559,
+   "desc": "Specifies dpdk shared mempool config. Value should be set in the following form: other_config:shared-mempool-config=&lt; user-shared-mempool-mtu-list&gt; where &lt;user-shared-mempool-mtu-list&gt; ::= NULL | &lt;non-empty-list&gt; &lt;non-empty-list&gt; ::= &lt;user-mtus&gt; | &lt;user-mtus&gt; , &lt;non-empty-list&gt; &lt;user-mtus&gt; ::= &lt;mtu-all-socket&gt; | &lt;mtu-socket-pair&gt; &lt;mtu-all-socket&gt; ::= &lt;mtu&gt; &lt;mtu-socket-pair&gt; ::= &lt;mtu&gt; : &lt;socket-id&gt; Changing ",
+   "defaultText": ""
+  },
+  {
+   "name": "tx-flush-interval",
+   "line": 596,
+   "desc": "Specifies the time in microseconds that a packet can wait in output batch for sending i.e. amount of time that packet can spend in an intermediate output queue before sending to netdev. This option can be used to configure balance between throughput and latency. Lower values decreases latency while higher values may be useful to achieve higher performance. Defaults to 0 i.e. instant packet sending (latency optimized).",
+   "defaultText": "0 i"
+  },
+  {
+   "name": "pmd-perf-metrics",
+   "line": 612,
+   "desc": "Enables recording of detailed PMD performance metrics for analysis and trouble-shooting. This can have a performance impact in the order of 1%. Defaults to false but can be changed at any time.",
+   "defaultText": "false but can be changed at any time"
+  },
+  {
+   "name": "smc-enable",
+   "line": 624,
+   "desc": "Signature match cache or SMC is a cache between EMC and megaflow cache. It does not store the full key of the flow, so it is more memory efficient comparing to EMC cache. SMC is especially useful when flow count is larger than EMC capacity. Defaults to false but can be changed at any time.",
+   "defaultText": "false but can be changed at any time"
+  },
+  {
+   "name": "pmd-rxq-assign",
+   "line": 637,
+   "desc": "Specifies how RX queues will be automatically assigned to CPU cores. Options: cycles Rxqs will be sorted by order of measured processing cycles before being assigned to CPU cores. roundrobin Rxqs will be round-robined across CPU cores. group Rxqs will be sorted by order of measured processing cycles before being assigned to CPU cores with lowest estimated load. The default value is cycles . Changing this value will affect an automatic re-assignment of Rxqs to CPUs. Note: Rxqs mapped to CPU cores",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-rxq-isolate",
+   "line": 664,
+   "desc": "Specifies if a CPU core will be isolated after being pinned with an Rx queue. Set this value to false to non-isolate a CPU core after it is pinned with an Rxq using pmd-rxq-affinity . This will allow OVS to assign other Rxqs to that CPU core. The default value is true . This can only be false when pmd-rxq-assign is set to group .",
+   "defaultText": ""
+  },
+  {
+   "name": "n-handler-threads",
+   "line": 683,
+   "desc": "Attempts to specify the number of threads for software datapaths to use for handling new flows. Some datapaths may choose to ignore this and it will be set to a sensible option for the datapath type. This configuration is per datapath. If you have more than one software datapath (e.g. some system bridges and some netdev bridges), then the total number of threads is n-handler-threads times the number of software datapaths.",
+   "defaultText": ""
+  },
+  {
+   "name": "n-revalidator-threads",
+   "line": 699,
+   "desc": "Attempts to specify the number of threads for software datapaths to use for revalidating flows in the datapath. Some datapaths may choose to ignore this and will set to a sensible option for the datapath type. Typically, there is a direct correlation between the number of revalidator threads, and the number of flows allowed in the datapath. The default is the number of cpu cores divided by four plus one. If n-handler-threads is set, the default changes to the number of cpu cores minus the number",
+   "defaultText": "the number of cpu cores divided by four"
+  },
+  {
+   "name": "emc-insert-inv-prob",
+   "line": 724,
+   "desc": "Specifies the inverse probability (1/emc-insert-inv-prob) of a flow being inserted into the Exact Match Cache (EMC). On average one in every emc-insert-inv-prob packets that generate a unique flow will cause an insertion into the EMC. A value of 1 will result in an insertion for every flow (1/1 = 100%) whereas a value of zero will result in no insertions and essentially disable the EMC. Defaults to 100 ie. there is (1/100 =) 1% chance of EMC insertion.",
+   "defaultText": "100 ie"
+  },
+  {
+   "name": "vlan-limit",
+   "line": 741,
+   "desc": "Limits the number of VLAN headers that can be matched to the specified number. Further VLAN headers will be treated as payload, e.g. a packet with more 802.1q headers will match Ethernet type 0x8100. Open vSwitch userspace currently supports at most 2 VLANs, and each datapath has its own limit. If vlan-limit is nonzero, it acts as a further limit. If this value is absent, the default is currently 1. This maintains backward compatibility with controllers that were designed for use with Open vSwit",
+   "defaultText": "currently 1"
+  },
+  {
+   "name": "bundle-idle-timeout",
+   "line": 763,
+   "desc": "The maximum time (in seconds) that idle bundles will wait to be expired since it was either opened, modified or closed. OpenFlow specification mandates the timeout to be at least one second. The default is 10 seconds.",
+   "defaultText": "10 seconds"
+  },
+  {
+   "name": "offload-rebalance",
+   "line": 775,
+   "desc": "Configures HW offload rebalancing, that allows to dynamically offload and un-offload flows while an offload-device is out of resources (OOR). This policy allows flows to be selected for offloading based on the packets-per-second (pps) rate of flows. Set this value to true to enable this option. The default value is false . Changing this value requires restarting the daemon. This is only relevant if HW offloading is enabled (hw-offload). When this policy is enabled, it also requires 'tc-policy' t",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-auto-lb",
+   "line": 796,
+   "desc": "Configures PMD Auto Load Balancing that allows automatic assignment of RX queues to PMDs if any of PMDs is overloaded (i.e. a processing cycles > ). It uses current scheme of cycle based assignment of RX queues that are not statically pinned to PMDs. The default value is false . Set this value to true to enable this option. It is currently disabled by default and an experimental feature. This only comes in effect if cycle based assignment is enabled and there are more than one non-isolated PMDs ",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-auto-lb-rebal-interval",
+   "line": 821,
+   "desc": "The minimum time (in minutes) 2 consecutive PMD Auto Load Balancing iterations. The default value is 1 min. If configured to 0 then it would be converted to default value i.e. 1 min This option can be configured to avoid frequent trigger of auto load balancing of PMDs. For e.g. set the value (in min) such that it occurs once in few hours or a day or a week.",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-auto-lb-load-threshold",
+   "line": 838,
+   "desc": "Specifies the minimum PMD thread load threshold (% of used cycles) of any non-isolated PMD threads when a PMD Auto Load Balance may be triggered. The default value is 95% .",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-auto-lb-improvement-threshold",
+   "line": 849,
+   "desc": "Specifies the minimum evaluated % improvement in load distribution across the non-isolated PMD threads that will allow a PMD Auto Load Balance to occur. Note, setting this parameter to 0 will always allow an auto load balance to occur regardless of estimated improvement or not. The default value is 25% .",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-sleep-max",
+   "line": 864,
+   "desc": "Specifies the maximum sleep time that will be requested in microseconds per iteration for a PMD thread which has received zero or a small amount of packets from the Rx queues it is polling. The actual sleep time requested is based on the load of the Rx queues that the PMD polls and may be less than the maximum value. The default value is 0 microseconds , which means that the PMD will not sleep regardless of the load from the Rx queues that it polls. The maximum value is 10000 microseconds . othe",
+   "defaultText": ""
+  },
+  {
+   "name": "userspace-tso-enable",
+   "line": 911,
+   "desc": "Set this value to true to enable userspace support for TCP Segmentation Offloading (TSO). When it is enabled, the interfaces can provide an oversized TCP segment to the datapath and the datapath will offload the TCP segmentation and checksum calculation to the interfaces when necessary. The default value is false . Changing this value requires restarting the daemon. The feature only works if Open vSwitch is built with DPDK support. The feature is considered experimental.",
+   "defaultText": ""
+  },
+  {
+   "name": "explicit-sampled-drops",
+   "line": 932,
+   "desc": "When a flow is installed in the datapath with an empty action list, it indicates an implicit \"drop\" action. Most datapaths report this for event for statistics and monitoring (in datapath-specific ways). However, if any of the per-bridge or per-flow sampling functionalities are enabled (e.g: sFlow, IPFIX, local sampling), the action list might not be empty, but contain an action to implement such functionality. This makes the datapaths not report the packet drop. This knob makes Open vSwitch det",
+   "defaultText": ""
+  },
+  {
+   "name": "enable-statistics",
+   "line": 984,
+   "desc": "Statistics are disabled by default to avoid overhead in the common case when statistics gathering is not useful. Set this value to true to enable populating the column or to false to explicitly disable it.",
+   "defaultText": ""
+  },
+  {
+   "name": "private_key",
+   "line": 1244,
+   "desc": "Name of a PEM file containing the private key used as the switch's identity for IPsec tunnels.",
+   "defaultText": ""
+  },
+  {
+   "name": "certificate",
+   "line": 1251,
+   "desc": "Name of a PEM file containing a certificate that certifies the switch's private key, and identifies a trustworthy switch for IPsec tunnels. The certificate must be x.509 version 3 and with the string in common name (CN) also set in the subject alternative name (SAN).",
+   "defaultText": ""
+  },
+  {
+   "name": "ca_cert",
+   "line": 1261,
+   "desc": "Name of a PEM file containing the CA certificate used to verify that a remote switch of the IPsec tunnel is trustworthy.",
+   "defaultText": ""
+  },
+  {
+   "name": "ipsec_skb_mark",
+   "line": 1281,
+   "desc": "This setting takes the form value / mask . If it is specified, then the skb_mark field in every outgoing tunneled packet sent in plaintext is compared against it and, if it matches, the packet is dropped. This is a global setting that is applied to every tunneled packet, regardless of whether IPsec encryption is enabled for the tunnel, the type of tunnel, or whether OVS is involved. Example policies: 1/1 Drop all unencrypted tunneled packets in which the least-significant bit of skb_mark is 1. T",
+   "defaultText": ""
+  },
+  {
+   "name": "datapath-id",
+   "line": 1493,
+   "desc": "Overrides the default OpenFlow datapath ID, setting it to the specified value specified in hex. The value must either have a 0x prefix or be exactly 16 hex digits long. May not be all-zero.",
+   "defaultText": ""
+  },
+  {
+   "name": "dp-desc",
+   "line": 1499,
+   "desc": "Human readable description of datapath. It is a maximum 256 byte-long free-form string to describe the datapath for debugging purposes, e.g. switch3 in room 3120 . The value is returned by the switch as a part of reply to OFPMP_DESC request (ofp_desc). The OpenFlow specification (e.g. 1.3.5) describes the ofp_desc structure to contaion \"NULL terminated ASCII strings\". For the compatibility reasons no more than 255 ASCII characters should be used.",
+   "defaultText": ""
+  },
+  {
+   "name": "dp-sn",
+   "line": 1509,
+   "desc": "Serial number. It is a maximum 32 byte-long free-form string to provide an additional switch identification. The value is returned by the switch as a part of reply to OFPMP_DESC request (ofp_desc). Same as mentioned in the description of , the string should be no more than 31 ASCII characters for the compatibility.",
+   "defaultText": ""
+  },
+  {
+   "name": "disable-in-band",
+   "line": 1517,
+   "desc": "If set to true , disable in-band control on the bridge regardless of controller and manager settings.",
+   "defaultText": ""
+  },
+  {
+   "name": "in-band-queue",
+   "line": 1523,
+   "desc": "A queue ID as a nonnegative integer. This sets the OpenFlow queue ID that will be used by flows set up by in-band control on this bridge. If unset, or if the port used by an in-band control flow does not have QoS configured, or if the port does not have a queue with the specified ID, the default queue is used instead.",
+   "defaultText": ""
+  },
+  {
+   "name": "controller-queue-size",
+   "line": 1532,
+   "desc": "This sets the maximum size of the queue of packets that need to be sent to the OpenFlow management controller. The value must be less than 512. If not specified the queue size is limited to 100 packets by default. Note: increasing the queue size might have a negative impact on latency.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-system-id",
+   "line": 1578,
+   "desc": "The bridge's STP identifier (the lower 48 bits of the bridge-id) in the form xx : xx : xx : xx : xx : xx . By default, the identifier is the MAC address of the bridge.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-priority",
+   "line": 1585,
+   "desc": "The bridge's relative priority value for determining the root bridge (the upper 16 bits of the bridge-id). A bridge with the lowest bridge-id is elected the root. By default, the priority is 0x8000.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-hello-time",
+   "line": 1593,
+   "desc": "The interval between transmissions of hello messages by designated ports, in seconds. By default the hello interval is 2 seconds.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-max-age",
+   "line": 1600,
+   "desc": "The maximum age of the information transmitted by the bridge when it is the root bridge, in seconds. By default, the maximum age is 20 seconds.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-forward-delay",
+   "line": 1607,
+   "desc": "The delay to wait between transitioning root and designated ports to forwarding , in seconds. By default, the forwarding delay is 15 seconds.",
+   "defaultText": ""
+  },
+  {
+   "name": "mcast-snooping-aging-time",
+   "line": 1614,
+   "desc": "The maximum number of seconds to retain a multicast snooping entry for which no packets have been seen. The default is currently 300 seconds (5 minutes). The value, if specified, is forced into a reasonable range, currently 15 to 3600 seconds.",
+   "defaultText": "currently 300 seconds (5 minutes)"
+  },
+  {
+   "name": "mcast-snooping-table-size",
+   "line": 1624,
+   "desc": "The maximum number of multicast snooping addresses to learn. The default is currently 2048. The value, if specified, is forced into a reasonable range, currently 10 to 1,000,000.",
+   "defaultText": "currently 2048"
+  },
+  {
+   "name": "mcast-snooping-disable-flood-unregistered",
+   "line": 1632,
+   "desc": "If set to false , unregistered multicast packets are forwarded to all ports. If set to true , unregistered multicast packets are forwarded to ports connected to multicast routers.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-address",
+   "line": 1691,
+   "desc": "The bridge's RSTP address (the lower 48 bits of the bridge-id) in the form xx : xx : xx : xx : xx : xx . By default, the address is the MAC address of the bridge.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-priority",
+   "line": 1698,
+   "desc": "The bridge's relative priority value for determining the root bridge (the upper 16 bits of the bridge-id). A bridge with the lowest bridge-id is elected the root. By default, the priority is 0x8000 (32768). This value needs to be a multiple of 4096, otherwise it's rounded to the nearest inferior one.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-ageing-time",
+   "line": 1707,
+   "desc": "The Ageing Time parameter for the Bridge. The default value is 300 seconds.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-force-protocol-version",
+   "line": 1713,
+   "desc": "The Force Protocol Version parameter for the Bridge. This can take the value 0 (STP Compatibility mode) or 2 (the default, normal operation).",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-max-age",
+   "line": 1720,
+   "desc": "The maximum age of the information transmitted by the Bridge when it is the Root Bridge. The default value is 20.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-forward-delay",
+   "line": 1726,
+   "desc": "The delay used by STP Bridges to transition Root and Designated Ports to Forwarding. The default value is 15.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-transmit-hold-count",
+   "line": 1732,
+   "desc": "The Transmit Hold Count used by the Port Transmit state machine to limit transmission rate. The default value is 6.",
+   "defaultText": ""
+  },
+  {
+   "name": "hwaddr",
+   "line": 1805,
+   "desc": "An Ethernet address in the form xx : xx : xx : xx : xx : xx to set the hardware address of the local port and influence the datapath ID.",
+   "defaultText": ""
+  },
+  {
+   "name": "forward-bpdu",
+   "line": 1812,
+   "desc": "Controls forwarding of BPDUs and other network control frames when NORMAL action is invoked. When this option is false or unset, frames with reserved Ethernet addresses (see table below) will not be forwarded. When this option is true , such frames will not be treated specially. The above general rule has the following exceptions: If STP is enabled on the bridge (see the column in the table), the bridge processes all received STP packets and never passes them to OpenFlow or forwards them. This i",
+   "defaultText": ""
+  },
+  {
+   "name": "mac-aging-time",
+   "line": 1894,
+   "desc": "The maximum number of seconds to retain a MAC learning entry for which no packets have been seen. The default is currently 300 seconds (5 minutes). The value, if specified, is forced into a reasonable range, currently 15 to 3600 seconds. A short MAC aging time allows a network to more quickly detect that a host is no longer connected to a switch port. However, it also makes it more likely that packets will be flooded unnecessarily, when they are addressed to a connected host that rarely transmit",
+   "defaultText": "currently 300 seconds (5 minutes)"
+  },
+  {
+   "name": "mac-table-size",
+   "line": 1914,
+   "desc": "The maximum number of MAC addresses to learn. The default is currently 8192. The value, if specified, is forced into a reasonable range, currently 10 to 1,000,000.",
+   "defaultText": "currently 8192"
+  },
+  {
+   "name": "qinq-ethtype",
+   "line": 2116,
+   "desc": "For a dot1q-tunnel port, this is the TPID for the service tag, that is, for the 802.1Q header that contains the service VLAN ID. Because packets that actually ingress and egress a dot1q-tunnel port do not include an 802.1Q header for the service VLAN, this does not affect packets on the dot1q-tunnel port itself. Rather, it determines the service VLAN for a packet that ingresses on a dot1q-tunnel port and egresses on a trunk port. The value 802.1ad specifies TPID 0x88a8, which is also the default",
+   "defaultText": ""
+  },
+  {
+   "name": "priority-tags",
+   "line": 2137,
+   "desc": "An 802.1Q header contains two important pieces of information: a VLAN ID and a priority. A frame with a zero VLAN ID, called a ``priority-tagged'' frame, is supposed to be treated the same way as a frame without an 802.1Q header at all (except for the priority). However, some network elements ignore any frame that has 802.1Q header at all, even when the VLAN ID is zero. Therefore, by default Open vSwitch does not output priority-tagged frames, instead omitting the 802.1Q header entirely if the V",
+   "defaultText": ""
+  },
+  {
+   "name": "bond-hash-basis",
+   "line": 2219,
+   "desc": "An integer hashed along with flows when choosing output members in load balanced bonds. When changed, all flows will be assigned different hash values possibly causing member selection decisions to change. Does not affect bonding modes which do not employ load balancing such as active-backup .",
+   "defaultText": ""
+  },
+  {
+   "name": "lb-output-action",
+   "line": 2228,
+   "desc": "Enable/disable usage of optimized lb_output action for balancing flows among output members in load balanced bonds in balance-tcp . When enabled, it uses optimized path for balance-tcp mode by using rss hash and avoids recirculation. This knob does not affect other balancing modes.",
+   "defaultText": ""
+  },
+  {
+   "name": "bond-primary",
+   "line": 2237,
+   "desc": "If a member interface with this name exists in the bond and is up, it will be made active. Relevant only when is active-backup or if balance-tcp falls back to active-backup (e.g., LACP negotiation fails and is true ).",
+   "defaultText": ""
+  },
+  {
+   "name": "all-members-active",
+   "line": 2248,
+   "desc": "Enable/Disable delivery of broadcast/multicast packets on secondary interface of a balance-slb bond. Relevant only when is off . This parameter is identical to all_slaves_active for Linux kernel bonds. Disabled by default as it is not a desirable configuration for most users.",
+   "defaultText": ""
+  },
+  {
+   "name": "bond-detect-mode",
+   "line": 2269,
+   "desc": "The means used to detect link failures. Defaults to carrier which uses each interface's carrier to detect failures. When set to miimon , will check for failures by polling each interface's MII.",
+   "defaultText": "carrier which uses each interface's carr"
+  },
+  {
+   "name": "bond-miimon-interval",
+   "line": 2277,
+   "desc": "The interval, in milliseconds, between successive attempts to poll each interface's MII. Relevant only when is miimon .",
+   "defaultText": ""
+  },
+  {
+   "name": "lacp-system-id",
+   "line": 2326,
+   "desc": "The LACP system ID of this . The system ID of a LACP bond is used to identify itself to its partners. Must be a nonzero MAC address. Defaults to the bridge Ethernet address if unset.",
+   "defaultText": "the bridge Ethernet address if unset"
+  },
+  {
+   "name": "lacp-system-priority",
+   "line": 2333,
+   "desc": "The LACP system priority of this . In LACP negotiations, link status decisions are made by the system with the numerically lower priority.",
+   "defaultText": ""
+  },
+  {
+   "name": "lacp-time",
+   "line": 2340,
+   "desc": "The LACP timing which should be used on this . By default slow is used. When configured to be fast LACP heartbeats are requested at a rate of once per second causing connectivity problems to be detected more quickly. In slow mode, heartbeats are requested at a rate of once every 30 seconds.",
+   "defaultText": ""
+  },
+  {
+   "name": "lacp-fallback-ab",
+   "line": 2352,
+   "desc": "Determines the behavior of openvswitch bond in LACP mode. If the partner switch does not support LACP, setting this option to true allows openvswitch to fallback to active-backup. If the option is set to false , the bond will be disabled. In both the cases, once the partner switch is configured to LACP mode, the bond will use LACP.",
+   "defaultText": ""
+  },
+  {
+   "name": "bond-rebalance-interval",
+   "line": 2371,
+   "desc": "For a load balanced bonded port, the number of milliseconds between successive attempts to rebalance the bond, that is, to move flows from one interface on the bond to another in an attempt to keep usage of each interface roughly equal. If zero, load balancing is disabled on the bond (link failure still cause flows to move). If less than 1000ms, the rebalance interval will be 1000ms.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-enable",
+   "line": 2399,
+   "desc": "When STP is enabled on a bridge, it is enabled by default on all of the bridge's ports except bond, internal, and mirror ports (which do not work with STP). If this column's value is false , STP is disabled on the port.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-port-num",
+   "line": 2407,
+   "desc": "The port number used for the lower 8 bits of the port-id. By default, the numbers will be assigned automatically. If any port's number is manually configured on a bridge, then they must all be.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-port-priority",
+   "line": 2415,
+   "desc": "The port's relative priority value for determining the root port (the upper 8 bits of the port-id). A port with a lower port-id will be chosen as the root port. By default, the priority is 0x80.",
+   "defaultText": ""
+  },
+  {
+   "name": "stp-path-cost",
+   "line": 2423,
+   "desc": "Spanning tree path cost for the port. A lower number indicates a faster link. By default, the cost is based on the maximum speed of the link.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-enable",
+   "line": 2466,
+   "desc": "When RSTP is enabled on a bridge, it is enabled by default on all of the bridge's ports except bond, internal, and mirror ports (which do not work with RSTP). If this column's value is false , RSTP is disabled on the port.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-port-priority",
+   "line": 2474,
+   "desc": "The port's relative priority value for determining the root port, in multiples of 16. By default, the port priority is 0x80 (128). Any value in the lower 4 bits is rounded off. The significant upper 4 bits become the upper 4 bits of the port-id. A port with the lowest port-id is elected as the root.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-port-num",
+   "line": 2483,
+   "desc": "The local RSTP port number, used as the lower 12 bits of the port-id. By default the port numbers are assigned automatically, and typically may not correspond to the OpenFlow port numbers. A port with the lowest port-id is elected as the root.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-path-cost",
+   "line": 2491,
+   "desc": "The port path cost. The Port's contribution, when it is the Root Port, to the Root Path Cost for the Bridge. By default the cost is automatically calculated from the port's speed.",
+   "defaultText": ""
+  },
+  {
+   "name": "rstp-port-admin-edge",
+   "line": 2498,
+   "desc": "The admin edge port parameter for the Port. Default is false .",
+   "defaultText": "false"
+  },
+  {
+   "name": "rstp-port-auto-edge",
+   "line": 2504,
+   "desc": "The auto edge port parameter for the Port. Default is true .",
+   "defaultText": "true"
+  },
+  {
+   "name": "rstp-port-mcheck",
+   "line": 2510,
+   "desc": "The mcheck port parameter for the Port. Default is false . May be set to force the Port Protocol Migration state machine to transmit RST BPDUs for a MigrateTime period, to test whether all STP Bridges on the attached LAN have been removed and the Port can continue to transmit RSTP BPDUs. Setting mcheck has no effect if the Bridge is operating in STP Compatibility mode. Changing the value from true to false has no effect, but needs to be done if this behavior is to be triggered again by subsequen",
+   "defaultText": "false"
+  },
+  {
+   "name": "mcast-snooping-flood",
+   "line": 2579,
+   "desc": "If set to true , multicast packets (except Reports) are unconditionally forwarded to the specific port.",
+   "defaultText": ""
+  },
+  {
+   "name": "mcast-snooping-flood-reports",
+   "line": 2586,
+   "desc": "If set to true , multicast Reports are unconditionally forwarded to the specific port.",
+   "defaultText": ""
+  },
+  {
+   "name": "transient",
+   "line": 2628,
+   "desc": "If set to true , the port will be removed when ovs-ctl start --delete-transient-ports is used.",
+   "defaultText": ""
+  },
+  {
+   "name": "pmd-rxq-affinity",
+   "line": 3426,
+   "desc": "Specifies mapping of RX queues of this interface to CPU cores. Value should be set in the following form: other_config:pmd-rxq-affinity=&lt;rxq-affinity-list&gt; where &lt;rxq-affinity-list&gt; ::= NULL | &lt;non-empty-list&gt; &lt;non-empty-list&gt; ::= &lt;affinity-pair&gt; | &lt;affinity-pair&gt; , &lt;non-empty-list&gt; &lt;affinity-pair&gt; ::= &lt;queue-id&gt; : &lt;core-id&gt;",
+   "defaultText": ""
+  },
+  {
+   "name": "tx-steering",
+   "line": 3602,
+   "desc": "Specifies the Tx steering mode for the interface. thread enables static (1:1) thread-to-txq mapping when the number of Tx queues is greater than number of PMD threads, and dynamic (N:1) mapping if equal or lower. In this mode a single thread can not use more than 1 transmit queue of a given port. hash enables hash-based Tx steering, which distributes the packets on all the transmit queues based on their 5-tuples hashes. Defaults to thread .",
+   "defaultText": "thread"
+  },
+  {
+   "name": "emc-enable",
+   "line": 3632,
+   "desc": "Specifies if Exact Match Cache (EMC) should be used while processing packets received from this interface. If true, will have effect on this interface. Defaults to true.",
+   "defaultText": "true"
+  },
+  {
+   "name": "cfm_interval",
+   "line": 4461,
+   "desc": "The interval, in milliseconds, between transmissions of CFM heartbeats. Three missed heartbeat receptions indicate a connectivity fault. In standard operation only intervals of 3, 10, 100, 1,000, 10,000, 60,000, or 600,000 ms are supported. Other values will be rounded down to the nearest value on the list. Extended mode (see ) supports any interval up to 65,535 ms. In either mode, the default is 1000 ms. We do not recommend using intervals less than 100 ms.",
+   "defaultText": "1000 ms"
+  },
+  {
+   "name": "cfm_extended",
+   "line": 4480,
+   "desc": "When true , the CFM module operates in extended mode. This causes it to use a nonstandard destination address to avoid conflicting with compliant implementations which may be running concurrently on the network. Furthermore, extended mode increases the accuracy of the cfm_interval configuration parameter by breaking wire compatibility with 802.1ag compliant implementations. And extended mode allows eight byte MPIDs. Defaults to false .",
+   "defaultText": "false"
+  },
+  {
+   "name": "cfm_demand",
+   "line": 4491,
+   "desc": "When true , and is true, the CFM module operates in demand mode. When in demand mode, traffic received on the is used to indicate liveness. CCMs are still transmitted and received. At least one CCM must be received every 100 * amount of time. Otherwise, even if traffic are received, the CFM module will raise the connectivity fault. Demand mode has a couple of caveats: To ensure that ovs-vswitchd has enough time to pull statistics from the datapath, the fault detection interval is set to 3.5 * MA",
+   "defaultText": ""
+  },
+  {
+   "name": "cfm_opstate",
+   "line": 4529,
+   "desc": "When down , the CFM module marks all CCMs it generates as operationally down without triggering a fault. This allows remote maintenance points to choose not to forward traffic to the on which this CFM module is running. Currently, in Open vSwitch, the opdown bit of CCMs affects s participating in bonds, and the bundle OpenFlow action. This setting is ignored when CFM is not in extended mode. Defaults to up .",
+   "defaultText": "up"
+  },
+  {
+   "name": "cfm_ccm_vlan",
+   "line": 4541,
+   "desc": "When set, the CFM module will apply a VLAN tag to all CCMs it generates with the given value. May be the string random in which case each CCM will be tagged with a different randomly generated VLAN.",
+   "defaultText": ""
+  },
+  {
+   "name": "cfm_ccm_pcp",
+   "line": 4548,
+   "desc": "When set, the CFM module will apply a VLAN tag to all CCMs it generates with the given PCP value, the VLAN ID of the tag is governed by the value of . If is unset, a VLAN ID of zero is used.",
+   "defaultText": ""
+  },
+  {
+   "name": "lacp-port-id",
+   "line": 4560,
+   "desc": "The LACP port ID of this . Port IDs are used in LACP negotiations to identify individual ports participating in a bond.",
+   "defaultText": ""
+  },
+  {
+   "name": "lacp-port-priority",
+   "line": 4567,
+   "desc": "The LACP port priority of this . In LACP negotiations s with numerically lower priorities are preferred for aggregation.",
+   "defaultText": ""
+  },
+  {
+   "name": "lacp-aggregation-key",
+   "line": 4574,
+   "desc": "The LACP aggregation key of this . s with different aggregation keys may not be active within a given at the same time.",
+   "defaultText": ""
+  },
+  {
+   "name": "hw-offload-priority",
+   "line": 4690,
+   "desc": "This configuration sets an explicit list of hardware offload providers to try on this Interface. The argument should be a comma-separated list of hardware offload provider names, or the word none . If none is encountered in the list, further trying of offload providers is stopped. For example, if the list only contains none , hardware offload is disabled on this interface even if it is globally enabled. Note that unknown hardware offload provider names are ignored. If not set, uses the global co",
+   "defaultText": ""
+  },
+  {
+   "name": "max-rate",
+   "line": 5060,
+   "desc": "Maximum rate shared by all queued traffic, in bit/s. Optional. If not specified, for physical interfaces, the default is the link rate. For other interfaces or if the link rate cannot be determined, the default is currently 10 Gbps.",
+   "defaultText": "the link rate"
+  },
+  {
+   "name": "cir",
+   "line": 5077,
+   "desc": "The Committed Information Rate (CIR) is measured in bytes of IP packets per second, i.e. it includes the IP header, but not link specific (e.g. Ethernet) headers. This represents the bytes per second rate at which the token bucket will be updated. The cir value is calculated by (pps x packet data size). For example assuming a user wishes to limit a stream consisting of 64 byte packets to 1 million packets per second the CIR would be set to to to 46000000. This value can be broken into '1,000,000",
+   "defaultText": ""
+  },
+  {
+   "name": "cbs",
+   "line": 5090,
+   "desc": "The Committed Burst Size (CBS) is measured in bytes and represents a token bucket. At a minimum this value should be be set to the expected largest size packet in the traffic stream. In practice larger values may be used to increase the size of the token bucket. If a packet can be transmitted then the cbs will be decremented by the number of bytes/tokens of the packet. If there are not enough tokens in the cbs bucket the packet will be dropped.",
+   "defaultText": ""
+  },
+  {
+   "name": "eir",
+   "line": 5099,
+   "desc": "The Excess Information Rate (EIR) is measured in bytes of IP packets per second, i.e. it includes the IP header, but not link specific (e.g. Ethernet) headers. This represents the bytes per second rate at which the token bucket will be updated. The eir value is calculated by (pps x packet data size). For example assuming a user wishes to limit a stream consisting of 64 byte packets to 1 million packets per second the EIR would be set to to to 46000000. This value can be broken into '1,000,000 x ",
+   "defaultText": ""
+  },
+  {
+   "name": "ebs",
+   "line": 5112,
+   "desc": "The Excess Burst Size (EBS) is measured in bytes and represents a token bucket. At a minimum this value should be be set to the expected largest size packet in the traffic stream. In practice larger values may be used to increase the size of the token bucket. If a packet can be transmitted then the ebs will be decremented by the number of bytes/tokens of the packet. If there are not enough tokens in the cbs bucket the packet might be dropped.",
+   "defaultText": ""
+  },
+  {
+   "name": "perturb",
+   "line": 5128,
+   "desc": "Number of seconds between consecutive perturbations in hashing algorithm. Different flows can end up in the same hash bucket causing unfairness. Perturbation's goal is to remove possible unfairness. The default and recommended value is 10. Too low a value is discouraged because each perturbation can cause packet reordering.",
+   "defaultText": ""
+  },
+  {
+   "name": "quantum",
+   "line": 5135,
+   "desc": "Number of bytes linux-sfq QoS can dequeue in one turn in round-robin from one flow. The default and recommended value is equal to interface's MTU.",
+   "defaultText": ""
+  },
+  {
+   "name": "latency",
+   "line": 5148,
+   "desc": "Adds the chosen delay to the packets outgoing to chosen network interface. The latency value expressed in us.",
+   "defaultText": ""
+  },
+  {
+   "name": "limit",
+   "line": 5152,
+   "desc": "Maximum number of packets the qdisc may hold queued at a time. The default value is 1000.",
+   "defaultText": ""
+  },
+  {
+   "name": "loss",
+   "line": 5156,
+   "desc": "Adds an independent loss probability to the packets outgoing from the chosen network interface.",
+   "defaultText": ""
+  },
+  {
+   "name": "jitter",
+   "line": 5160,
+   "desc": "Adds the provided jitter to the latency outgoing to the chosen network interface. The jitter value expressed in us.",
+   "defaultText": ""
+  },
+  {
+   "name": "min-rate",
+   "line": 5196,
+   "desc": "Minimum guaranteed bandwidth, in bit/s.",
+   "defaultText": ""
+  },
+  {
+   "name": "max-rate",
+   "line": 5201,
+   "desc": "Maximum allowed bandwidth, in bit/s. Optional. If specified, the queue's rate will not be allowed to exceed the specified value, even if excess bandwidth is available. If unspecified, defaults to no limit.",
+   "defaultText": "no limit"
+  },
+  {
+   "name": "burst",
+   "line": 5209,
+   "desc": "Burst size, in bits. This is the maximum amount of ``credits'' that a queue can accumulate while it is idle. Optional. Details of the linux-htb implementation require a minimum burst size, so a too-small burst will be silently ignored.",
+   "defaultText": ""
+  },
+  {
+   "name": "priority",
+   "line": 5217,
+   "desc": "A queue with a smaller priority will receive all the excess bandwidth that it can use before a queue with a larger value receives any. Specific priority values are unimportant; only relative ordering matters. Defaults to 0 if unspecified.",
+   "defaultText": "0 if unspecified"
+  },
+  {
+   "name": "min-rate",
+   "line": 5233,
+   "desc": "Minimum guaranteed bandwidth, in bit/s.",
+   "defaultText": ""
+  },
+  {
+   "name": "max-rate",
+   "line": 5238,
+   "desc": "Maximum allowed bandwidth, in bit/s. Optional. If specified, the queue's rate will not be allowed to exceed the specified value, even if excess bandwidth is available. If unspecified, defaults to no limit.",
+   "defaultText": "no limit"
+  },
+  {
+   "name": "dscp",
+   "line": 5868,
+   "desc": "The Differentiated Service Code Point (DSCP) is specified using 6 bits in the Type of Service (TOS) field in the IP header. DSCP provides a mechanism to classify the network traffic and provide Quality of Service (QoS) on IP networks. The DSCP value specified here is used when establishing the connection between the controller and the Open vSwitch. If no value is specified, a default value of 48 is chosen. Valid DSCP values must be in the range 0 to 63.",
+   "defaultText": ""
+  },
+  {
+   "name": "dscp",
+   "line": 6164,
+   "desc": "The Differentiated Service Code Point (DSCP) is specified using 6 bits in the Type of Service (TOS) field in the IP header. DSCP provides a mechanism to classify the network traffic and provide Quality of Service (QoS) on IP networks. The DSCP value specified here is used when establishing the connection between the manager and the Open vSwitch. If no value is specified, a default value of 48 is chosen. Valid DSCP values must be in the range 0 to 63.",
+   "defaultText": ""
+  },
+  {
+   "name": "enable-tunnel-sampling",
+   "line": 6911,
+   "desc": "Set to true to enable sampling and reporting tunnel header 7-tuples in IPFIX flow records. Tunnel sampling is enabled by default. The following enterprise entities report the sampled tunnel info: tunnelType: ID: 891, and enterprise ID 6876 (VMware). type: unsigned 8-bit integer. data type semantics: identifier. description: Identifier of the layer 2 network overlay network encapsulation type: 0x01 VxLAN, 0x02 GRE, 0x07 GENEVE. tunnelKey: ID: 892, and enterprise ID 6876 (VMware). type: variable-l",
+   "defaultText": ""
+  },
+  {
+   "name": "virtual_obs_id",
+   "line": 6997,
+   "desc": "A string that accompanies each IPFIX flow record. Its intended use is for the ``virtual observation ID,'' an identifier of a virtual observation point that is locally unique in a virtual network. It describes a location in the virtual network where IP packets can be observed. The maximum length is 254 bytes. If not specified, the field is omitted from the IPFIX flow record. The following enterprise entity reports the specified virtual observation ID: virtualObsID: ID: 898, and enterprise ID 6876",
+   "defaultText": ""
+  },
+  {
+   "name": "enable-input-sampling",
+   "line": 7053,
+   "desc": "By default, Open vSwitch samples and reports flows at bridge port input in IPFIX flow records. Set this column to false to disable input sampling.",
+   "defaultText": ""
+  },
+  {
+   "name": "enable-output-sampling",
+   "line": 7060,
+   "desc": "By default, Open vSwitch samples and reports flows at bridge port output in IPFIX flow records. Set this column to false to disable output sampling.",
+   "defaultText": ""
+  }
+ ],
+ "ovnOptions": [
+  {
+   "name": "ovnsb-db",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 650
+  },
+  {
+   "name": "ovnnb-db",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 651
+  },
+  {
+   "name": "unixctl",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 652
+  },
+  {
+   "name": "help",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 653
+  },
+  {
+   "name": "options",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 654
+  },
+  {
+   "name": "version",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 655
+  },
+  {
+   "name": "dry-run",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 656
+  },
+  {
+   "name": "n-threads",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 657
+  },
+  {
+   "name": "dump-inc-proc-graph",
+   "component": "ovn-northd",
+   "file": "northd/ovn-northd.c",
+   "line": 658
+  },
+  {
+   "name": "help",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9646
+  },
+  {
+   "name": "version",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9647
+  },
+  {
+   "name": "unixctl",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9648
+  },
+  {
+   "name": "peer-ca-cert",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9652
+  },
+  {
+   "name": "bootstrap-ca-cert",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9653
+  },
+  {
+   "name": "chassis",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9654
+  },
+  {
+   "name": "enable-dummy-vif-plug",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9655
+  },
+  {
+   "name": "dump-inc-proc-graph",
+   "component": "ovn-controller",
+   "file": "controller/ovn-controller.c",
+   "line": 9657
+  },
+  {
+   "name": "detach",
+   "component": "ovn-northd",
+   "file": "lib/ovn-util.h",
+   "line": 267,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "detach",
+   "component": "ovn-controller",
+   "file": "lib/ovn-util.h",
+   "line": 267,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-self-confinement",
+   "component": "ovn-northd",
+   "file": "lib/ovn-util.h",
+   "line": 268,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-self-confinement",
+   "component": "ovn-controller",
+   "file": "lib/ovn-util.h",
+   "line": 268,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-chdir",
+   "component": "ovn-northd",
+   "file": "lib/ovn-util.h",
+   "line": 270,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-chdir",
+   "component": "ovn-controller",
+   "file": "lib/ovn-util.h",
+   "line": 270,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "pidfile",
+   "component": "ovn-northd",
+   "file": "lib/ovn-util.h",
+   "line": 271,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "pidfile",
+   "component": "ovn-controller",
+   "file": "lib/ovn-util.h",
+   "line": 271,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "overwrite-pidfile",
+   "component": "ovn-northd",
+   "file": "lib/ovn-util.h",
+   "line": 272,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "overwrite-pidfile",
+   "component": "ovn-controller",
+   "file": "lib/ovn-util.h",
+   "line": 272,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "monitor",
+   "component": "ovn-northd",
+   "file": "lib/ovn-util.h",
+   "line": 273,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "monitor",
+   "component": "ovn-controller",
+   "file": "lib/ovn-util.h",
+   "line": 273,
+   "viaMacro": "OVN_DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "detach",
+   "component": "ovs-vswitchd",
+   "file": "lib/daemon.h",
+   "line": 46,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "detach",
+   "component": "ovsdb-server",
+   "file": "lib/daemon.h",
+   "line": 46,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-self-confinement",
+   "component": "ovs-vswitchd",
+   "file": "lib/daemon.h",
+   "line": 47,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-self-confinement",
+   "component": "ovsdb-server",
+   "file": "lib/daemon.h",
+   "line": 47,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-chdir",
+   "component": "ovs-vswitchd",
+   "file": "lib/daemon.h",
+   "line": 48,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "no-chdir",
+   "component": "ovsdb-server",
+   "file": "lib/daemon.h",
+   "line": 48,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "pidfile",
+   "component": "ovs-vswitchd",
+   "file": "lib/daemon.h",
+   "line": 49,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "pidfile",
+   "component": "ovsdb-server",
+   "file": "lib/daemon.h",
+   "line": 49,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "overwrite-pidfile",
+   "component": "ovs-vswitchd",
+   "file": "lib/daemon.h",
+   "line": 50,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "overwrite-pidfile",
+   "component": "ovsdb-server",
+   "file": "lib/daemon.h",
+   "line": 50,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "monitor",
+   "component": "ovs-vswitchd",
+   "file": "lib/daemon.h",
+   "line": 51,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "monitor",
+   "component": "ovsdb-server",
+   "file": "lib/daemon.h",
+   "line": 51,
+   "viaMacro": "DAEMON_LONG_OPTIONS"
+  },
+  {
+   "name": "private-key",
+   "component": "ovs-vswitchd",
+   "file": "lib/stream-ssl.h",
+   "line": 40,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "private-key",
+   "component": "ovsdb-server",
+   "file": "lib/stream-ssl.h",
+   "line": 40,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "certificate",
+   "component": "ovs-vswitchd",
+   "file": "lib/stream-ssl.h",
+   "line": 41,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "certificate",
+   "component": "ovsdb-server",
+   "file": "lib/stream-ssl.h",
+   "line": 41,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ca-cert",
+   "component": "ovs-vswitchd",
+   "file": "lib/stream-ssl.h",
+   "line": 42,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ca-cert",
+   "component": "ovsdb-server",
+   "file": "lib/stream-ssl.h",
+   "line": 42,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ssl-protocols",
+   "component": "ovs-vswitchd",
+   "file": "lib/stream-ssl.h",
+   "line": 43,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ssl-protocols",
+   "component": "ovsdb-server",
+   "file": "lib/stream-ssl.h",
+   "line": 43,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ssl-ciphers",
+   "component": "ovs-vswitchd",
+   "file": "lib/stream-ssl.h",
+   "line": 44,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ssl-ciphers",
+   "component": "ovsdb-server",
+   "file": "lib/stream-ssl.h",
+   "line": 44,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ssl-ciphersuites",
+   "component": "ovs-vswitchd",
+   "file": "lib/stream-ssl.h",
+   "line": 45,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  },
+  {
+   "name": "ssl-ciphersuites",
+   "component": "ovsdb-server",
+   "file": "lib/stream-ssl.h",
+   "line": 45,
+   "viaMacro": "STREAM_SSL_LONG_OPTIONS"
+  }
+ ],
+ "ovnCtlCommands": {
+  "ovn-nbctl": {
+   "file": "utilities/ovn-nbctl.c",
+   "start": 9380,
+   "count": 121,
+   "commands": [
+    {
+     "name": "init",
+     "line": 9381
+    },
+    {
+     "name": "sync",
+     "line": 9382
+    },
+    {
+     "name": "show",
+     "line": 9383
+    },
+    {
+     "name": "ls-add",
+     "line": 9386
+    },
+    {
+     "name": "ls-del",
+     "line": 9388
+    },
+    {
+     "name": "ls-list",
+     "line": 9389
+    },
+    {
+     "name": "acl-add",
+     "line": 9392
+    },
+    {
+     "name": "acl-del",
+     "line": 9397
+    },
+    {
+     "name": "acl-list",
+     "line": 9399
+    },
+    {
+     "name": "qos-add",
+     "line": 9403
+    },
+    {
+     "name": "qos-del",
+     "line": 9406
+    },
+    {
+     "name": "qos-list",
+     "line": 9408
+    },
+    {
+     "name": "mirror-add",
+     "line": 9412
+    },
+    {
+     "name": "mirror-del",
+     "line": 9415
+    },
+    {
+     "name": "mirror-list",
+     "line": 9417
+    },
+    {
+     "name": "mirror-rule-add",
+     "line": 9421
+    },
+    {
+     "name": "mirror-rule-del",
+     "line": 9423
+    },
+    {
+     "name": "meter-add",
+     "line": 9427
+    },
+    {
+     "name": "meter-del",
+     "line": 9429
+    },
+    {
+     "name": "meter-list",
+     "line": 9431
+    },
+    {
+     "name": "lsp-add",
+     "line": 9435
+    },
+    {
+     "name": "lsp-del",
+     "line": 9437
+    },
+    {
+     "name": "lsp-list",
+     "line": 9439
+    },
+    {
+     "name": "lsp-get-parent",
+     "line": 9441
+    },
+    {
+     "name": "lsp-get-tag",
+     "line": 9443
+    },
+    {
+     "name": "lsp-set-addresses",
+     "line": 9445
+    },
+    {
+     "name": "lsp-get-addresses",
+     "line": 9447
+    },
+    {
+     "name": "lsp-set-port-security",
+     "line": 9449
+    },
+    {
+     "name": "lsp-get-port-security",
+     "line": 9452
+    },
+    {
+     "name": "lsp-get-up",
+     "line": 9454
+    },
+    {
+     "name": "lsp-set-enabled",
+     "line": 9456
+    },
+    {
+     "name": "lsp-get-enabled",
+     "line": 9458
+    },
+    {
+     "name": "lsp-set-type",
+     "line": 9460
+    },
+    {
+     "name": "lsp-get-type",
+     "line": 9462
+    },
+    {
+     "name": "lsp-set-options",
+     "line": 9464
+    },
+    {
+     "name": "lsp-get-options",
+     "line": 9466
+    },
+    {
+     "name": "lsp-set-dhcpv4-options",
+     "line": 9468
+    },
+    {
+     "name": "lsp-get-dhcpv4-options",
+     "line": 9471
+    },
+    {
+     "name": "lsp-set-dhcpv6-options",
+     "line": 9473
+    },
+    {
+     "name": "lsp-get-dhcpv6-options",
+     "line": 9476
+    },
+    {
+     "name": "lsp-get-ls",
+     "line": 9478
+    },
+    {
+     "name": "lsp-attach-mirror",
+     "line": 9480
+    },
+    {
+     "name": "lsp-detach-mirror",
+     "line": 9482
+    },
+    {
+     "name": "lsp-add-router-port",
+     "line": 9484
+    },
+    {
+     "name": "lsp-add-localnet-port",
+     "line": 9487
+    },
+    {
+     "name": "nfg-add",
+     "line": 9492
+    },
+    {
+     "name": "nfg-del",
+     "line": 9496
+    },
+    {
+     "name": "nfg-list",
+     "line": 9500
+    },
+    {
+     "name": "nfg-add-nf",
+     "line": 9504
+    },
+    {
+     "name": "nfg-del-nf",
+     "line": 9508
+    },
+    {
+     "name": "nf-add",
+     "line": 9514
+    },
+    {
+     "name": "nf-del",
+     "line": 9518
+    },
+    {
+     "name": "nf-list",
+     "line": 9521
+    },
+    {
+     "name": "fwd-group-add",
+     "line": 9525
+    },
+    {
+     "name": "fwd-group-del",
+     "line": 9527
+    },
+    {
+     "name": "fwd-group-list",
+     "line": 9529
+    },
+    {
+     "name": "lr-add",
+     "line": 9533
+    },
+    {
+     "name": "lr-del",
+     "line": 9535
+    },
+    {
+     "name": "lr-list",
+     "line": 9537
+    },
+    {
+     "name": "lrp-add",
+     "line": 9540
+    },
+    {
+     "name": "lrp-set-gateway-chassis",
+     "line": 9543
+    },
+    {
+     "name": "lrp-set-options",
+     "line": 9547
+    },
+    {
+     "name": "lrp-del-gateway-chassis",
+     "line": 9549
+    },
+    {
+     "name": "lrp-get-gateway-chassis",
+     "line": 9552
+    },
+    {
+     "name": "lrp-del",
+     "line": 9555
+    },
+    {
+     "name": "lrp-list",
+     "line": 9557
+    },
+    {
+     "name": "lrp-set-enabled",
+     "line": 9559
+    },
+    {
+     "name": "lrp-get-enabled",
+     "line": 9561
+    },
+    {
+     "name": "lrp-set-redirect-type",
+     "line": 9563
+    },
+    {
+     "name": "lrp-get-redirect-type",
+     "line": 9566
+    },
+    {
+     "name": "lr-route-add",
+     "line": 9570
+    },
+    {
+     "name": "lr-route-del",
+     "line": 9574
+    },
+    {
+     "name": "lr-route-list",
+     "line": 9577
+    },
+    {
+     "name": "lr-policy-add",
+     "line": 9581
+    },
+    {
+     "name": "lr-policy-del",
+     "line": 9585
+    },
+    {
+     "name": "lr-policy-list",
+     "line": 9588
+    },
+    {
+     "name": "lr-nat-add",
+     "line": 9592
+    },
+    {
+     "name": "lr-nat-del",
+     "line": 9598
+    },
+    {
+     "name": "lr-nat-list",
+     "line": 9601
+    },
+    {
+     "name": "lr-nat-update-ext-ip",
+     "line": 9603
+    },
+    {
+     "name": "lb-add",
+     "line": 9607
+    },
+    {
+     "name": "lb-del",
+     "line": 9611
+    },
+    {
+     "name": "lb-list",
+     "line": 9613
+    },
+    {
+     "name": "lr-lb-add",
+     "line": 9614
+    },
+    {
+     "name": "lr-lb-del",
+     "line": 9616
+    },
+    {
+     "name": "lr-lb-list",
+     "line": 9618
+    },
+    {
+     "name": "ls-lb-add",
+     "line": 9620
+    },
+    {
+     "name": "ls-lb-del",
+     "line": 9622
+    },
+    {
+     "name": "ls-lb-list",
+     "line": 9624
+    },
+    {
+     "name": "dhcp-options-create",
+     "line": 9628
+    },
+    {
+     "name": "dhcp-options-del",
+     "line": 9630
+    },
+    {
+     "name": "dhcp-options-list",
+     "line": 9632
+    },
+    {
+     "name": "dhcp-options-set-options",
+     "line": 9634
+    },
+    {
+     "name": "dhcp-options-get-options",
+     "line": 9637
+    },
+    {
+     "name": "copp-add",
+     "line": 9642
+    },
+    {
+     "name": "copp-del",
+     "line": 9644
+    },
+    {
+     "name": "copp-list",
+     "line": 9646
+    },
+    {
+     "name": "ls-copp-add",
+     "line": 9648
+    },
+    {
+     "name": "lr-copp-add",
+     "line": 9650
+    },
+    {
+     "name": "get-connection",
+     "line": 9654
+    },
+    {
+     "name": "del-connection",
+     "line": 9655
+    },
+    {
+     "name": "set-connection",
+     "line": 9656
+    },
+    {
+     "name": "get-ssl",
+     "line": 9660
+    },
+    {
+     "name": "del-ssl",
+     "line": 9661
+    },
+    {
+     "name": "set-ssl",
+     "line": 9662
+    },
+    {
+     "name": "pg-add",
+     "line": 9668
+    },
+    {
+     "name": "pg-set-ports",
+     "line": 9669
+    },
+    {
+     "name": "pg-del",
+     "line": 9671
+    },
+    {
+     "name": "pg-get-ports",
+     "line": 9672
+    },
+    {
+     "name": "ha-chassis-group-add",
+     "line": 9676
+    },
+    {
+     "name": "ha-chassis-group-del",
+     "line": 9678
+    },
+    {
+     "name": "ha-chassis-group-list",
+     "line": 9680
+    },
+    {
+     "name": "ha-chassis-group-add-chassis",
+     "line": 9682
+    },
+    {
+     "name": "ha-chassis-group-remove-chassis",
+     "line": 9684
+    },
+    {
+     "name": "ha-chassis-group-set-chassis-prio",
+     "line": 9686
+    },
+    {
+     "name": "static-mac-binding-add",
+     "line": 9691
+    },
+    {
+     "name": "static-mac-binding-del",
+     "line": 9694
+    },
+    {
+     "name": "static-mac-binding-list",
+     "line": 9697
+    },
+    {
+     "name": "lsp-hc-add",
+     "line": 9702
+    },
+    {
+     "name": "lsp-hc-del",
+     "line": 9705
+    },
+    {
+     "name": "lsp-hc-list",
+     "line": 9708
+    }
+   ]
+  },
+  "ovn-sbctl": {
+   "file": "utilities/ovn-sbctl.c",
+   "start": 1650,
+   "count": 15,
+   "commands": [
+    {
+     "name": "init",
+     "line": 1651
+    },
+    {
+     "name": "chassis-add",
+     "line": 1654
+    },
+    {
+     "name": "chassis-del",
+     "line": 1656
+    },
+    {
+     "name": "lsp-bind",
+     "line": 1660
+    },
+    {
+     "name": "lsp-unbind",
+     "line": 1662
+    },
+    {
+     "name": "lflow-list",
+     "line": 1666
+    },
+    {
+     "name": "dump-flows",
+     "line": 1669
+    },
+    {
+     "name": "count-flows",
+     "line": 1673
+    },
+    {
+     "name": "ip-multicast-flush",
+     "line": 1677
+    },
+    {
+     "name": "get-connection",
+     "line": 1681
+    },
+    {
+     "name": "del-connection",
+     "line": 1682
+    },
+    {
+     "name": "set-connection",
+     "line": 1683
+    },
+    {
+     "name": "get-ssl",
+     "line": 1687
+    },
+    {
+     "name": "del-ssl",
+     "line": 1688
+    },
+    {
+     "name": "set-ssl",
+     "line": 1689
+    }
+   ]
+  }
+ },
+ "ovsCtlCommands": {
+  "ovs-vsctl": {
+   "file": "utilities/ovs-vsctl.c",
+   "start": 3222,
+   "count": 41,
+   "commands": [
+    {
+     "name": "init",
+     "line": 3224
+    },
+    {
+     "name": "add-br",
+     "line": 3227
+    },
+    {
+     "name": "del-br",
+     "line": 3229
+    },
+    {
+     "name": "list-br",
+     "line": 3231
+    },
+    {
+     "name": "br-exists",
+     "line": 3233
+    },
+    {
+     "name": "br-to-vlan",
+     "line": 3234
+    },
+    {
+     "name": "br-to-parent",
+     "line": 3236
+    },
+    {
+     "name": "br-set-external-id",
+     "line": 3238
+    },
+    {
+     "name": "br-get-external-id",
+     "line": 3240
+    },
+    {
+     "name": "list-ports",
+     "line": 3244
+    },
+    {
+     "name": "add-port",
+     "line": 3246
+    },
+    {
+     "name": "del-port",
+     "line": 3248
+    },
+    {
+     "name": "port-to-br",
+     "line": 3250
+    },
+    {
+     "name": "add-bond",
+     "line": 3253
+    },
+    {
+     "name": "add-bond-iface",
+     "line": 3256
+    },
+    {
+     "name": "del-bond-iface",
+     "line": 3258
+    },
+    {
+     "name": "list-ifaces",
+     "line": 3262
+    },
+    {
+     "name": "iface-to-br",
+     "line": 3264
+    },
+    {
+     "name": "get-controller",
+     "line": 3268
+    },
+    {
+     "name": "del-controller",
+     "line": 3270
+    },
+    {
+     "name": "set-controller",
+     "line": 3272
+    },
+    {
+     "name": "get-fail-mode",
+     "line": 3274
+    },
+    {
+     "name": "del-fail-mode",
+     "line": 3276
+    },
+    {
+     "name": "set-fail-mode",
+     "line": 3278
+    },
+    {
+     "name": "get-manager",
+     "line": 3282
+    },
+    {
+     "name": "del-manager",
+     "line": 3283
+    },
+    {
+     "name": "set-manager",
+     "line": 3284
+    },
+    {
+     "name": "get-ssl",
+     "line": 3288
+    },
+    {
+     "name": "del-ssl",
+     "line": 3289
+    },
+    {
+     "name": "set-ssl",
+     "line": 3290
+    },
+    {
+     "name": "add-aa-mapping",
+     "line": 3294
+    },
+    {
+     "name": "del-aa-mapping",
+     "line": 3296
+    },
+    {
+     "name": "get-aa-mapping",
+     "line": 3298
+    },
+    {
+     "name": "emer-reset",
+     "line": 3302
+    },
+    {
+     "name": "add-zone-tp",
+     "line": 3305
+    },
+    {
+     "name": "del-zone-tp",
+     "line": 3307
+    },
+    {
+     "name": "list-zone-tp",
+     "line": 3309
+    },
+    {
+     "name": "list-dp-cap",
+     "line": 3312
+    },
+    {
+     "name": "set-zone-limit",
+     "line": 3315
+    },
+    {
+     "name": "del-zone-limit",
+     "line": 3317
+    },
+    {
+     "name": "list-zone-limits",
+     "line": 3319
+    }
+   ]
+  },
+  "ovs-ofctl": {
+   "file": "utilities/ovs-ofctl.c",
+   "start": 5049,
+   "count": 75,
+   "commands": [
+    {
+     "name": "show",
+     "line": 5050
+    },
+    {
+     "name": "monitor",
+     "line": 5052
+    },
+    {
+     "name": "snoop",
+     "line": 5054
+    },
+    {
+     "name": "dump-desc",
+     "line": 5056
+    },
+    {
+     "name": "dump-tables",
+     "line": 5058
+    },
+    {
+     "name": "dump-table-features",
+     "line": 5060
+    },
+    {
+     "name": "dump-table-desc",
+     "line": 5062
+    },
+    {
+     "name": "dump-flows",
+     "line": 5064
+    },
+    {
+     "name": "dump-aggregate",
+     "line": 5066
+    },
+    {
+     "name": "queue-stats",
+     "line": 5068
+    },
+    {
+     "name": "queue-get-config",
+     "line": 5070
+    },
+    {
+     "name": "add-flow",
+     "line": 5072
+    },
+    {
+     "name": "add-flows",
+     "line": 5074
+    },
+    {
+     "name": "mod-flows",
+     "line": 5076
+    },
+    {
+     "name": "del-flows",
+     "line": 5078
+    },
+    {
+     "name": "replace-flows",
+     "line": 5080
+    },
+    {
+     "name": "diff-flows",
+     "line": 5082
+    },
+    {
+     "name": "add-meter",
+     "line": 5084
+    },
+    {
+     "name": "mod-meter",
+     "line": 5086
+    },
+    {
+     "name": "del-meter",
+     "line": 5088
+    },
+    {
+     "name": "del-meters",
+     "line": 5090
+    },
+    {
+     "name": "dump-meter",
+     "line": 5092
+    },
+    {
+     "name": "dump-meters",
+     "line": 5094
+    },
+    {
+     "name": "meter-stats",
+     "line": 5096
+    },
+    {
+     "name": "meter-features",
+     "line": 5098
+    },
+    {
+     "name": "packet-out",
+     "line": 5100
+    },
+    {
+     "name": "dump-ports",
+     "line": 5102
+    },
+    {
+     "name": "dump-ports-desc",
+     "line": 5104
+    },
+    {
+     "name": "mod-port",
+     "line": 5106
+    },
+    {
+     "name": "mod-table",
+     "line": 5108
+    },
+    {
+     "name": "get-frags",
+     "line": 5110
+    },
+    {
+     "name": "set-frags",
+     "line": 5112
+    },
+    {
+     "name": "probe",
+     "line": 5114
+    },
+    {
+     "name": "ping",
+     "line": 5116
+    },
+    {
+     "name": "benchmark",
+     "line": 5118
+    },
+    {
+     "name": "dump-ipfix-bridge",
+     "line": 5121
+    },
+    {
+     "name": "dump-ipfix-flow",
+     "line": 5123
+    },
+    {
+     "name": "ct-flush-zone",
+     "line": 5126
+    },
+    {
+     "name": "ct-flush",
+     "line": 5129
+    },
+    {
+     "name": "ofp-parse",
+     "line": 5133
+    },
+    {
+     "name": "ofp-parse-pcap",
+     "line": 5135
+    },
+    {
+     "name": "add-group",
+     "line": 5138
+    },
+    {
+     "name": "add-groups",
+     "line": 5140
+    },
+    {
+     "name": "mod-group",
+     "line": 5142
+    },
+    {
+     "name": "del-groups",
+     "line": 5144
+    },
+    {
+     "name": "insert-buckets",
+     "line": 5146
+    },
+    {
+     "name": "remove-buckets",
+     "line": 5148
+    },
+    {
+     "name": "dump-groups",
+     "line": 5150
+    },
+    {
+     "name": "dump-group-stats",
+     "line": 5152
+    },
+    {
+     "name": "dump-group-features",
+     "line": 5154
+    },
+    {
+     "name": "bundle",
+     "line": 5157
+    },
+    {
+     "name": "add-tlv-map",
+     "line": 5160
+    },
+    {
+     "name": "del-tlv-map",
+     "line": 5162
+    },
+    {
+     "name": "dump-tlv-map",
+     "line": 5164
+    },
+    {
+     "name": "help",
+     "line": 5166
+    },
+    {
+     "name": "list-commands",
+     "line": 5167
+    },
+    {
+     "name": "parse-flow",
+     "line": 5170
+    },
+    {
+     "name": "parse-flows",
+     "line": 5171
+    },
+    {
+     "name": "parse-group",
+     "line": 5172
+    },
+    {
+     "name": "parse-nx-match",
+     "line": 5173
+    },
+    {
+     "name": "parse-nxm",
+     "line": 5174
+    },
+    {
+     "name": "parse-oxm",
+     "line": 5175
+    },
+    {
+     "name": "parse-actions",
+     "line": 5176
+    },
+    {
+     "name": "parse-instructions",
+     "line": 5177
+    },
+    {
+     "name": "parse-ofp10-match",
+     "line": 5178
+    },
+    {
+     "name": "parse-ofp11-match",
+     "line": 5179
+    },
+    {
+     "name": "parse-pcap",
+     "line": 5180
+    },
+    {
+     "name": "check-vlan",
+     "line": 5181
+    },
+    {
+     "name": "print-error",
+     "line": 5182
+    },
+    {
+     "name": "encode-error-reply",
+     "line": 5183
+    },
+    {
+     "name": "ofp-print",
+     "line": 5184
+    },
+    {
+     "name": "encode-hello",
+     "line": 5185
+    },
+    {
+     "name": "parse-key-value",
+     "line": 5186
+    },
+    {
+     "name": "compose-packet",
+     "line": 5187
+    },
+    {
+     "name": "parse-packet",
+     "line": 5188
+    }
+   ]
+  },
+  "ovs-dpctl": {
+   "file": "lib/dpctl.c",
+   "start": 3030,
+   "count": 43,
+   "commands": [
+    {
+     "name": "add-dp",
+     "line": 3031
+    },
+    {
+     "name": "del-dp",
+     "line": 3032
+    },
+    {
+     "name": "add-if",
+     "line": 3033
+    },
+    {
+     "name": "del-if",
+     "line": 3034
+    },
+    {
+     "name": "set-if",
+     "line": 3035
+    },
+    {
+     "name": "dump-dps",
+     "line": 3036
+    },
+    {
+     "name": "show",
+     "line": 3037
+    },
+    {
+     "name": "dump-flows",
+     "line": 3038
+    },
+    {
+     "name": "add-flow",
+     "line": 3040
+    },
+    {
+     "name": "mod-flow",
+     "line": 3041
+    },
+    {
+     "name": "get-flow",
+     "line": 3042
+    },
+    {
+     "name": "del-flow",
+     "line": 3043
+    },
+    {
+     "name": "add-flows",
+     "line": 3044
+    },
+    {
+     "name": "mod-flows",
+     "line": 3045
+    },
+    {
+     "name": "del-flows",
+     "line": 3046
+    },
+    {
+     "name": "offload-stats-show",
+     "line": 3047
+    },
+    {
+     "name": "dump-conntrack",
+     "line": 3049
+    },
+    {
+     "name": "dump-conntrack-exp",
+     "line": 3051
+    },
+    {
+     "name": "flush-conntrack",
+     "line": 3053
+    },
+    {
+     "name": "cache-get-size",
+     "line": 3056
+    },
+    {
+     "name": "cache-set-size",
+     "line": 3057
+    },
+    {
+     "name": "ct-stats-show",
+     "line": 3058
+    },
+    {
+     "name": "ct-bkts",
+     "line": 3060
+    },
+    {
+     "name": "ct-set-maxconns",
+     "line": 3061
+    },
+    {
+     "name": "ct-get-maxconns",
+     "line": 3063
+    },
+    {
+     "name": "ct-get-nconns",
+     "line": 3064
+    },
+    {
+     "name": "ct-enable-tcp-seq-chk",
+     "line": 3065
+    },
+    {
+     "name": "ct-disable-tcp-seq-chk",
+     "line": 3067
+    },
+    {
+     "name": "ct-get-tcp-seq-chk",
+     "line": 3069
+    },
+    {
+     "name": "ct-set-limits",
+     "line": 3070
+    },
+    {
+     "name": "ct-del-limits",
+     "line": 3072
+    },
+    {
+     "name": "ct-get-limits",
+     "line": 3074
+    },
+    {
+     "name": "ct-get-sweep-interval",
+     "line": 3076
+    },
+    {
+     "name": "ct-set-sweep-interval",
+     "line": 3077
+    },
+    {
+     "name": "ipf-set-enabled",
+     "line": 3078
+    },
+    {
+     "name": "ipf-set-disabled",
+     "line": 3079
+    },
+    {
+     "name": "ipf-set-min-frag",
+     "line": 3080
+    },
+    {
+     "name": "ipf-set-max-nfrags",
+     "line": 3082
+    },
+    {
+     "name": "ipf-get-status",
+     "line": 3084
+    },
+    {
+     "name": "help",
+     "line": 3086
+    },
+    {
+     "name": "list-commands",
+     "line": 3087
+    },
+    {
+     "name": "parse-actions",
+     "line": 3090
+    },
+    {
+     "name": "normalize-actions",
+     "line": 3091
+    }
+   ]
+  }
+ },
+ "tests": {
+  "ovs": {
+   "at": 115,
+   "py": 18
+  },
+  "ovn": {
+   "at": 46
+  },
+  "kube-ovn": {
+   "go_test": 450,
+   "e2e_dirs": 25
+  }
+ },
+ "structs": [
+  {
+   "name": "udpif",
+   "file": "ofproto/ofproto-dpif-upcall.c",
+   "line": 137,
+   "fields": [
+    {
+     "name": "list_node",
+     "type": "struct ovs_list",
+     "line": 138
+    },
+    {
+     "name": "dpif",
+     "type": "struct dpif *",
+     "line": 140
+    },
+    {
+     "name": "backer",
+     "type": "struct dpif_backer *",
+     "line": 141
+    },
+    {
+     "name": "handlers",
+     "type": "struct handler *",
+     "line": 143
+    },
+    {
+     "name": "n_handlers",
+     "type": "uint32_t",
+     "line": 144
+    },
+    {
+     "name": "revalidators",
+     "type": "struct revalidator *",
+     "line": 146
+    },
+    {
+     "name": "n_revalidators",
+     "type": "uint32_t",
+     "line": 147
+    },
+    {
+     "name": "exit_latch",
+     "type": "struct latch",
+     "line": 149
+    },
+    {
+     "name": "reval_seq",
+     "type": "struct seq *",
+     "line": 152
+    },
+    {
+     "name": "reval_exit",
+     "type": "bool",
+     "line": 153
+    },
+    {
+     "name": "reval_barrier",
+     "type": "struct ovs_barrier",
+     "line": 154
+    },
+    {
+     "name": "dump",
+     "type": "struct dpif_flow_dump *",
+     "line": 155
+    },
+    {
+     "name": "dump_duration",
+     "type": "long long int",
+     "line": 156
+    },
+    {
+     "name": "dump_seq",
+     "type": "struct seq *",
+     "line": 157
+    },
+    {
+     "name": "enable_ufid",
+     "type": "atomic_bool",
+     "line": 158
+    },
+    {
+     "name": "pause",
+     "type": "bool",
+     "line": 169
+    },
+    {
+     "name": "pause_latch",
+     "type": "struct latch",
+     "line": 170
+    },
+    {
+     "name": "pause_barrier",
+     "type": "struct ovs_barrier",
+     "line": 171
+    },
+    {
+     "name": "ukeys",
+     "type": "struct umap *",
+     "line": 179
+    },
+    {
+     "name": "max_n_flows",
+     "type": "unsigned int",
+     "line": 182
+    },
+    {
+     "name": "avg_n_flows",
+     "type": "unsigned int",
+     "line": 183
+    },
+    {
+     "name": "flow_limit",
+     "type": "atomic_uint",
+     "line": 186
+    },
+    {
+     "name": "n_flows",
+     "type": "atomic_uint",
+     "line": 189
+    },
+    {
+     "name": "n_flows_timestamp",
+     "type": "atomic_llong",
+     "line": 190
+    },
+    {
+     "name": "n_flows_mutex",
+     "type": "struct ovs_mutex",
+     "line": 191
+    },
+    {
+     "name": "conns",
+     "type": "struct unixctl_conn **",
+     "line": 194
+    },
+    {
+     "name": "conn_seq",
+     "type": "uint64_t",
+     "line": 195
+    },
+    {
+     "name": "n_conns",
+     "type": "size_t",
+     "line": 197
+    },
+    {
+     "name": "offload_rebalance_time",
+     "type": "long long int",
+     "line": 199
+    }
+   ],
+   "skipped": 1,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "upcall",
+   "file": "ofproto/ofproto-dpif-upcall.c",
+   "line": 218,
+   "fields": [
+    {
+     "name": "ofproto",
+     "type": "struct ofproto_dpif *",
+     "line": 219
+    },
+    {
+     "name": "recirc",
+     "type": "const struct recirc_id_node *",
+     "line": 220
+    },
+    {
+     "name": "have_recirc_ref",
+     "type": "bool",
+     "line": 221
+    },
+    {
+     "name": "flow",
+     "type": "const struct flow *",
+     "line": 226
+    },
+    {
+     "name": "fitness",
+     "type": "enum odp_key_fitness",
+     "line": 227
+    },
+    {
+     "name": "ufid",
+     "type": "const ovs_u128 *",
+     "line": 228
+    },
+    {
+     "name": "pmd_id",
+     "type": "unsigned",
+     "line": 229
+    },
+    {
+     "name": "packet",
+     "type": "const struct dp_packet *",
+     "line": 230
+    },
+    {
+     "name": "ofp_in_port",
+     "type": "ofp_port_t",
+     "line": 231
+    },
+    {
+     "name": "mru",
+     "type": "uint16_t",
+     "line": 232
+    },
+    {
+     "name": "hash",
+     "type": "uint64_t",
+     "line": 234
+    },
+    {
+     "name": "pid",
+     "type": "uint32_t",
+     "line": 235
+    },
+    {
+     "name": "type",
+     "type": "enum upcall_type",
+     "line": 238
+    },
+    {
+     "name": "actions",
+     "type": "const struct nlattr *",
+     "line": 239
+    },
+    {
+     "name": "xout_initialized",
+     "type": "bool",
+     "line": 241
+    },
+    {
+     "name": "wc",
+     "type": "struct flow_wildcards",
+     "line": 244
+    },
+    {
+     "name": "put_actions",
+     "type": "struct ofpbuf",
+     "line": 245
+    },
+    {
+     "name": "ipfix",
+     "type": "struct dpif_ipfix *",
+     "line": 247
+    },
+    {
+     "name": "sflow",
+     "type": "struct dpif_sflow *",
+     "line": 248
+    },
+    {
+     "name": "ukey",
+     "type": "struct udpif_key *",
+     "line": 250
+    },
+    {
+     "name": "ukey_persists",
+     "type": "bool",
+     "line": 251
+    },
+    {
+     "name": "reval_seq",
+     "type": "uint64_t",
+     "line": 254
+    },
+    {
+     "name": "key",
+     "type": "const struct nlattr *",
+     "line": 257
+    },
+    {
+     "name": "key_len",
+     "type": "size_t",
+     "line": 258
+    },
+    {
+     "name": "out_tun_key",
+     "type": "const struct nlattr *",
+     "line": 259
+    },
+    {
+     "name": "cookie",
+     "type": "struct user_action_cookie",
+     "line": 261
+    }
+   ],
+   "skipped": 5,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "udpif_key",
+   "file": "ofproto/ofproto-dpif-upcall.c",
+   "line": 306,
+   "fields": [
+    {
+     "name": "cmap_node",
+     "type": "struct cmap_node",
+     "line": 307
+    },
+    {
+     "name": "key",
+     "type": "const struct nlattr *",
+     "line": 311
+    },
+    {
+     "name": "key_len",
+     "type": "size_t",
+     "line": 312
+    },
+    {
+     "name": "mask",
+     "type": "const struct nlattr *",
+     "line": 313
+    },
+    {
+     "name": "mask_len",
+     "type": "size_t",
+     "line": 314
+    },
+    {
+     "name": "ufid",
+     "type": "ovs_u128",
+     "line": 315
+    },
+    {
+     "name": "ufid_present",
+     "type": "bool",
+     "line": 316
+    },
+    {
+     "name": "hash",
+     "type": "uint32_t",
+     "line": 317
+    },
+    {
+     "name": "pmd_id",
+     "type": "unsigned",
+     "line": 318
+    },
+    {
+     "name": "mutex",
+     "type": "struct ovs_mutex",
+     "line": 320
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "struct dpif_flow_stats stats",
+     "line": 321
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "const char *dp_layer",
+     "line": 322
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "long long int created",
+     "line": 323
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "uint64_t dump_seq",
+     "line": 324
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "uint64_t reval_seq",
+     "line": 325
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "enum ukey_state state",
+     "line": 326
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "uint32_t missed_dumps",
+     "line": 327
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "unsigned int state_thread",
+     "line": 330
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "struct xlate_cache *xcache",
+     "line": 337
+    },
+    {
+     "name": "buf",
+     "type": "struct odputil_keybuf",
+     "line": 341
+    },
+    {
+     "name": "nla",
+     "type": "struct nlattr",
+     "line": 342
+    },
+    {
+     "name": "keybuf",
+     "type": "}",
+     "line": 343
+    },
+    {
+     "name": "maskbuf",
+     "type": "}",
+     "line": 343
+    },
+    {
+     "name": "key_recirc_id",
+     "type": "uint32_t",
+     "line": 345
+    },
+    {
+     "name": "recircs",
+     "type": "struct recirc_refs",
+     "line": 346
+    },
+    {
+     "name": "in_netdev",
+     "type": "struct netdev *",
+     "line": 349
+    },
+    {
+     "name": "offloaded",
+     "type": "bool",
+     "line": 350
+    },
+    {
+     "name": "flow_pps_rate",
+     "type": "uint64_t",
+     "line": 351
+    },
+    {
+     "name": "flow_time",
+     "type": "long long int",
+     "line": 352
+    },
+    {
+     "name": "flow_packets",
+     "type": "uint64_t",
+     "line": 353
+    }
+   ],
+   "skipped": 5,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "xlate_ctx",
+   "file": "ofproto/ofproto-dpif-xlate.c",
+   "line": 198,
+   "fields": [
+    {
+     "name": "xin",
+     "type": "struct xlate_in *",
+     "line": 199
+    },
+    {
+     "name": "xout",
+     "type": "struct xlate_out *",
+     "line": 200
+    },
+    {
+     "name": "xcfg",
+     "type": "struct xlate_cfg *",
+     "line": 202
+    },
+    {
+     "name": "xbridge",
+     "type": "const struct xbridge *",
+     "line": 203
+    },
+    {
+     "name": "base_flow",
+     "type": "struct flow",
+     "line": 206
+    },
+    {
+     "name": "orig_tunnel_ipv6_dst",
+     "type": "struct in6_addr",
+     "line": 214
+    },
+    {
+     "name": "stack",
+     "type": "struct ofpbuf",
+     "line": 218
+    },
+    {
+     "name": "rule",
+     "type": "struct rule_dpif *",
+     "line": 221
+    },
+    {
+     "name": "wc",
+     "type": "struct flow_wildcards *",
+     "line": 226
+    },
+    {
+     "name": "odp_actions",
+     "type": "struct ofpbuf *",
+     "line": 233
+    },
+    {
+     "name": "conj_flows",
+     "type": "struct hmapx *",
+     "line": 236
+    },
+    {
+     "name": "depth",
+     "type": "int",
+     "line": 258
+    },
+    {
+     "name": "resubmits",
+     "type": "int",
+     "line": 259
+    },
+    {
+     "name": "in_action_set",
+     "type": "bool",
+     "line": 260
+    },
+    {
+     "name": "in_packet_out",
+     "type": "bool",
+     "line": 261
+    },
+    {
+     "name": "pending_encap",
+     "type": "bool",
+     "line": 263
+    },
+    {
+     "name": "pending_decap",
+     "type": "bool",
+     "line": 265
+    },
+    {
+     "name": "encap_data",
+     "type": "struct ofpbuf *",
+     "line": 267
+    },
+    {
+     "name": "table_id",
+     "type": "uint8_t",
+     "line": 270
+    },
+    {
+     "name": "rule_cookie",
+     "type": "ovs_be64",
+     "line": 271
+    },
+    {
+     "name": "orig_skb_priority",
+     "type": "uint32_t",
+     "line": 272
+    },
+    {
+     "name": "sflow_n_outputs",
+     "type": "uint32_t",
+     "line": 273
+    },
+    {
+     "name": "sflow_odp_port",
+     "type": "odp_port_t",
+     "line": 274
+    },
+    {
+     "name": "nf_output_iface",
+     "type": "ofp_port_t",
+     "line": 275
+    },
+    {
+     "name": "exit",
+     "type": "bool",
+     "line": 276
+    },
+    {
+     "name": "mirrors",
+     "type": "mirror_mask_t",
+     "line": 277
+    },
+    {
+     "name": "mirror_snaplen",
+     "type": "int",
+     "line": 278
+    },
+    {
+     "name": "freezing",
+     "type": "bool",
+     "line": 386
+    },
+    {
+     "name": "recirc_update_dp_hash",
+     "type": "bool",
+     "line": 387
+    },
+    {
+     "name": "dp_hash_alg",
+     "type": "uint32_t",
+     "line": 390
+    },
+    {
+     "name": "dp_hash_basis",
+     "type": "uint32_t",
+     "line": 391
+    },
+    {
+     "name": "frozen_actions",
+     "type": "struct ofpbuf",
+     "line": 392
+    },
+    {
+     "name": "pause",
+     "type": "const struct ofpact_controller *",
+     "line": 393
+    },
+    {
+     "name": "was_mpls",
+     "type": "bool",
+     "line": 399
+    },
+    {
+     "name": "conntracked",
+     "type": "bool",
+     "line": 404
+    },
+    {
+     "name": "ct_nat_action",
+     "type": "struct ofpact_nat *",
+     "line": 407
+    },
+    {
+     "name": "action_set_has_group",
+     "type": "bool",
+     "line": 415
+    },
+    {
+     "name": "action_set",
+     "type": "struct ofpbuf",
+     "line": 416
+    },
+    {
+     "name": "error",
+     "type": "enum xlate_error",
+     "line": 418
+    }
+   ],
+   "skipped": 0,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "bridge",
+   "file": "vswitchd/bridge.c",
+   "line": 117,
+   "fields": [
+    {
+     "name": "node",
+     "type": "struct hmap_node",
+     "line": 118
+    },
+    {
+     "name": "name",
+     "type": "char *",
+     "line": 119
+    },
+    {
+     "name": "type",
+     "type": "char *",
+     "line": 120
+    },
+    {
+     "name": "ea",
+     "type": "struct eth_addr",
+     "line": 121
+    },
+    {
+     "name": "default_ea",
+     "type": "struct eth_addr",
+     "line": 122
+    },
+    {
+     "name": "cfg",
+     "type": "const struct ovsrec_bridge *",
+     "line": 123
+    },
+    {
+     "name": "ofproto",
+     "type": "struct ofproto *",
+     "line": 126
+    },
+    {
+     "name": "ports",
+     "type": "struct hmap",
+     "line": 129
+    },
+    {
+     "name": "ifaces",
+     "type": "struct hmap",
+     "line": 130
+    },
+    {
+     "name": "iface_by_name",
+     "type": "struct hmap",
+     "line": 131
+    },
+    {
+     "name": "mirrors",
+     "type": "struct hmap",
+     "line": 134
+    },
+    {
+     "name": "mappings",
+     "type": "struct hmap",
+     "line": 137
+    },
+    {
+     "name": "wanted_ports",
+     "type": "struct shash",
+     "line": 140
+    },
+    {
+     "name": "synth_local_port",
+     "type": "struct ovsrec_port",
+     "line": 143
+    },
+    {
+     "name": "synth_local_iface",
+     "type": "struct ovsrec_interface",
+     "line": 144
+    },
+    {
+     "name": "synth_local_ifacep",
+     "type": "struct ovsrec_interface *",
+     "line": 145
+    }
+   ],
+   "skipped": 0,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "dp_netdev_pmd_thread",
+   "file": "lib/dpif-netdev-thread.h",
+   "line": 70,
+   "fields": [
+    {
+     "name": "dp",
+     "type": "struct dp_netdev *",
+     "line": 71
+    },
+    {
+     "name": "ref_cnt",
+     "type": "struct ovs_refcount",
+     "line": 72
+    },
+    {
+     "name": "node",
+     "type": "struct cmap_node",
+     "line": 73
+    },
+    {
+     "name": "flow_cache",
+     "type": "struct dfc_cache",
+     "line": 79
+    },
+    {
+     "name": "flow_mutex",
+     "type": "struct ovs_mutex",
+     "line": 87
+    },
+    {
+     "name": "flow_table",
+     "type": "struct cmap",
+     "line": 88
+    },
+    {
+     "name": "simple_match_table",
+     "type": "struct cmap",
+     "line": 89
+    },
+    {
+     "name": "n_flows",
+     "type": "struct ccmap",
+     "line": 92
+    },
+    {
+     "name": "n_simple_flows",
+     "type": "struct ccmap",
+     "line": 94
+    },
+    {
+     "name": "classifiers",
+     "type": "struct cmap",
+     "line": 97
+    },
+    {
+     "name": "next_optimization",
+     "type": "long long int",
+     "line": 99
+    },
+    {
+     "name": "next_cycle_store",
+     "type": "long long int",
+     "line": 102
+    },
+    {
+     "name": "intrvl_tsc_prev",
+     "type": "uint64_t",
+     "line": 105
+    },
+    {
+     "name": "intrvl_cycles",
+     "type": "atomic_ullong",
+     "line": 107
+    },
+    {
+     "name": "intrvl_idx",
+     "type": "atomic_count",
+     "line": 110
+    },
+    {
+     "name": "busy_cycles_intrvl",
+     "type": "atomic_ullong *",
+     "line": 112
+    },
+    {
+     "name": "ctx",
+     "type": "struct dp_netdev_pmd_thread_ctx",
+     "line": 115
+    },
+    {
+     "name": "reload_seq",
+     "type": "struct seq *",
+     "line": 117
+    },
+    {
+     "name": "last_reload_seq",
+     "type": "uint64_t",
+     "line": 118
+    },
+    {
+     "name": "reload",
+     "type": "atomic_bool",
+     "line": 157
+    },
+    {
+     "name": "wait_for_reload",
+     "type": "atomic_bool",
+     "line": 158
+    },
+    {
+     "name": "reload_tx_qid",
+     "type": "atomic_bool",
+     "line": 159
+    },
+    {
+     "name": "exit",
+     "type": "atomic_bool",
+     "line": 160
+    },
+    {
+     "name": "thread",
+     "type": "pthread_t",
+     "line": 162
+    },
+    {
+     "name": "core_id",
+     "type": "unsigned",
+     "line": 163
+    },
+    {
+     "name": "numa_id",
+     "type": "int",
+     "line": 164
+    },
+    {
+     "name": "isolated",
+     "type": "bool",
+     "line": 165
+    },
+    {
+     "name": "max_sleep",
+     "type": "atomic_uint64_t",
+     "line": 168
+    },
+    {
+     "name": "static_tx_qid",
+     "type": "uint32_t",
+     "line": 173
+    },
+    {
+     "name": "n_output_batches",
+     "type": "int",
+     "line": 176
+    },
+    {
+     "name": "port_mutex",
+     "type": "struct ovs_mutex",
+     "line": 178
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "struct hmap poll_list",
+     "line": 180
+    },
+    {
+     "name": "OVS_GUARDED",
+     "type": "struct hmap tx_ports",
+     "line": 183
+    },
+    {
+     "name": "bond_mutex",
+     "type": "struct ovs_mutex",
+     "line": 185
+    },
+    {
+     "name": "tx_bonds",
+     "type": "struct cmap",
+     "line": 188
+    },
+    {
+     "name": "tnl_port_cache",
+     "type": "struct hmap",
+     "line": 200
+    },
+    {
+     "name": "send_port_cache",
+     "type": "struct hmap",
+     "line": 201
+    },
+    {
+     "name": "perf_stats",
+     "type": "struct pmd_perf_stats",
+     "line": 204
+    },
+    {
+     "name": "pmd_overloaded",
+     "type": "atomic_count",
+     "line": 209
+    },
+    {
+     "name": "need_reload",
+     "type": "bool",
+     "line": 212
+    },
+    {
+     "name": "next_rcu_quiesce",
+     "type": "long long",
+     "line": 215
+    }
+   ],
+   "skipped": 2,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "dp_netdev_flow",
+   "file": "lib/dpif-netdev-flow.h",
+   "line": 82,
+   "fields": [
+    {
+     "name": "flow",
+     "type": "const struct flow",
+     "line": 83
+    },
+    {
+     "name": "node",
+     "type": "const struct cmap_node",
+     "line": 85
+    },
+    {
+     "name": "simple_match_node",
+     "type": "const struct cmap_node",
+     "line": 87
+    },
+    {
+     "name": "ufid",
+     "type": "const ovs_u128",
+     "line": 89
+    },
+    {
+     "name": "mega_ufid",
+     "type": "const ovs_u128",
+     "line": 90
+    },
+    {
+     "name": "pmd_id",
+     "type": "const unsigned",
+     "line": 91
+    },
+    {
+     "name": "ref_cnt",
+     "type": "struct ovs_refcount",
+     "line": 98
+    },
+    {
+     "name": "dead",
+     "type": "bool",
+     "line": 100
+    },
+    {
+     "name": "offloaded",
+     "type": "bool",
+     "line": 101
+    },
+    {
+     "name": "offload_queue_depth",
+     "type": "atomic_int",
+     "line": 102
+    },
+    {
+     "name": "simple_match_mark",
+     "type": "uint64_t",
+     "line": 103
+    },
+    {
+     "name": "orig_in_port",
+     "type": "odp_port_t",
+     "line": 104
+    },
+    {
+     "name": "stats",
+     "type": "struct dp_netdev_flow_stats",
+     "line": 107
+    },
+    {
+     "name": "batch",
+     "type": "struct packet_batch_per_flow *",
+     "line": 116
+    },
+    {
+     "name": "dp_extra_info",
+     "type": "char *",
+     "line": 119
+    },
+    {
+     "name": "cr",
+     "type": "struct dpcls_rule",
+     "line": 120
+    }
+   ],
+   "skipped": 2,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "dpcls_subtable",
+   "file": "lib/dpif-netdev-dpcls.h",
+   "line": 73,
+   "fields": [
+    {
+     "name": "cmap_node",
+     "type": "struct cmap_node",
+     "line": 75
+    },
+    {
+     "name": "rules",
+     "type": "struct cmap",
+     "line": 78
+    },
+    {
+     "name": "hit_cnt",
+     "type": "uint32_t",
+     "line": 79
+    },
+    {
+     "name": "mf_bits_set_unit0",
+     "type": "uint8_t",
+     "line": 86
+    },
+    {
+     "name": "mf_bits_set_unit1",
+     "type": "uint8_t",
+     "line": 87
+    },
+    {
+     "name": "lookup_func",
+     "type": "dpcls_subtable_lookup_func",
+     "line": 93
+    },
+    {
+     "name": "mf_masks",
+     "type": "uint64_t *",
+     "line": 96
+    }
+   ],
+   "skipped": 2,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "dfc_cache",
+   "file": "lib/dpif-netdev-dfc.h",
+   "line": 113,
+   "fields": [
+    {
+     "name": "emc_cache",
+     "type": "struct emc_cache",
+     "line": 114
+    },
+    {
+     "name": "smc_cache",
+     "type": "struct smc_cache",
+     "line": 115
+    }
+   ],
+   "skipped": 0,
+   "repo": "ovs",
+   "lang": "c"
+  },
+  {
+   "name": "ovn_flow",
+   "file": "controller/ofctrl.c",
+   "line": 65,
+   "fields": [
+    {
+     "name": "table_id",
+     "type": "uint8_t",
+     "line": 67
+    },
+    {
+     "name": "priority",
+     "type": "uint16_t",
+     "line": 68
+    },
+    {
+     "name": "match",
+     "type": "struct minimatch",
+     "line": 69
+    },
+    {
+     "name": "hash",
+     "type": "uint32_t",
+     "line": 72
+    },
+    {
+     "name": "ofpacts",
+     "type": "struct ofpact *",
+     "line": 75
+    },
+    {
+     "name": "ofpacts_len",
+     "type": "size_t",
+     "line": 76
+    },
+    {
+     "name": "cookie",
+     "type": "uint64_t",
+     "line": 77
+    },
+    {
+     "name": "ctrl_meter_id",
+     "type": "uint32_t",
+     "line": 78
+    }
+   ],
+   "skipped": 0,
+   "repo": "ovn",
+   "lang": "c"
+  },
+  {
+   "name": "lflow_ctx_in",
+   "file": "controller/lflow.h",
+   "line": 116,
+   "fields": [
+    {
+     "name": "sbrec_multicast_group_by_name_datapath",
+     "type": "struct ovsdb_idl_index *",
+     "line": 117
+    },
+    {
+     "name": "sbrec_logical_flow_by_logical_datapath",
+     "type": "struct ovsdb_idl_index *",
+     "line": 118
+    },
+    {
+     "name": "sbrec_logical_flow_by_logical_dp_group",
+     "type": "struct ovsdb_idl_index *",
+     "line": 119
+    },
+    {
+     "name": "sbrec_port_binding_by_name",
+     "type": "struct ovsdb_idl_index *",
+     "line": 120
+    },
+    {
+     "name": "sbrec_port_binding_by_key",
+     "type": "struct ovsdb_idl_index *",
+     "line": 121
+    },
+    {
+     "name": "sbrec_fdb_by_dp_key",
+     "type": "struct ovsdb_idl_index *",
+     "line": 122
+    },
+    {
+     "name": "sbrec_mac_binding_by_datapath",
+     "type": "struct ovsdb_idl_index *",
+     "line": 123
+    },
+    {
+     "name": "sbrec_static_mac_binding_by_datapath",
+     "type": "struct ovsdb_idl_index *",
+     "line": 124
+    },
+    {
+     "name": "port_binding_table",
+     "type": "const struct sbrec_port_binding_table *",
+     "line": 125
+    },
+    {
+     "name": "dp_binding_table",
+     "type": "const struct sbrec_datapath_binding_table *",
+     "line": 126
+    },
+    {
+     "name": "mac_binding_table",
+     "type": "const struct sbrec_mac_binding_table *",
+     "line": 127
+    },
+    {
+     "name": "logical_flow_table",
+     "type": "const struct sbrec_logical_flow_table *",
+     "line": 128
+    },
+    {
+     "name": "logical_dp_group_table",
+     "type": "const struct sbrec_logical_dp_group_table *",
+     "line": 129
+    },
+    {
+     "name": "mc_group_table",
+     "type": "const struct sbrec_multicast_group_table *",
+     "line": 130
+    },
+    {
+     "name": "fdb_table",
+     "type": "const struct sbrec_fdb_table *",
+     "line": 131
+    },
+    {
+     "name": "chassis",
+     "type": "const struct sbrec_chassis *",
+     "line": 132
+    },
+    {
+     "name": "static_mac_binding_table",
+     "type": "const struct sbrec_static_mac_binding_table *",
+     "line": 133
+    },
+    {
+     "name": "local_datapaths",
+     "type": "const struct hmap *",
+     "line": 134
+    },
+    {
+     "name": "addr_sets",
+     "type": "const struct shash *",
+     "line": 135
+    },
+    {
+     "name": "port_groups",
+     "type": "const struct shash *",
+     "line": 136
+    },
+    {
+     "name": "active_tunnels",
+     "type": "const struct sset *",
+     "line": 137
+    },
+    {
+     "name": "related_lport_ids",
+     "type": "const struct sset *",
+     "line": 138
+    },
+    {
+     "name": "binding_lports",
+     "type": "const struct shash *",
+     "line": 139
+    },
+    {
+     "name": "chassis_tunnels",
+     "type": "const struct hmap *",
+     "line": 140
+    },
+    {
+     "name": "nd_ra_opts",
+     "type": "const struct hmap *",
+     "line": 141
+    },
+    {
+     "name": "dhcp_opts",
+     "type": "const struct hmap *",
+     "line": 142
+    },
+    {
+     "name": "dhcpv6_opts",
+     "type": "const struct hmap *",
+     "line": 143
+    },
+    {
+     "name": "controller_event_opts",
+     "type": "const struct controller_event_options *",
+     "line": 144
+    },
+    {
+     "name": "template_vars",
+     "type": "const struct smap *",
+     "line": 145
+    },
+    {
+     "name": "collector_ids",
+     "type": "const struct flow_collector_ids *",
+     "line": 146
+    },
+    {
+     "name": "local_lbs",
+     "type": "const struct hmap *",
+     "line": 147
+    },
+    {
+     "name": "lbinding_lports",
+     "type": "const struct shash *",
+     "line": 148
+    },
+    {
+     "name": "localnet_learn_fdb",
+     "type": "bool",
+     "line": 149
+    },
+    {
+     "name": "localnet_learn_fdb_changed",
+     "type": "bool",
+     "line": 150
+    }
+   ],
+   "skipped": 0,
+   "repo": "ovn",
+   "lang": "c"
+  },
+  {
+   "name": "lflow_table",
+   "file": "northd/lflow-mgr.h",
+   "line": 33,
+   "fields": [
+    {
+     "name": "entries",
+     "type": "struct hmap",
+     "line": 34
+    },
+    {
+     "name": "max_seen_lflow_size",
+     "type": "ssize_t",
+     "line": 36
+    }
+   ],
+   "skipped": 1,
+   "repo": "ovn",
+   "lang": "c"
+  },
+  {
+   "name": "engine_node",
+   "file": "lib/inc-proc-eng.h",
+   "line": 228,
+   "fields": [
+    {
+     "name": "name",
+     "type": "char *",
+     "line": 230
+    },
+    {
+     "name": "n_inputs",
+     "type": "size_t",
+     "line": 233
+    },
+    {
+     "name": "data",
+     "type": "void *",
+     "line": 243
+    },
+    {
+     "name": "state",
+     "type": "enum engine_node_state",
+     "line": 246
+    },
+    {
+     "name": "stats",
+     "type": "struct engine_stats",
+     "line": 282
+    },
+    {
+     "name": "sb_write",
+     "type": "bool",
+     "line": 285
+    },
+    {
+     "name": "stopwatch_enabled",
+     "type": "bool",
+     "line": 288
+    },
+    {
+     "name": "stopwatch_key",
+     "type": "const char *",
+     "line": 289
+    }
+   ],
+   "skipped": 8,
+   "repo": "ovn",
+   "lang": "c"
+  },
+  {
+   "name": "worker_pool",
+   "file": "lib/ovn-parallel-hmap.h",
+   "line": 88,
+   "fields": [
+    {
+     "name": "size",
+     "type": "size_t",
+     "line": 89
+    },
+    {
+     "name": "list_node",
+     "type": "struct ovs_list",
+     "line": 90
+    },
+    {
+     "name": "controls",
+     "type": "struct worker_control *",
+     "line": 91
+    },
+    {
+     "name": "done",
+     "type": "sem_t *",
+     "line": 92
+    }
+   ],
+   "skipped": 0,
+   "repo": "ovn",
+   "lang": "c"
+  },
+  {
+   "name": "CniRequest",
+   "file": "pkg/request/cniserver.go",
+   "line": 56,
+   "fields": [
+    {
+     "name": "CniType",
+     "type": "string",
+     "line": 57,
+     "json": "cni_type"
+    },
+    {
+     "name": "PodName",
+     "type": "string",
+     "line": 58,
+     "json": "pod_name"
+    },
+    {
+     "name": "PodNamespace",
+     "type": "string",
+     "line": 59,
+     "json": "pod_namespace"
+    },
+    {
+     "name": "PodUID",
+     "type": "string",
+     "line": 60,
+     "json": "pod_uid"
+    },
+    {
+     "name": "ContainerID",
+     "type": "string",
+     "line": 61,
+     "json": "container_id"
+    },
+    {
+     "name": "NetNs",
+     "type": "string",
+     "line": 62,
+     "json": "net_ns"
+    },
+    {
+     "name": "IfName",
+     "type": "string",
+     "line": 63,
+     "json": "if_name"
+    },
+    {
+     "name": "Provider",
+     "type": "string",
+     "line": 64,
+     "json": "provider"
+    },
+    {
+     "name": "Routes",
+     "type": "[]Route",
+     "line": 65,
+     "json": "routes"
+    },
+    {
+     "name": "DNS",
+     "type": "types.DNS",
+     "line": 66,
+     "json": "dns"
+    },
+    {
+     "name": "VfDriver",
+     "type": "string",
+     "line": 67,
+     "json": "vf_driver"
+    },
+    {
+     "name": "DeviceID",
+     "type": "string",
+     "line": 69,
+     "json": "deviceID"
+    },
+    {
+     "name": "VhostUserSocketVolumeName",
+     "type": "string",
+     "line": 72,
+     "json": "vhost_user_socket_volume_name"
+    },
+    {
+     "name": "VhostUserSocketName",
+     "type": "string",
+     "line": 73,
+     "json": "vhost_user_socket_name"
+    },
+    {
+     "name": "VhostUserSocketConsumption",
+     "type": "string",
+     "line": 74,
+     "json": "vhost_user_socket_consumption"
+    },
+    {
+     "name": "PrepareOnly",
+     "type": "bool",
+     "line": 75,
+     "json": "prepare_only"
+    },
+    {
+     "name": "Plan",
+     "type": "*CNIPlan",
+     "line": 76,
+     "json": "plan"
+    },
+    {
+     "name": "Execution",
+     "type": "*CNIExecutionResult",
+     "line": 77,
+     "json": "execution"
+    }
+   ],
+   "skipped": 0,
+   "repo": "kube-ovn",
+   "lang": "go"
+  },
+  {
+   "name": "CNIPlan",
+   "file": "pkg/request/cniserver.go",
+   "line": 82,
+   "fields": [
+    {
+     "name": "CniType",
+     "type": "string",
+     "line": 83,
+     "json": "cni_type"
+    },
+    {
+     "name": "PodName",
+     "type": "string",
+     "line": 84,
+     "json": "pod_name"
+    },
+    {
+     "name": "PodNamespace",
+     "type": "string",
+     "line": 85,
+     "json": "pod_namespace"
+    },
+    {
+     "name": "PodUID",
+     "type": "string",
+     "line": 86,
+     "json": "pod_uid"
+    },
+    {
+     "name": "ContainerID",
+     "type": "string",
+     "line": 87,
+     "json": "container_id"
+    },
+    {
+     "name": "NetNs",
+     "type": "string",
+     "line": 88,
+     "json": "net_ns"
+    },
+    {
+     "name": "IfName",
+     "type": "string",
+     "line": 89,
+     "json": "if_name"
+    },
+    {
+     "name": "Provider",
+     "type": "string",
+     "line": 90,
+     "json": "provider"
+    },
+    {
+     "name": "Routes",
+     "type": "[]Route",
+     "line": 91,
+     "json": "routes"
+    },
+    {
+     "name": "DNS",
+     "type": "types.DNS",
+     "line": 92,
+     "json": "dns"
+    },
+    {
+     "name": "VfDriver",
+     "type": "string",
+     "line": 93,
+     "json": "vf_driver"
+    },
+    {
+     "name": "DeviceID",
+     "type": "string",
+     "line": 94,
+     "json": "device_id"
+    },
+    {
+     "name": "VhostUserSocketVolumeName",
+     "type": "string",
+     "line": 95,
+     "json": "vhost_user_socket_volume_name"
+    },
+    {
+     "name": "VhostUserSocketName",
+     "type": "string",
+     "line": 96,
+     "json": "vhost_user_socket_name"
+    },
+    {
+     "name": "VhostUserSocketConsumption",
+     "type": "string",
+     "line": 97,
+     "json": "vhost_user_socket_consumption"
+    },
+    {
+     "name": "ShortSharedDir",
+     "type": "string",
+     "line": 98,
+     "json": "short_shared_dir"
+    },
+    {
+     "name": "OriginSharedDir",
+     "type": "string",
+     "line": 99,
+     "json": "origin_shared_dir"
+    },
+    {
+     "name": "MacAddress",
+     "type": "string",
+     "line": 100,
+     "json": "mac_address"
+    },
+    {
+     "name": "IP",
+     "type": "string",
+     "line": 101,
+     "json": "ip"
+    },
+    {
+     "name": "IPAddr",
+     "type": "string",
+     "line": 102,
+     "json": "ip_addr"
+    },
+    {
+     "name": "CIDR",
+     "type": "string",
+     "line": 103,
+     "json": "cidr"
+    },
+    {
+     "name": "Gateway",
+     "type": "string",
+     "line": 104,
+     "json": "gateway"
+    },
+    {
+     "name": "MTU",
+     "type": "int",
+     "line": 105,
+     "json": "mtu"
+    },
+    {
+     "name": "IsDefaultRoute",
+     "type": "bool",
+     "line": 106,
+     "json": "is_default_route"
+    },
+    {
+     "name": "VMMigration",
+     "type": "bool",
+     "line": 107,
+     "json": "vm_migration"
+    },
+    {
+     "name": "RoutedSubnet",
+     "type": "bool",
+     "line": 108,
+     "json": "routed_subnet"
+    },
+    {
+     "name": "IPAMOnly",
+     "type": "bool",
+     "line": 109,
+     "json": "ipam_only"
+    },
+    {
+     "name": "GatewayCheckMode",
+     "type": "int",
+     "line": 110,
+     "json": "gateway_check_mode"
+    },
+    {
+     "name": "U2OInterconnectionIP",
+     "type": "string",
+     "line": 111,
+     "json": "u2o_interconnection_ip"
+    },
+    {
+     "name": "OldPodName",
+     "type": "string",
+     "line": 112,
+     "json": "old_pod_name"
+    },
+    {
+     "name": "EncapIP",
+     "type": "string",
+     "line": 113,
+     "json": "encap_ip"
+    },
+    {
+     "name": "LocalnetSubnet",
+     "type": "string",
+     "line": 114,
+     "json": "localnet_subnet"
+    },
+    {
+     "name": "AppendIfName",
+     "type": "bool",
+     "line": 115,
+     "json": "append_if_name"
+    },
+    {
+     "name": "Ingress",
+     "type": "string",
+     "line": 116,
+     "json": "ingress"
+    },
+    {
+     "name": "Egress",
+     "type": "string",
+     "line": 117,
+     "json": "egress"
+    },
+    {
+     "name": "IngressBurst",
+     "type": "string",
+     "line": 118,
+     "json": "ingress_burst"
+    },
+    {
+     "name": "EgressBurst",
+     "type": "string",
+     "line": 119,
+     "json": "egress_burst"
+    },
+    {
+     "name": "Latency",
+     "type": "string",
+     "line": 120,
+     "json": "latency"
+    },
+    {
+     "name": "Limit",
+     "type": "string",
+     "line": 121,
+     "json": "limit"
+    },
+    {
+     "name": "Loss",
+     "type": "string",
+     "line": 122,
+     "json": "loss"
+    },
+    {
+     "name": "Jitter",
+     "type": "string",
+     "line": 123,
+     "json": "jitter"
+    },
+    {
+     "name": "NicType",
+     "type": "string",
+     "line": 124,
+     "json": "nic_type"
+    },
+    {
+     "name": "Subnet",
+     "type": "string",
+     "line": 125,
+     "json": "subnet"
+    },
+    {
+     "name": "MirrorEnabled",
+     "type": "bool",
+     "line": 126,
+     "json": "mirror_enabled"
+    },
+    {
+     "name": "MirrorControl",
+     "type": "string",
+     "line": 127,
+     "json": "mirror_control"
+    },
+    {
+     "name": "Delete",
+     "type": "bool",
+     "line": 128,
+     "json": "delete"
+    },
+    {
+     "name": "EnableArpDetectIPConflict",
+     "type": "bool",
+     "line": 129,
+     "json": "enable_arp_detect_ip_conflict"
+    }
+   ],
+   "skipped": 0,
+   "repo": "kube-ovn",
+   "lang": "go"
+  },
+  {
+   "name": "CniResponse",
+   "file": "pkg/request/cniserver.go",
+   "line": 142,
+   "fields": [
+    {
+     "name": "IPs",
+     "type": "[]IPConfig",
+     "line": 143,
+     "json": "ips"
+    },
+    {
+     "name": "MacAddress",
+     "type": "string",
+     "line": 144,
+     "json": "mac_address"
+    },
+    {
+     "name": "Routes",
+     "type": "[]Route",
+     "line": 145,
+     "json": "routes"
+    },
+    {
+     "name": "Mtu",
+     "type": "int",
+     "line": 146,
+     "json": "mtu"
+    },
+    {
+     "name": "PodNicName",
+     "type": "string",
+     "line": 147,
+     "json": "nicname"
+    },
+    {
+     "name": "DNS",
+     "type": "types.DNS",
+     "line": 148,
+     "json": "dns"
+    },
+    {
+     "name": "Err",
+     "type": "string",
+     "line": 149,
+     "json": "error"
+    },
+    {
+     "name": "Plan",
+     "type": "*CNIPlan",
+     "line": 150,
+     "json": "plan"
+    }
+   ],
+   "skipped": 0,
+   "repo": "kube-ovn",
+   "lang": "go"
+  },
+  {
+   "name": "CNIExecutionResult",
+   "file": "pkg/request/cniserver.go",
+   "line": 133,
+   "fields": [
+    {
+     "name": "Routes",
+     "type": "[]Route",
+     "line": 134,
+     "json": "routes"
+    },
+    {
+     "name": "HostNicName",
+     "type": "string",
+     "line": 135,
+     "json": "host_nic_name"
+    },
+    {
+     "name": "ContainerNicName",
+     "type": "string",
+     "line": 136,
+     "json": "container_nic_name"
+    },
+    {
+     "name": "ShortSharedDirCreated",
+     "type": "bool",
+     "line": 137,
+     "json": "short_shared_dir_created"
+    },
+    {
+     "name": "InterfaceUUID",
+     "type": "string",
+     "line": 138,
+     "json": "interface_uuid"
+    }
+   ],
+   "skipped": 0,
+   "repo": "kube-ovn",
+   "lang": "go"
+  }
+ ],
+ "kubeovnFlags": [
+  {
+   "name": "ovn-nb-addr",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 223
+  },
+  {
+   "name": "ovn-sb-addr",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 224
+  },
+  {
+   "name": "ovn-timeout",
+   "kind": "Int",
+   "default": "60",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 225
+  },
+  {
+   "name": "ovsdb-con-timeout",
+   "kind": "Int",
+   "default": "3",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 226
+  },
+  {
+   "name": "ovsdb-con-maxretry",
+   "kind": "Int",
+   "default": "60",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 227
+  },
+  {
+   "name": "ovsdb-inactivity-timeout",
+   "kind": "Int",
+   "default": "10",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 228
+  },
+  {
+   "name": "cust-crd-retry-min-delay",
+   "kind": "Int",
+   "default": "1",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 229
+  },
+  {
+   "name": "cust-crd-retry-max-delay",
+   "kind": "Int",
+   "default": "20",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 230
+  },
+  {
+   "name": "kubeconfig",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 231
+  },
+  {
+   "name": "default-ls",
+   "kind": "String",
+   "default": "util.DefaultSubnet",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 233
+  },
+  {
+   "name": "default-cidr",
+   "kind": "String",
+   "default": "\"10.16.0.0/16\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 234
+  },
+  {
+   "name": "default-gateway",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 235
+  },
+  {
+   "name": "default-gateway-check",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 236
+  },
+  {
+   "name": "default-logical-gateway",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 237
+  },
+  {
+   "name": "default-exclude-ips",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 238
+  },
+  {
+   "name": "default-u2o-interconnection",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 240
+  },
+  {
+   "name": "cluster-router",
+   "kind": "String",
+   "default": "util.DefaultVpc",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 242
+  },
+  {
+   "name": "node-switch",
+   "kind": "String",
+   "default": "\"join\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 243
+  },
+  {
+   "name": "node-switch-cidr",
+   "kind": "String",
+   "default": "\"100.64.0.0/16\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 244
+  },
+  {
+   "name": "node-switch-gateway",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 245
+  },
+  {
+   "name": "service-cluster-ip-range",
+   "kind": "String",
+   "default": "\"10.96.0.0/12\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 247
+  },
+  {
+   "name": "cluster-tcp-loadbalancer",
+   "kind": "String",
+   "default": "\"cluster-tcp-loadbalancer\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 249
+  },
+  {
+   "name": "cluster-udp-loadbalancer",
+   "kind": "String",
+   "default": "\"cluster-udp-loadbalancer\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 250
+  },
+  {
+   "name": "cluster-sctp-loadbalancer",
+   "kind": "String",
+   "default": "\"cluster-sctp-loadbalancer\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 251
+  },
+  {
+   "name": "cluster-tcp-session-loadbalancer",
+   "kind": "String",
+   "default": "\"cluster-tcp-session-loadbalancer\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 252
+  },
+  {
+   "name": "cluster-udp-session-loadbalancer",
+   "kind": "String",
+   "default": "\"cluster-udp-session-loadbalancer\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 253
+  },
+  {
+   "name": "cluster-sctp-session-loadbalancer",
+   "kind": "String",
+   "default": "\"cluster-sctp-session-loadbalancer\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 254
+  },
+  {
+   "name": "worker-num",
+   "kind": "Int",
+   "default": "3",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 256
+  },
+  {
+   "name": "controller-runtime-mode",
+   "kind": "String",
+   "default": "ControllerRuntimeModeDisabled",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 257
+  },
+  {
+   "name": "enable-pprof",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 258
+  },
+  {
+   "name": "secure-serving",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 260
+  },
+  {
+   "name": "nodepg-probe-time",
+   "kind": "Int",
+   "default": "1",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 261
+  },
+  {
+   "name": "network-type",
+   "kind": "String",
+   "default": "util.NetworkTypeGeneve",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 263
+  },
+  {
+   "name": "default-provider-name",
+   "kind": "String",
+   "default": "\"provider\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 264
+  },
+  {
+   "name": "default-interface-name",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 265
+  },
+  {
+   "name": "default-exchange-link-name",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 266
+  },
+  {
+   "name": "default-vlan-name",
+   "kind": "String",
+   "default": "\"ovn-vlan\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 267
+  },
+  {
+   "name": "default-vlan-id",
+   "kind": "Int",
+   "default": "1",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 268
+  },
+  {
+   "name": "ls-dnat-mod-dl-dst",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 269
+  },
+  {
+   "name": "ls-ct-skip-dst-lport-ips",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 270
+  },
+  {
+   "name": "pod-nic-type",
+   "kind": "String",
+   "default": "\"veth-pair\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 271
+  },
+  {
+   "name": "enable-lb",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 272
+  },
+  {
+   "name": "enable-np",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 273
+  },
+  {
+   "name": "np-enforcement",
+   "kind": "String",
+   "default": "\"standard\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 274
+  },
+  {
+   "name": "enable-acl-sampling",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 275
+  },
+  {
+   "name": "enable-eip-snat",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 283
+  },
+  {
+   "name": "enable-external-vpc",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 284
+  },
+  {
+   "name": "enable-ecmp",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 285
+  },
+  {
+   "name": "keep-vm-ip",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 286
+  },
+  {
+   "name": "enable-lb-svc",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 287
+  },
+  {
+   "name": "enable-gw-nftable-lb-svc",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 288
+  },
+  {
+   "name": "enable-gw-nftable-svc-cluster-ip",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 289
+  },
+  {
+   "name": "enable-ovn-lb-prefer-local",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 290
+  },
+  {
+   "name": "enable-metrics",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 291
+  },
+  {
+   "name": "enable-anp",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 292
+  },
+  {
+   "name": "enable-dns-name-resolver",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 293
+  },
+  {
+   "name": "enable-ovn-ipsec",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 294
+  },
+  {
+   "name": "cert-manager-ipsec-cert",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 295
+  },
+  {
+   "name": "cert-manager-issuer-name",
+   "kind": "String",
+   "default": "\"kube-ovn\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 296
+  },
+  {
+   "name": "enable-live-migration-optimize",
+   "kind": "Bool",
+   "default": "true",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 297
+  },
+  {
+   "name": "external-gateway-config-ns",
+   "kind": "String",
+   "default": "\"kube-system\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 299
+  },
+  {
+   "name": "external-gateway-switch",
+   "kind": "String",
+   "default": "\"external\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 300
+  },
+  {
+   "name": "external-gateway-net",
+   "kind": "String",
+   "default": "\"external\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 301
+  },
+  {
+   "name": "external-gateway-vlanid",
+   "kind": "Int",
+   "default": "0",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 302
+  },
+  {
+   "name": "node-local-dns-ip",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 303
+  },
+  {
+   "name": "gc-interval",
+   "kind": "Int",
+   "default": "360",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 305
+  },
+  {
+   "name": "inspect-interval",
+   "kind": "Int",
+   "default": "20",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 306
+  },
+  {
+   "name": "bfd-min-tx",
+   "kind": "Int",
+   "default": "100",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 308
+  },
+  {
+   "name": "bfd-min-rx",
+   "kind": "Int",
+   "default": "100",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 309
+  },
+  {
+   "name": "detect-mult",
+   "kind": "Int",
+   "default": "3",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 310
+  },
+  {
+   "name": "image",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 312
+  },
+  {
+   "name": "frr-image",
+   "kind": "String",
+   "default": "\"quay.io/frrouting/frr:10.5.1\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 314
+  },
+  {
+   "name": "log-perm",
+   "kind": "String",
+   "default": "\"640\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 316
+  },
+  {
+   "name": "tls-min-version",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 318
+  },
+  {
+   "name": "tls-max-version",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 319
+  },
+  {
+   "name": "tls-cipher-suites",
+   "kind": "StringSlice",
+   "default": "nil",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 320
+  },
+  {
+   "name": "tls-curve-preferences",
+   "kind": "StringSlice",
+   "default": "nil",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 321
+  },
+  {
+   "name": "non-primary-cni-mode",
+   "kind": "Bool",
+   "default": "false",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 323
+  },
+  {
+   "name": "skip-conntrack-dst-cidrs",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "controller",
+   "file": "pkg/controller/config.go",
+   "line": 325
+  },
+  {
+   "name": "install-cni-config",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 115
+  },
+  {
+   "name": "cni-conf-dir",
+   "kind": "String",
+   "default": "\"/etc/cni/net.d\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 116
+  },
+  {
+   "name": "cni-conf-file",
+   "kind": "String",
+   "default": "\"/kube-ovn/01-kube-ovn.conflist\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 117
+  },
+  {
+   "name": "cni-conf-name",
+   "kind": "String",
+   "default": "\"01-kube-ovn.conflist\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 118
+  },
+  {
+   "name": "iface",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 119
+  },
+  {
+   "name": "host-tunnel-src",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 120
+  },
+  {
+   "name": "dpdk-tunnel-iface",
+   "kind": "String",
+   "default": "\"br-phy\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 121
+  },
+  {
+   "name": "mtu",
+   "kind": "Int",
+   "default": "0",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 122
+  },
+  {
+   "name": "max-mtu",
+   "kind": "Int",
+   "default": "0",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 123
+  },
+  {
+   "name": "enable-mirror",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 124
+  },
+  {
+   "name": "mirror-iface",
+   "kind": "String",
+   "default": "\"mirror0\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 125
+  },
+  {
+   "name": "bind-socket",
+   "kind": "String",
+   "default": "defaultBindSocket",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 126
+  },
+  {
+   "name": "ovs-socket",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 127
+  },
+  {
+   "name": "kubeconfig",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 128
+  },
+  {
+   "name": "service-cluster-ip-range",
+   "kind": "String",
+   "default": "\"10.96.0.0/12\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 129
+  },
+  {
+   "name": "cluster-router",
+   "kind": "String",
+   "default": "util.DefaultVpc",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 130
+  },
+  {
+   "name": "node-switch",
+   "kind": "String",
+   "default": "\"join\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 131
+  },
+  {
+   "name": "encap-checksum",
+   "kind": "Bool",
+   "default": "true",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 132
+  },
+  {
+   "name": "enable-pprof",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 133
+  },
+  {
+   "name": "secure-serving",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 135
+  },
+  {
+   "name": "mac-learning-fallback",
+   "kind": "Bool",
+   "default": "true",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 136
+  },
+  {
+   "name": "network-type",
+   "kind": "String",
+   "default": "util.NetworkTypeGeneve",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 138
+  },
+  {
+   "name": "default-provider-name",
+   "kind": "String",
+   "default": "\"provider\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 139
+  },
+  {
+   "name": "default-interface-name",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 140
+  },
+  {
+   "name": "external-gateway-config-ns",
+   "kind": "String",
+   "default": "\"kube-system\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 141
+  },
+  {
+   "name": "external-gateway-switch",
+   "kind": "String",
+   "default": "\"external\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 142
+  },
+  {
+   "name": "enable-metrics",
+   "kind": "Bool",
+   "default": "true",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 143
+  },
+  {
+   "name": "enable-arp-detect-ip-conflict",
+   "kind": "Bool",
+   "default": "true",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 144
+  },
+  {
+   "name": "kubelet-dir",
+   "kind": "String",
+   "default": "\"/var/lib/kubelet\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 145
+  },
+  {
+   "name": "enable-verbose-conn-check",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 146
+  },
+  {
+   "name": "enable-recompute",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 149
+  },
+  {
+   "name": "enable-tproxy",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 150
+  },
+  {
+   "name": "enable-nm-helper",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 151
+  },
+  {
+   "name": "set-geneve-tx-off",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 152
+  },
+  {
+   "name": "set-vxlan-tx-off",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 153
+  },
+  {
+   "name": "log-perm",
+   "kind": "String",
+   "default": "\"640\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 154
+  },
+  {
+   "name": "gateway-netfilter-mode",
+   "kind": "String",
+   "default": "\"auto\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 155
+  },
+  {
+   "name": "kube-proxy-mode-endpoint",
+   "kind": "String",
+   "default": "\"http://localhost:10249/proxyMode\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 156
+  },
+  {
+   "name": "gateway-netfilter-detect-timeout",
+   "kind": "Duration",
+   "default": "30*time.Second",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 157
+  },
+  {
+   "name": "tls-min-version",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 159
+  },
+  {
+   "name": "tls-max-version",
+   "kind": "String",
+   "default": "\"\"",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 160
+  },
+  {
+   "name": "tls-cipher-suites",
+   "kind": "StringSlice",
+   "default": "nil",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 161
+  },
+  {
+   "name": "tls-curve-preferences",
+   "kind": "StringSlice",
+   "default": "nil",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 162
+  },
+  {
+   "name": "non-primary-cni-mode",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 163
+  },
+  {
+   "name": "enable-tunnel-notrack",
+   "kind": "Bool",
+   "default": "true",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 164
+  },
+  {
+   "name": "enable-acl-sampling",
+   "kind": "Bool",
+   "default": "false",
+   "component": "daemon",
+   "file": "pkg/daemon/config.go",
+   "line": 165
+  },
+  {
+   "name": "port",
+   "kind": "Int",
+   "default": "8443",
+   "component": "webhook",
+   "file": "cmd/webhook/server.go",
+   "line": 43
+  }
+ ],
+ "unixctl": {
+  "ovs": {
+   "literal": 161,
+   "dynamic": 1
+  },
+  "ovn": {
+   "literal": 41,
+   "dynamic": 0
+  }
+ },
+ "koCommands": [
+  "acl",
+  "backup",
+  "capture",
+  "db",
+  "decode",
+  "diagnose",
+  "environment",
+  "exec",
+  "health",
+  "inspect",
+  "kick",
+  "kubectl-ko",
+  "listen",
+  "load-balancers",
+  "logs",
+  "network",
+  "perf",
+  "recovery",
+  "restart",
+  "restore",
+  "run",
+  "status",
+  "trace",
+  "version"
+ ],
+ "testsuiteAt": {
+  "ovs": {
+   "count": 84,
+   "files": [
+    "tests/testsuite.at",
+    "tests/completion.at",
+    "tests/checkpatch.at",
+    "tests/library.at",
+    "tests/stopwatch.at",
+    "tests/heap.at",
+    "tests/bundle.at",
+    "tests/classifier.at",
+    "tests/check-structs.at",
+    "tests/daemon.at",
+    "tests/daemon-py.at",
+    "tests/ofp-actions.at",
+    "tests/ofp-print.at",
+    "tests/ofp-util.at",
+    "tests/ofp-errors.at",
+    "tests/ovs-ofctl.at",
+    "tests/fuzz-regression.at",
+    "tests/fuzz-regression-list.at",
+    "tests/odp.at",
+    "tests/mpls-xlate.at",
+    "tests/multipath.at",
+    "tests/bfd.at",
+    "tests/cfm.at",
+    "tests/lacp.at",
+    "tests/lib.at",
+    "tests/learn.at",
+    "tests/vconn.at",
+    "tests/file_name.at",
+    "tests/aes128.at",
+    "tests/unixctl-py.at",
+    "tests/uuid.at",
+    "tests/json.at",
+    "tests/jsonrpc.at",
+    "tests/jsonrpc-py.at",
+    "tests/pfd-stream.at",
+    "tests/pmd.at",
+    "tests/alb.at",
+    "tests/tunnel.at",
+    "tests/tunnel-push-pop.at",
+    "tests/tunnel-push-pop-ipv6.at",
+    "tests/ovs-router.at",
+    "tests/lockfile.at",
+    "tests/reconnect.at",
+    "tests/ovs-vswitchd.at",
+    "tests/dpif-netdev.at",
+    "tests/dpctl.at",
+    "tests/ofproto-dpif.at",
+    "tests/bridge.at",
+    "tests/ofproto.at",
+    "tests/netdev-type.at",
+    "tests/ovsdb.at",
+    "tests/ovsdb-log.at",
+    "tests/ovsdb-types.at",
+    "tests/ovsdb-data.at",
+    "tests/ovsdb-column.at",
+    "tests/ovsdb-table.at",
+    "tests/ovsdb-row.at",
+    "tests/ovsdb-schema.at",
+    "tests/ovsdb-condition.at",
+    "tests/ovsdb-mutation.at",
+    "tests/ovsdb-query.at",
+    "tests/ovsdb-transaction.at",
+    "tests/ovsdb-execution.at",
+    "tests/ovsdb-trigger.at",
+    "tests/ovsdb-tool.at",
+    "tests/ovsdb-replication.at",
+    "tests/ovsdb-server.at",
+    "tests/ovsdb-client.at",
+    "tests/ovsdb-monitor.at",
+    "tests/ovsdb-idl.at",
+    "tests/ovsdb-lock.at",
+    "tests/ovsdb-rbac.at",
+    "tests/ovs-vsctl.at",
+    "tests/pytest.at",
+    "tests/stp.at",
+    "tests/rstp.at",
+    "tests/vlog.at",
+    "tests/vtep-ctl.at",
+    "tests/auto-attach.at",
+    "tests/mcast-snooping.at",
+    "tests/packet-type-aware.at",
+    "tests/nsh.at",
+    "tests/drop-stats.at",
+    "tests/learning-switch.at"
+   ]
+  },
+  "ovn": {
+   "count": 26,
+   "files": [
+    "tests/testsuite.at",
+    "tests/checkpatch.at",
+    "tests/network-functions.at",
+    "tests/ovn.at",
+    "tests/ovn-northd.at",
+    "tests/ovn-nbctl.at",
+    "tests/ovn-sbctl.at",
+    "tests/ovn-ic-nbctl.at",
+    "tests/ovn-ic-sbctl.at",
+    "tests/ovn-controller.at",
+    "tests/ovn-controller-vtep.at",
+    "tests/ovn-ic.at",
+    "tests/ovn-macros.at",
+    "tests/ovn-performance.at",
+    "tests/ovn-ofctrl-seqno.at",
+    "tests/ovn-ipam.at",
+    "tests/ovn-features.at",
+    "tests/ovn-lflow-cache.at",
+    "tests/ovn-lflow-conj-ids.at",
+    "tests/ovn-ipsec.at",
+    "tests/ovn-vif-plug.at",
+    "tests/ovn-util.at",
+    "tests/ovn-br-controller.at",
+    "tests/ovn-inc-proc-eng.at",
+    "tests/ovn-inc-proc-graph-dump.at",
+    "tests/ovn-ctl.at"
+   ]
+  }
+ }
+}
